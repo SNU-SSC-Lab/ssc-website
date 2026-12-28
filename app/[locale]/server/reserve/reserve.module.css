@@ -92,7 +92,7 @@
 .pager { display: inline-flex; border: 1px solid var(--line-strong); }
 .pager button { min-height: 36px; min-width: 40px; padding: 0 var(--sp-3); border: 0; background: transparent; color: var(--ink); font-size: var(--fs-sm); cursor: pointer; }
 .pager button + button { border-left: 1px solid var(--line-strong); }
-.pager button:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.pager button:not(:disabled):hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
 .pager button:disabled { opacity: .45; cursor: default; }
 .range { margin: 0; color: var(--muted); font-family: var(--font-label); font-size: var(--fs-label); }
 

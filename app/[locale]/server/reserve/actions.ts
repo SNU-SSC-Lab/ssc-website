@@ -30,7 +30,9 @@ async function run(formData: FormData, act: (hash: Buffer) => Promise<ActionAnsw
   return { answer, at: Date.now() };
 }
 
+/** A time from the form. "now" is any past time: the DB puts its own now in its place, so no other clock decides. */
 function date(value: FormDataEntryValue | null): Date | null {
+  if (value === "now") return new Date(0);
   const d = new Date(String(value ?? ""));
   return Number.isNaN(d.getTime()) ? null : d;
 }
@@ -40,8 +42,7 @@ const invalid = (): ActionState => ({ answer: { result: "invalid" }, at: Date.no
 export async function reserveAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const id = String(formData.get("id") ?? "");
   const machine = String(formData.get("machine") ?? "");
-  // "now" is any past time: the DB starts such a reservation at its own now, so no other clock decides.
-  const startsAt = formData.get("starts_at") === "now" ? new Date(0) : date(formData.get("starts_at"));
+  const startsAt = date(formData.get("starts_at"));
   const endsAt = date(formData.get("ends_at"));
   let amounts: Record<string, number>;
   try {
@@ -57,8 +58,7 @@ export async function reserveAction(_prev: ActionState, formData: FormData): Pro
 
 export async function changeEndAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const id = String(formData.get("id") ?? "");
-  // "now" ends the reservation at once (the DB treats a time at or before now as now)
-  const endsAt = formData.get("ends_at") === "now" ? new Date() : date(formData.get("ends_at"));
+  const endsAt = date(formData.get("ends_at"));
   if (!UUID.test(id) || !endsAt) return invalid();
   return run(formData, (hash) => webChangeEnd(hash, id, endsAt));
 }

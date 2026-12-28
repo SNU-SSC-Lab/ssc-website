@@ -29,15 +29,15 @@ const QUICK: Record<string, number> = { "2h": 2 * HOUR, "4h": 4 * HOUR, "8h": 8 
 
 /** The member's reservation screen: rules, live state, a new reservation with its schedule, and their own list. */
 export function ServerReservation({ locale, copy, data, machine, rules, reserve, changeEnd, cancel, freeSeat }: Props) {
-  // the server's clock first (no hydration mismatch), then the browser's, once a minute
-  const [clock, setClock] = useState(() => new Date(data.now));
+  // the DB's clock, moved on by the time that passed since its answer: the browser's own clock may be wrong
+  const answeredAt = new Date(data.now).getTime();
+  const [passed, setPassed] = useState({ since: answeredAt, ms: 0 });
   useEffect(() => {
-    const first = window.setTimeout(() => setClock(new Date()), 0);
-    const timer = window.setInterval(() => setClock(new Date()), MIN);
-    return () => { window.clearTimeout(first); window.clearInterval(timer); };
-  }, []);
-  // a reservation that was just made has started by the DB's time, before the next tick of this clock
-  const now = clock > new Date(data.now) ? clock : new Date(data.now);
+    const start = Date.now();
+    const timer = window.setInterval(() => setPassed({ since: answeredAt, ms: Math.max(0, Date.now() - start) }), MIN);
+    return () => window.clearInterval(timer);
+  }, [answeredAt]);
+  const now = new Date(answeredAt + (passed.since === answeredAt ? passed.ms : 0));
   const fmt = useFormatters(copy);
 
   return <div className={styles.screen}>
