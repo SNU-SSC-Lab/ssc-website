@@ -1,0 +1,99 @@
+// node --test tests/reserve-model.test.mjs
+import assert from "node:assert/strict";
+import { describe, test } from "node:test";
+import {
+  amountsFor, bundlesFor, ceilSlot, dateToKst, firstShortage, isStale, kstToDate, phaseOf, scheduleRows, slotTimes,
+} from "../lib/reserve-model.mjs";
+
+const resources = [
+  { name: "swb", capacity: 1, per_reservation: 1 },
+  { name: "sdevice", capacity: 1, per_reservation: 1 },
+  { name: "sprocess", capacity: 1, per_reservation: 1 },
+  { name: "svisual", capacity: 1, per_reservation: 1 },
+  { name: "sparallel", capacity: 1, per_reservation: 1 },
+  { name: "sde", capacity: 3, per_reservation: 1 },
+  { name: "ram_gib", capacity: 36, per_reservation: 36 },
+];
+
+describe("Korea time", () => {
+  test("KST wall time converts to the UTC instant and back", () => {
+    const d = kstToDate("2026-12-29", "09:00");
+    assert.equal(d.toISOString(), "2026-12-29T00:00:00.000Z");
+    assert.deepEqual(dateToKst(d), { day: "2026-12-29", time: "09:00", weekday: 2 });
+  });
+  test("a KST time before 09:00 falls on the previous UTC day", () => {
+    assert.equal(kstToDate("2027-01-01", "03:30").toISOString(), "2026-12-31T18:30:00.000Z");
+  });
+  test("malformed parts give null", () => {
+    assert.equal(kstToDate("2026-12-29", "9:00"), null);
+    assert.equal(kstToDate("", "09:00"), null);
+  });
+  test("slots are 48 half hours and ceilSlot rounds up", () => {
+    assert.equal(slotTimes().length, 48);
+    assert.equal(ceilSlot(new Date("2026-12-28T05:01:00Z")).toISOString(), "2026-12-28T05:30:00.000Z");
+    assert.equal(ceilSlot(new Date("2026-12-28T05:30:00Z")).toISOString(), "2026-12-28T05:30:00.000Z");
+  });
+});
+
+describe("bundles", () => {
+  test("all three bundles exist on the PC and RAM is capped by per_reservation", () => {
+    const small = resources.map((r) => r.name === "ram_gib" ? { ...r, per_reservation: 10 } : r);
+    assert.deepEqual(bundlesFor(small).map((b) => [b.key, b.ram]), [["tcad", 10], ["sde", 8], ["compute", 10]]);
+  });
+  test("a bundle whose seat is missing is hidden", () => {
+    assert.deepEqual(bundlesFor(resources.filter((r) => r.name !== "swb")).map((b) => b.key), ["sde", "compute"]);
+  });
+  test("amounts match the spec's p_amounts", () => {
+    const tcad = bundlesFor(resources)[0];
+    assert.deepEqual(amountsFor(tcad, 16), { swb: 1, sdevice: 1, sprocess: 1, svisual: 1, sparallel: 1, ram_gib: 16 });
+  });
+});
+
+describe("availability preview", () => {
+  const booked = [
+    { id: "a", starts_at: "2026-12-30T05:00:00Z", ends_at: "2026-12-30T09:00:00Z", amounts: { swb: 1, ram_gib: 16 } },
+    { id: "b", starts_at: "2026-12-30T07:00:00Z", ends_at: "2026-12-30T08:00:00Z", amounts: { ram_gib: 16 } },
+  ];
+  const at = (s) => new Date(s);
+  test("a free window fits", () => {
+    assert.equal(firstShortage(resources, booked, { swb: 1 }, at("2026-12-30T09:00:00Z"), at("2026-12-30T10:00:00Z")), null);
+  });
+  test("a single seat is short from the moment the other reservation starts", () => {
+    assert.deepEqual(firstShortage(resources, booked, { swb: 1 }, at("2026-12-30T03:00:00Z"), at("2026-12-30T06:00:00Z")),
+      { resource: "swb", at: at("2026-12-30T05:00:00Z"), missing: 1 });
+  });
+  test("memory is short only where the overlapping sum passes capacity", () => {
+    assert.deepEqual(firstShortage(resources, booked, { ram_gib: 8 }, at("2026-12-30T04:00:00Z"), at("2026-12-30T10:00:00Z")),
+      { resource: "ram_gib", at: at("2026-12-30T07:00:00Z"), missing: 4 });
+  });
+  test("an empty or reversed window has nothing to check", () => {
+    assert.equal(firstShortage(resources, booked, { swb: 1 }, at("2026-12-30T06:00:00Z"), at("2026-12-30T06:00:00Z")), null);
+  });
+});
+
+describe("schedule rows", () => {
+  test("overlapping reservations on a multi-seat resource get separate lanes", () => {
+    const rows = scheduleRows(resources.filter((r) => r.name === "sde"), [
+      { id: "x", starts_at: "2026-12-30T00:00:00Z", ends_at: "2026-12-30T12:00:00Z", amounts: { sde: 1 } },
+      { id: "y", starts_at: "2026-12-30T06:00:00Z", ends_at: "2026-12-30T18:00:00Z", amounts: { sde: 1 }, mine: true },
+      { id: "z", starts_at: "2026-12-30T12:00:00Z", ends_at: "2026-12-30T20:00:00Z", amounts: { sde: 1 } },
+    ], new Date("2026-12-30T00:00:00Z"), new Date("2026-12-31T00:00:00Z"));
+    assert.equal(rows[0].lanes, 2);
+    assert.deepEqual(rows[0].bars.map((b) => [b.id, b.lane, b.mine]), [["x", 0, false], ["y", 1, true], ["z", 0, false]]);
+    assert.equal(rows[0].bars[0].left, 0);
+    assert.equal(rows[0].bars[0].width, 0.5);
+  });
+});
+
+describe("state and phase", () => {
+  const now = new Date("2026-12-28T05:20:00Z");
+  test("missing or old samples are stale", () => {
+    assert.equal(isStale(null, now), true);
+    assert.equal(isStale({ sampled_at: "2026-12-28T05:19:41Z" }, now), false);
+    assert.equal(isStale({ sampled_at: "2026-12-28T05:14:00Z" }, now), true);
+  });
+  test("phase follows the clock", () => {
+    assert.equal(phaseOf({ starts_at: "2026-12-28T06:00:00Z", ends_at: "2026-12-28T07:00:00Z" }, now), "waiting");
+    assert.equal(phaseOf({ starts_at: "2026-12-28T05:00:00Z", ends_at: "2026-12-28T07:00:00Z" }, now), "running");
+  });
+});

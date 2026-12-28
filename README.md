@@ -42,6 +42,8 @@ node --test tests/*.test.mjs
 
 서버 포털의 로그인과 멤버 관리에는 데이터베이스 설정이 필요합니다. [db/README.md](db/README.md)를 보세요. 나머지 페이지는 설정 없이 열립니다.
 
+서버 예약 화면은 DB 없이 가짜 데이터로 볼 수 있습니다: `SSC_RESERVE_MOCK=1 npm run dev` 후 `/ko/server/reserve`. 자세한 것은 [서버 예약 화면 README](app/[locale]/server/reserve/README.md)를 보세요.
+
 ## 구조
 
 | 경로 | 내용 |
@@ -61,3 +63,4 @@ node --test tests/*.test.mjs
 - [칩 무대: 랜딩의 3D 칩과 페이지 전환](docs/design/CHIP_STAGE.md)
 - [아키텍처 개요](docs/design/ARCHITECTURE_OVERVIEW.md)
 - [구현 로드맵](docs/design/IMPLEMENTATION_ROADMAP.md)
+- [서버 예약 화면: 개발자용 안내](app/[locale]/server/reserve/README.md)

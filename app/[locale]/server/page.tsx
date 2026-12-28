@@ -104,12 +104,15 @@ export default async function ServerPortal({ params, searchParams }: RouteProps)
           <article className={styles.card}>
             <header className={styles.cardHead}>
               <span className={styles.cardLabel}>{copy.cards.reserve}</span>
-              <span className={styles.badge} data-tone="cyan">{copy.soon}</span>
+              <span className={styles.badge} data-tone="blue">{copy.reserveReady}</span>
             </header>
             <p className={styles.body}>{copy.reserveBody}</p>
             <ul className={styles.points}>
               {copy.reservePoints.map((point) => <li key={point}>{point}</li>)}
             </ul>
+            {member.linux_account
+              ? <Link className={styles.linkButton} href={`/${locale}/server/reserve`}>{copy.reserveOpen} →</Link>
+              : <p className={styles.note}>{copy.noAccount}</p>}
           </article>
 
           {stats ? <article className={styles.card}>
