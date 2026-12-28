@@ -1,5 +1,13 @@
 import "server-only";
 import {
+  ROLES,
+  assignableRoles,
+  canEditMember,
+  isOwnerOrAbove,
+  isRole,
+  type Role,
+} from "@/lib/member-roles.mjs";
+import {
   DbAuthError,
   DbUnavailableError,
   byteaHex,
@@ -10,7 +18,17 @@ import {
 // The website talks to ssc-db through PostgREST HTTP RPCs signed with a short-lived HS256 JWT
 // carrying role `ssc_web`. No Postgres TCP connection or database password is used here.
 
-export { DbAuthError, DbUnavailableError, byteaHex };
+export {
+  DbAuthError,
+  DbUnavailableError,
+  ROLES,
+  assignableRoles,
+  byteaHex,
+  canEditMember,
+  isOwnerOrAbove,
+  isRole,
+  type Role,
+};
 
 export function isDbConfigured(): boolean {
   return isPostgrestConfigured(process.env);
@@ -19,14 +37,12 @@ export function isDbConfigured(): boolean {
 /**
  * Shared PostgREST RPC caller for server modules (including lib/server/reserve-db.ts).
  * Sends `POST /rpc/<name>` with a 60s HS256 `ssc_web` JWT and optional `X-SSC-Site-Key`.
- * Raises `DbAuthError` (`code === "42501"`) on expired session / non-operator errors and
+ * Raises `DbAuthError` (`code === "42501"`) on expired session / insufficient tier errors and
  * `DbUnavailableError` on network, timeout, 401/404/429, or 5xx backend failures.
  */
 export async function rpc<T = unknown>(name: string, args: Record<string, unknown> = {}): Promise<T> {
   return (await callPostgrestRpc(name, args)) as T;
 }
-
-export type Role = "member" | "operator";
 
 export type SessionMember = {
   member_id: string;
@@ -38,6 +54,8 @@ export type SessionMember = {
 
 export type MemberRow = SessionMember & {
   slack_user_id: string;
+  division: string | null;
+  generation: number | null;
   active: boolean;
   google_linked: boolean;
   updated_at: Date;
@@ -54,6 +72,8 @@ type RawSessionRow = {
 
 type RawMemberRow = RawSessionRow & {
   slack_user_id: string;
+  division: string | null;
+  generation: number | null;
   active: boolean;
   google_linked: boolean;
   updated_at: string;
@@ -74,6 +94,8 @@ function toMemberRow(row: RawMemberRow): MemberRow {
   return {
     ...toSessionMember(row),
     slack_user_id: row.slack_user_id,
+    division: row.division ?? null,
+    generation: row.generation === null || row.generation === undefined ? null : Number(row.generation),
     active: Boolean(row.active),
     google_linked: Boolean(row.google_linked),
     updated_at: new Date(row.updated_at),
@@ -119,6 +141,8 @@ export async function updateMember(
   role: Role,
   linuxAccount: string,
   active: boolean,
+  division: string,
+  generation: number | null,
 ): Promise<string> {
   const result = await rpc<string>("op_update_member", {
     p_token_hash: byteaHex(hash),
@@ -126,6 +150,8 @@ export async function updateMember(
     p_role: role,
     p_linux_account: linuxAccount || null,
     p_active: active,
+    p_division: division || null,
+    p_generation: generation,
   });
   return String(result);
 }

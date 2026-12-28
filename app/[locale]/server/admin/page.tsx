@@ -5,7 +5,7 @@ import { MemberAdmin } from "@/components/member-admin";
 import { PageHead } from "@/components/page-head";
 import { SectionPage } from "@/components/section-pages";
 import { memberStats, plainCopy, portalCopy } from "@/lib/portal-copy";
-import { DbAuthError, DbUnavailableError, listMembers } from "@/lib/server/db";
+import { DbAuthError, DbUnavailableError, isOwnerOrAbove, listMembers } from "@/lib/server/db";
 import { currentMember, sessionHash } from "@/lib/server/session";
 import { isLocale } from "@/lib/site-data";
 import { saveMember } from "../actions";
@@ -32,7 +32,7 @@ export default async function MembersAdmin({ params, searchParams }: RouteProps)
   try {
     me = await currentMember();
     const hash = await sessionHash();
-    if (!me || me.role !== "operator" || !hash) redirect(`/${locale}/server`);
+    if (!me || !isOwnerOrAbove(me.role) || !hash) redirect(`/${locale}/server`);
     rows = await listMembers(hash);
   } catch (error) {
     if (error instanceof DbAuthError) redirect(`/${locale}/server`);
@@ -55,7 +55,8 @@ export default async function MembersAdmin({ params, searchParams }: RouteProps)
   }
   const members = rows.map((m) => ({
     member_id: String(m.member_id), display_name: m.display_name, email: m.email, role: m.role,
-    linux_account: m.linux_account, active: m.active, google_linked: m.google_linked,
+    linux_account: m.linux_account, division: m.division, generation: m.generation,
+    active: m.active, google_linked: m.google_linked,
   }));
   const stats = memberStats(members);
   const { result, member } = await searchParams;
@@ -72,7 +73,7 @@ export default async function MembersAdmin({ params, searchParams }: RouteProps)
             <div key={key}><dt>{copy.stats[key]}</dt><dd>{stats[key]}</dd></div>)}
         </dl>
         {message && <p className={ok ? styles.ok : styles.alert} role="status">{message}</p>}
-        <MemberAdmin members={members} copy={plainCopy(copy)} locale={locale} save={saveMember} touched={member} />
+        <MemberAdmin members={members} myRole={me!.role} copy={plainCopy(copy)} locale={locale} save={saveMember} touched={member} />
       </div>
     </section>
   </SectionPage>;

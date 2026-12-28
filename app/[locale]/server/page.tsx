@@ -5,7 +5,7 @@ import { GoogleMark } from "@/components/google-mark";
 import { PageHead } from "@/components/page-head";
 import { SectionPage } from "@/components/section-pages";
 import { memberStats, portalCopy } from "@/lib/portal-copy";
-import { DbAuthError, DbUnavailableError, isDbConfigured, listMembers } from "@/lib/server/db";
+import { DbAuthError, DbUnavailableError, isDbConfigured, isOwnerOrAbove, listMembers } from "@/lib/server/db";
 import { currentMember, sessionHash } from "@/lib/server/session";
 import { isLocale } from "@/lib/site-data";
 import { signOut } from "./actions";
@@ -47,7 +47,7 @@ export default async function ServerPortal({ params, searchParams }: RouteProps)
     : login
       ? copy.login[login] ?? copy.login.failed
       : null;
-  const hash = member?.role === "operator" ? await sessionHash() : null;
+  const hash = member && isOwnerOrAbove(member.role) ? await sessionHash() : null;
   let stats = null;
   if (hash) {
     try {
@@ -84,7 +84,7 @@ export default async function ServerPortal({ params, searchParams }: RouteProps)
           <article className={`${styles.card} ${styles.accountCard}`}>
             <header className={styles.cardHead}>
               <span className={styles.cardLabel}>{copy.cards.account}</span>
-              <span className={styles.badge} data-tone={member.role === "operator" ? "blue" : "muted"}>{copy.role[member.role]}</span>
+              <span className={styles.badge} data-tone={isOwnerOrAbove(member.role) ? "blue" : "muted"}>{copy.role[member.role] ?? member.role}</span>
             </header>
             <h2 className={styles.name}>{copy.hello(member.display_name)}</h2>
             <p className={styles.muted}>{member.email}</p>
