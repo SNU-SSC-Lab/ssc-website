@@ -1,11 +1,11 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { firstShortage } from "@/lib/reserve-model.mjs";
-import { db, type SessionMember } from "@/lib/server/db";
+import { byteaHex, rpc, type SessionMember } from "@/lib/server/db";
 
-// Reservation functions (ssc-db migration 0003, SPEC-0002). Every call goes to an ssc.web_* function that checks the
-// session itself; a missing or expired session raises SQLSTATE 42501, which callers turn into a sign-in redirect.
-// lib/server/db.ts is being changed by the AX side, so this file only imports its connection.
+// Reservation functions (ssc-db migration 0003, SPEC-0002). Every call goes to POST /rpc/web_* via the
+// shared PostgREST client in lib/server/db.ts; a missing or expired session raises DbAuthError
+// (code === "42501"), which callers turn into a sign-in redirect.
 //
 // Mock mode (local only): SSC_RESERVE_MOCK=1 outside production answers from an in-memory store shaped like the
 // spec's example JSON, so the screen can be built before the DB is reachable. It is never used in production.
@@ -74,40 +74,57 @@ export const MOCK_MEMBER: SessionMember = {
   member_id: "0", display_name: "테스트 부원", email: "member@example.com", role: "member", linux_account: "ssc07",
 };
 
-/**
- * Calls ssc.<fn>(...) with every argument cast to the function's own type, so Postgres never has to guess from a
- * text parameter. `fn` and `types` are fixed literals in this file, never user input.
- */
-async function call(fn: string, types: string[], args: unknown[]): Promise<ActionAnswer> {
-  const placeholders = types.map((type, i) => `$${i + 1}::${type}`).join(", ");
-  const rows = await db().unsafe(`select ssc.${fn}(${placeholders}) as r`, args as never[]);
-  return rows[0].r as ActionAnswer;
+/** Calls POST /rpc/<fn> with named JSON parameters through lib/server/db.ts. */
+async function call<T = ActionAnswer>(fn: string, params: Record<string, unknown>): Promise<T> {
+  return rpc<T>(fn, params);
 }
 
 export async function webMachines(hash: Buffer, from: Date, to: Date): Promise<MachinesAnswer> {
   if (mockMode()) return mock.machines(from, to);
-  return (await call("web_machines", ["bytea", "timestamptz", "timestamptz"], [hash, from.toISOString(), to.toISOString()])) as unknown as MachinesAnswer;
+  return call<MachinesAnswer>("web_machines", {
+    p_token_hash: byteaHex(hash),
+    p_from: from.toISOString(),
+    p_to: to.toISOString(),
+  });
 }
 
 export async function webReserve(hash: Buffer, id: string, machine: string, startsAt: Date, endsAt: Date,
                                  amounts: Amounts): Promise<ActionAnswer> {
   if (mockMode()) return mock.reserve(id, machine, startsAt, endsAt, amounts);
-  return call("web_reserve", ["bytea", "uuid", "text", "timestamptz", "timestamptz", "jsonb"], [hash, id, machine, startsAt.toISOString(), endsAt.toISOString(), JSON.stringify(amounts)]);
+  return call("web_reserve", {
+    p_token_hash: byteaHex(hash),
+    p_id: id,
+    p_machine: machine,
+    p_starts_at: startsAt.toISOString(),
+    p_ends_at: endsAt.toISOString(),
+    p_amounts: amounts,
+  });
 }
 
 export async function webChangeEnd(hash: Buffer, id: string, endsAt: Date): Promise<ActionAnswer> {
   if (mockMode()) return mock.changeEnd(id, endsAt);
-  return call("web_change_end", ["bytea", "uuid", "timestamptz"], [hash, id, endsAt.toISOString()]);
+  return call("web_change_end", {
+    p_token_hash: byteaHex(hash),
+    p_id: id,
+    p_ends_at: endsAt.toISOString(),
+  });
 }
 
 export async function webCancel(hash: Buffer, id: string): Promise<ActionAnswer> {
   if (mockMode()) return mock.cancel(id);
-  return call("web_cancel", ["bytea", "uuid"], [hash, id]);
+  return call("web_cancel", {
+    p_token_hash: byteaHex(hash),
+    p_id: id,
+  });
 }
 
 export async function webFreeSeat(hash: Buffer, machine: string, resource: string): Promise<ActionAnswer> {
   if (mockMode()) return mock.freeSeat(machine, resource);
-  return call("web_free_seat", ["bytea", "text", "text"], [hash, machine, resource]);
+  return call("web_free_seat", {
+    p_token_hash: byteaHex(hash),
+    p_machine: machine,
+    p_resource: resource,
+  });
 }
 
 // ---------------------------------------------------------------- mock store (dev only)

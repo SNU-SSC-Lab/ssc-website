@@ -62,10 +62,10 @@ node --test tests/reserve-model.test.mjs
 ## 실제 DB로 보기
 
 1. `ssc-db` 저장소의 `dev/run.sh`로 내 컴퓨터에 DB와 PostgREST를 띄웁니다. migration `0003`까지 들어 있어야 합니다. Docker가 필요합니다.
-2. `.env.local`에 `GOOGLE_CLIENT_ID`와 `SSC_WEB_DATABASE_URL`을 넣습니다([db/README.md](../../../../db/README.md)). `SSC_RESERVE_MOCK`은 빼거나 `0`으로 둡니다.
+2. `.env.local`에 `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `SSC_DB_REST_URL`, `SSC_DB_JWT_SECRET`(base64url)을 넣습니다([db/README.md](../../../../db/README.md)). `SSC_RESERVE_MOCK`은 빼거나 `0`으로 둡니다.
 3. 서버 계정(`linux_account`)이 있는 회원으로 로그인합니다. 계정이 없으면 예약 대신 안내가 나옵니다.
 
-지금 `reserve-db.ts`는 `lib/server/db.ts`의 Postgres 연결(`db()`)로 `select ssc.web_*(...)`를 부릅니다. 인자는 함수의 타입으로 모두 캐스트합니다(`$1::bytea` 등). 사이트의 DB 연결이 PostgREST로 바뀌면 이 파일의 `call()` 하나만 `POST /rpc/<이름>`으로 바꾸면 됩니다. 화면과 액션은 바꿀 필요가 없습니다.
+`reserve-db.ts`의 `call()`은 `lib/server/db.ts`가 내보내는 공용 `rpc()`와 `byteaHex()`로 `POST /rpc/web_*`에 이름 붙은 JSON 인자(`p_token_hash`는 `"\\x..."`, `p_amounts`는 JSON 객체)를 보냅니다. 세션이 없거나 만료되면 `DbAuthError`(`code === "42501"`)가 발생해 `page.tsx`와 `actions.ts`가 로그인 포털로 보냅니다.
 
 ## DB 함수와의 약속
 

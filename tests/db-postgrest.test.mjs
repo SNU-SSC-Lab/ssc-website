@@ -135,6 +135,16 @@ describe("PostgREST HTTP client fault handling and header discipline", () => {
         res.end(JSON.stringify({ code: "42501", message: "operator only" }));
         return;
       }
+      if (req.url === "/rpc/web_machines") {
+        res.writeHead(403, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ code: "42501", message: "session required" }));
+        return;
+      }
+      if (req.url === "/rpc/web_reserve") {
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ result: "booked" }));
+        return;
+      }
       if (req.url === "/rpc/fail_502") {
         res.writeHead(502, { "Content-Type": "text/plain" });
         res.end("Bad Gateway");
@@ -193,11 +203,44 @@ describe("PostgREST HTTP client fault handling and header discipline", () => {
     assert.equal(lastRequest.headers["x-ssc-site-key"], undefined);
   });
 
-  test("maps PostgREST 42501 to DbAuthError with .code === '42501'", async () => {
+  test("maps PostgREST 42501 on op_members and expired-session web_machines to DbAuthError with .code === '42501'", async () => {
     await assert.rejects(
       callPostgrestRpc("op_members", {}, { config: { baseUrl, secret, kid: "k1", siteKey } }),
       (err) => err instanceof DbAuthError && err.code === "42501",
     );
+    await assert.rejects(
+      callPostgrestRpc(
+        "web_machines",
+        {
+          p_token_hash: byteaHex(tokenHash("expired-session")),
+          p_from: "2026-12-28T00:00:00.000Z",
+          p_to: "2026-12-29T00:00:00.000Z",
+        },
+        { config: { baseUrl, secret, kid: "k1", siteKey } },
+      ),
+      (err) => err instanceof DbAuthError && err.code === "42501",
+    );
+  });
+
+  test("sends named JSON parameters for web_reserve with p_token_hash hex and p_amounts object (not string)", async () => {
+    const hash = tokenHash("reserve-session");
+    const res = await callPostgrestRpc(
+      "web_reserve",
+      {
+        p_token_hash: byteaHex(hash),
+        p_id: "6f1c0a52-5a0e-4a3e-9f0e-0c4a5d1b7a11",
+        p_machine: "pc",
+        p_starts_at: "2026-12-28T05:00:00.000Z",
+        p_ends_at: "2026-12-28T07:00:00.000Z",
+        p_amounts: { swb: 1, ram_gib: 16 },
+      },
+      { config: { baseUrl, secret, kid: "k1", siteKey } },
+    );
+    assert.deepEqual(res, { result: "booked" });
+    const sent = JSON.parse(lastRequest.body);
+    assert.equal(sent.p_token_hash, byteaHex(hash));
+    assert.equal(typeof sent.p_amounts, "object");
+    assert.deepEqual(sent.p_amounts, { swb: 1, ram_gib: 16 });
   });
 
   test("maps 502, 401, 429, timeout, and connection refused to DbUnavailableError without logging secrets", async () => {
@@ -473,11 +516,20 @@ describe("live ssc-db PostgREST contract", { skip: liveSkip }, () => {
     assert.equal(decodeProtectedHeader(jwtWithK2).kid, "k2");
     await jwtVerify(jwtWithK2, decodeJwtSecret(liveSecret), { algorithms: ["HS256"] });
 
-    // 5. web_logout returns 204 (undefined) and clears the session.
+    // 5. web_logout returns 204 (undefined), clears the session, and expired/logged-out web_machines raises 42501.
     const logoutOut = await callPostgrestRpc("web_logout", { p_token_hash: hashHex }, { config });
     assert.equal(logoutOut, undefined);
 
     const afterLogout = await callPostgrestRpc("web_session", { p_token_hash: hashHex }, { config });
     assert.deepEqual(afterLogout, []);
+
+    await assert.rejects(
+      callPostgrestRpc(
+        "web_machines",
+        { p_token_hash: hashHex, p_from: now.toISOString(), p_to: later.toISOString() },
+        { config },
+      ),
+      (err) => err instanceof DbAuthError && err.code === "42501",
+    );
   });
 });

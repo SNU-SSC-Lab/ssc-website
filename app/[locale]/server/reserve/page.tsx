@@ -7,6 +7,7 @@ import { ServerReservation } from "@/components/server-reservation";
 import { portalCopy } from "@/lib/portal-copy";
 import { fill, reserveCopy } from "@/lib/reserve-copy";
 import { DAY } from "@/lib/reserve-model.mjs";
+import { DbUnavailableError, isDbConfigured } from "@/lib/server/db";
 import { MOCK_MEMBER, mockMode, webMachines, type MachinesAnswer } from "@/lib/server/reserve-db";
 import { currentMember, sessionHash } from "@/lib/server/session";
 import { isLocale } from "@/lib/site-data";
@@ -39,8 +40,18 @@ export default async function ReservePage({ params }: RouteProps) {
   const copy = reserveCopy[locale];
   const portal = portalCopy[locale];
   const mock = mockMode();
-  const signInReady = Boolean(process.env.GOOGLE_CLIENT_ID && process.env.SSC_WEB_DATABASE_URL);
-  const member = mock ? MOCK_MEMBER : signInReady ? await currentMember() : null;
+  const signInReady = Boolean(process.env.GOOGLE_CLIENT_ID && isDbConfigured());
+  let member = null;
+  if (mock) {
+    member = MOCK_MEMBER;
+  } else if (signInReady) {
+    try {
+      member = await currentMember();
+    } catch (error) {
+      if (error instanceof DbUnavailableError) redirect(`/${locale}/server`);
+      throw error;
+    }
+  }
   if (!member) redirect(`/${locale}/server`);
   const hash = mock ? Buffer.alloc(32) : await sessionHash();
   if (!hash) redirect(`/${locale}/server`);
