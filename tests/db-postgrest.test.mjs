@@ -21,30 +21,65 @@ import {
   callPostgrestRpc,
   decodeJwtSecret,
   isPostgrestConfigured,
+  readPostgrestConfig,
   signWebJwt,
 } from "../lib/server/postgrest-client.mjs";
 
-describe("PostgREST JWT secret decoding and signing", () => {
-  test("decodes 43-char base64url (rotate-jwt.sh), 64-char hex (dev/run.sh), explicit prefixes, and rejects short keys", () => {
+describe("PostgREST JWT secret decoding, URL policy, and signing", () => {
+  test("accepts valid base64url keys (>= 32 bytes) and rejects non-base64url or short keys without guessing", () => {
     const raw32 = randomBytes(32);
     const b64url = raw32.toString("base64url");
     assert.equal(b64url.length, 43);
     assert.deepEqual(Buffer.from(decodeJwtSecret(b64url)), raw32);
-
-    const hex64 = randomBytes(32).toString("hex");
-    assert.equal(hex64.length, 64);
-    assert.deepEqual(Buffer.from(decodeJwtSecret(hex64)), Buffer.from(hex64, "utf8"));
+    // Padded base64url of the same 32 bytes is also valid base64url.
+    assert.deepEqual(Buffer.from(decodeJwtSecret(`${b64url}=`)), raw32);
 
     // 86-char base64url of a 64-byte migrated plaintext secret decodes back to the exact 64 UTF-8 bytes.
-    const migratedK = Buffer.from(hex64, "utf8").toString("base64url");
+    const raw64 = Buffer.from(randomBytes(32).toString("hex"), "utf8");
+    const migratedK = raw64.toString("base64url");
     assert.equal(migratedK.length, 86);
-    assert.deepEqual(Buffer.from(decodeJwtSecret(migratedK)), Buffer.from(hex64, "utf8"));
+    assert.deepEqual(Buffer.from(decodeJwtSecret(migratedK)), raw64);
 
-    assert.deepEqual(Buffer.from(decodeJwtSecret(`b64url:${b64url}`)), raw32);
-    assert.deepEqual(Buffer.from(decodeJwtSecret(`raw:${b64url}`)), Buffer.from(b64url, "utf8"));
+    for (const bad of [
+      "",
+      "too-short",
+      randomBytes(31).toString("base64url"),
+      `b64url:${b64url}`,
+      `raw:${b64url}`,
+      "not+standard/base64+with+plus+and+slashes+0000000000",
+      "contains spaces and is long enough to be over forty three chars",
+      `${b64url}AA`, // 45 chars (length % 4 === 1 is invalid base64url)
+      `${"A".repeat(42)}B`, // non-canonical trailing padding bits
+    ]) {
+      assert.throws(() => decodeJwtSecret(bad), DbUnavailableError, `expected reject for ${bad}`);
+    }
+  });
 
-    assert.throws(() => decodeJwtSecret(""), DbUnavailableError);
-    assert.throws(() => decodeJwtSecret("too-short"), DbUnavailableError);
+  test("allows https anywhere and restricts http strictly to localhost and 127.0.0.1", () => {
+    const validKey = randomBytes(32).toString("base64url");
+    for (const url of [
+      "https://db.example.invalid/",
+      "http://localhost:3000",
+      "http://127.0.0.1:8080/",
+    ]) {
+      const cfg = readPostgrestConfig({ SSC_DB_REST_URL: url, SSC_DB_JWT_SECRET: validKey });
+      assert.equal(cfg.baseUrl, url.replace(/\/+$/, ""));
+    }
+
+    for (const badUrl of [
+      "http://db.example.invalid",
+      "http://10.0.0.5:8080",
+      "http://localhost.evil.invalid:8080",
+      "http://[::1]:3000",
+      "ftp://localhost:3000",
+      "not-a-url",
+    ]) {
+      assert.throws(
+        () => readPostgrestConfig({ SSC_DB_REST_URL: badUrl, SSC_DB_JWT_SECRET: validKey }),
+        DbUnavailableError,
+        `expected URL rejection for ${badUrl}`,
+      );
+    }
   });
 
   test("signs a 60s HS256 ssc_web JWT carrying kid and verifies cleanly", async () => {
@@ -300,9 +335,12 @@ async function runOwnerSql(pgUrl, sqlText) {
   });
 }
 
-// Live integration test against a real ssc-db stack (dev/run.sh exports SSC_DB_TEST_REST & SSC_DB_TEST_JWT_SECRET).
+// Live integration test against a real ssc-db stack (dev/run.sh exports SSC_DB_TEST_REST & plain SSC_DB_TEST_JWT_SECRET).
 const liveUrl = (process.env.SSC_DB_REST_URL || process.env.SSC_DB_TEST_REST || "").trim().replace(/\/+$/, "");
-const liveSecret = (process.env.SSC_DB_JWT_SECRET || process.env.SSC_DB_TEST_JWT_SECRET || "").trim();
+const rawTestSecret = (process.env.SSC_DB_TEST_JWT_SECRET || "").trim();
+const liveSecret =
+  (process.env.SSC_DB_JWT_SECRET || "").trim() ||
+  (rawTestSecret ? Buffer.from(rawTestSecret, "utf8").toString("base64url") : "");
 const liveOwnerUrl = (process.env.SSC_DB_TEST_URL || "").trim();
 const liveSkip = (!liveUrl || !liveSecret) && "SSC_DB_REST_URL/SSC_DB_TEST_REST not set";
 

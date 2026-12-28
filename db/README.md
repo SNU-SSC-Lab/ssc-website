@@ -20,8 +20,8 @@ PostgreSQL TCP connection or hold a database password.
 
 | Variable | Required | Purpose |
 | --- | --- | --- |
-| `SSC_DB_REST_URL` | Yes | Base URL of the `ssc-db` PostgREST boundary (no trailing slash needed) |
-| `SSC_DB_JWT_SECRET` | Yes | HS256 signing key (`base64url` key from `deploy/rotate-jwt.sh` or 64-hex dev secret) |
+| `SSC_DB_REST_URL` | Yes | Base URL of the `ssc-db` PostgREST boundary (`https://` required; `http://` allowed only for `localhost` or `127.0.0.1`) |
+| `SSC_DB_JWT_SECRET` | Yes | Base64url-encoded HS256 signing key (>= 32 decoded bytes, matching JWK `k` from `deploy/rotate-jwt.sh` / `/etc/ssc-db/jwt.jwks`) |
 | `SSC_DB_JWT_KID` | No | JWT `kid` header for JWKS key rotation (e.g. `k1`, `k2`; omit when talking to plain-secret `dev/run.sh`) |
 | `SSC_DB_SITE_KEY` | In prod | Sent as `X-SSC-Site-Key` to pass the `nginx` front-door check (omit for local `dev/run.sh`) |
 
