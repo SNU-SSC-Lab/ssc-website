@@ -115,6 +115,7 @@ function useFormatters(copy: ReserveCopy, resources: Machine["resources"]) {
                 minutes && fill(copy.minutes, { n: minutes })].filter(Boolean).join(" ") || fill(copy.minutes, { n: 0 });
       },
       resource: (name: string) => copy.resourceNames[name] ?? name,
+      amount: (name: string, n: number) => name === "ram_gib" ? `${n} ${copy.gib}` : fill(copy.seatCount, { n }),
       bundleName: (name: string) => copy.bundles[name]?.name ?? name,
       amounts: (amounts: Record<string, number>) => Object.entries(amounts)
         .filter(([, v]) => Number(v) > 0)
@@ -149,7 +150,7 @@ function answerText(
     ...extra,
     at: typeof a.at === "string" ? fmt.at(a.at) : "",
     resource: typeof a.resource === "string" ? fmt.resource(a.resource) : "",
-    missing: typeof a.missing === "number" ? a.missing : "",
+    missing: typeof a.missing === "number" ? fmt.amount(String(a.resource), a.missing) : "",
     reason: typeof a.reason === "string" ? a.reason : "",
     closes_at: typeof a.closes_at === "string" ? fmt.time(a.closes_at) : "",
     last_used_at: typeof a.last_used_at === "string" ? fmt.at(a.last_used_at) : "",
@@ -320,7 +321,7 @@ function Planner({ locale, copy, data, machine, now, fmt, reserve }: {
         {validTime && (overlap
           ? <p className={styles.previewBad}>{copy.overlapPreview}</p>
           : shortage
-            ? <p className={styles.previewBad}>{fill(copy.shortPreview, { at: fmt.at(shortage.at), resource: fmt.resource(shortage.resource), missing: shortage.missing })}</p>
+            ? <p className={styles.previewBad}>{fill(copy.shortPreview, { at: fmt.at(shortage.at), resource: fmt.resource(shortage.resource), missing: fmt.amount(shortage.resource, shortage.missing) })}</p>
             : <p className={styles.previewOk}>{copy.fits}</p>)}
         {waitingFull && <p className={styles.previewBad}>{fill(copy.waitingFull, { max: data.my_waiting_max })}</p>}
         {!machine.open && <p className={styles.previewBad}>{copy.machineClosed}{machine.closed_reason ? ` · ${machine.closed_reason}` : ""}</p>}
@@ -637,7 +638,7 @@ function SeatLine({ locale, copy, fmt, machine, seat, isOperator, opStopCalculat
         {seat.holder_name ? ` · ${seat.holder_name}` : ""}
         {showAccount ? ` (${seat.linux_account})` : ""}
       </span>
-      <span className={styles.muted}>{fill(copy.seatIdle, { t: fmt.duration(seat.idle_minutes) })}</span>
+      {seat.idle_minutes > 0 && <span className={styles.muted}>{fill(copy.seatIdle, { t: fmt.duration(seat.idle_minutes) })}</span>}
       {isOperator && seat.linux_account && !confirming && <button type="button" className={styles.smallButton} onClick={() => setConfirming(true)}>
         {copy.opStopCalc}
       </button>}

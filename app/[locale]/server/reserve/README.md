@@ -1,6 +1,6 @@
 # 서버 예약 화면 (`/[locale]/server/reserve`)
 
-TCAD PC의 프로그램 자리와 메모리를 부원이 직접 예약하고, 쓰지 않는 예약을 이어받는 화면입니다. 규칙의 원본은 `ssc-tcad`의 `README.md`, DB 함수와 답의 계약은 `ssc-db`의 `SPEC/0002-machine-reservations.md`입니다.
+TCAD PC의 프로그램 자리와 메모리를 부원이 직접 예약하고, 쓰지 않는 예약을 이어받는 화면입니다. 규칙의 원본은 TCAD 모듈의 README, DB 함수와 답의 계약은 `ssc-db`의 `SPEC/0002-machine-reservations.md`입니다.
 
 ## 화면에서 하지 않는 것
 
@@ -18,7 +18,7 @@ TCAD PC의 프로그램 자리와 메모리를 부원이 직접 예약하고, �
 | `app/[locale]/server/reserve/page.tsx` | 서버 컴포넌트. 로그인 확인, `web_machines` 호출, 실패 시 안내 |
 | `app/[locale]/server/reserve/actions.ts` | Server Action 6개(`reserve`, `changeEnd`, `cancel`, `takeOver`, `opCancel`, `opStopCalculation`) |
 | `app/[locale]/server/reserve/reserve.module.css` | 이 화면의 스타일. 디자인 토큰만 사용 |
-| `components/server-reservation.tsx` | 클라이언트 컴포넌트. 새 예약, 시간표, 지금 현황·이어받기, 내 예약, 운영자 관리, 이용 규칙 |
+| `components/server-reservation.tsx` | 클라이언트 컴포넌트. 새 예약, 시간표, 사용 현황·이어받기, 내 예약, 예약 관리, 이용 규칙 |
 | `lib/reserve-model.mjs` | 순수 함수. 한국 시각 변환, DB 묶음 변환, 겹침·부족 미리보기, 시간표 배치 |
 | `lib/reserve-copy.ts` | 한국어·영어 문구, `result`마다 안내문 |
 | `lib/server/reserve-db.ts` | `lib/server/db.ts`의 `rpc()`로 `web_*`/`op_*` 호출 및 `isReserveOperator()` |
@@ -47,5 +47,5 @@ npm run check:design
 - `web_machines`: `machines[].bundles`, `machines[].resources`, `machines[].state`(운영자에게만 `seats[].linux_account`), `machines[].reservations`(`bundle`, `can_take_over`, `takeover_closes_at`)를 반환합니다.
 - `web_take_over(p_token_hash, p_target, p_id, p_ends_at, p_amounts)`: `asked`(`closes_at`), `already_asked`(`closes_at`), `booked`, `in_use`(`last_used_at`), `mine`, `not_running`, `no_news` 및 `web_reserve`의 거절 결과를 돌려줍니다.
 - `op_cancel(p_token_hash, p_id, p_reason)`: 운영자가 이유를 적어 진행 중·예정 예약을 끝냅니다.
-- `op_stop_calculation(p_token_hash, p_machine, p_account, p_reason)`: 운영자가 이유를 적어 예약 시간을 넘긴 계산을 PC에 끊어 달라고 요청합니다.
+- `op_stop_calculation(p_token_hash, p_machine, p_account, p_reason)`: 운영자가 이유를 적어 예약 시간을 넘긴 계산의 중단을 PC에 요청합니다.
 - 다른 부원의 이름과 `linux_account`는 DB가 `null`로 보내며, 화면은 받은 값을 그대로 쓸 뿐 따로 조회하지 않습니다.
