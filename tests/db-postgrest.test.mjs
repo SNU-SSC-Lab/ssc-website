@@ -10,6 +10,7 @@
 import assert from "node:assert/strict";
 import { createHash, createHmac, pbkdf2Sync, randomBytes } from "node:crypto";
 import http from "node:http";
+import { inspect } from "node:util";
 import net from "node:net";
 import { after, before, describe, test } from "node:test";
 import { decodeProtectedHeader, jwtVerify } from "jose";
@@ -160,6 +161,22 @@ describe("PostgREST HTTP client fault handling and header discipline", () => {
         res.end("Too Many Requests");
         return;
       }
+      if (req.url === "/rpc/stalled_body" || req.url === "/rpc/cut_body") {
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.write("[");
+        if (req.url === "/rpc/cut_body") setTimeout(() => res.destroy(), 20);
+        return;
+      }
+      if (req.url === "/rpc/not_json") {
+        res.writeHead(200, { "Content-Type": "text/html" });
+        res.end("MADE-UP-PRIVATE-PAGE");
+        return;
+      }
+      if (req.url === "/rpc/moved") {
+        res.writeHead(307, { Location: "/rpc/elsewhere" });
+        res.end();
+        return;
+      }
       if (req.url === "/rpc/slow_rpc") {
         setTimeout(() => {
           if (!res.writableEnded) {
@@ -273,6 +290,30 @@ describe("PostgREST HTTP client fault handling and header discipline", () => {
     assert.equal(combinedLogs.includes(siteKey), false, "site key leaked to error log");
     assert.equal(combinedLogs.includes(sentHash), false, "session token hash leaked to error log");
     assert.equal(combinedLogs.includes("Bearer "), false, "Bearer token leaked to error log");
+  });
+
+  test("an answer that stops halfway is DbUnavailableError too", async () => {
+    for (const fn of ["stalled_body", "cut_body"]) {
+      await assert.rejects(
+        callPostgrestRpc(fn, {}, { config: { baseUrl, secret, kid: "k1", siteKey }, timeoutMs: 200, logger: { error() {} } }),
+        DbUnavailableError,
+      );
+    }
+  });
+
+  test("an error carries nothing of what came, because callers log it whole", async () => {
+    const error = await callPostgrestRpc("not_json", {}, { config: { baseUrl, secret, kid: "k1", siteKey }, logger: { error() {} } })
+      .catch((e) => e);
+    assert.ok(error instanceof DbUnavailableError);
+    assert.equal(inspect(error).includes("MADE-UP-PRIVATE-PAGE"), false);
+  });
+
+  test("a redirect is refused, because the site key and the session would follow it", async () => {
+    await assert.rejects(
+      callPostgrestRpc("moved", {}, { config: { baseUrl, secret, kid: "k1", siteKey }, logger: { error() {} } }),
+      DbUnavailableError,
+    );
+    assert.equal(lastRequest.url, "/rpc/moved");
   });
 
   test("rejects malformed RPC names before making any HTTP call", async () => {
