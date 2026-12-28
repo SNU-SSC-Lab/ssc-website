@@ -639,16 +639,16 @@ function SeatLine({ locale, copy, fmt, machine, seat, isOperator, opStopCalculat
         {showAccount ? ` (${seat.linux_account})` : ""}
       </span>
       {seat.idle_minutes > 0 && <span className={styles.muted}>{fill(copy.seatIdle, { t: fmt.duration(seat.idle_minutes) })}</span>}
-      {isOperator && seat.linux_account && !confirming && <button type="button" className={styles.smallButton} onClick={() => setConfirming(true)}>
+      {seat.can_stop === true && !confirming && <button type="button" className={styles.smallButton} onClick={() => setConfirming(true)}>
         {copy.opStopCalc}
       </button>}
     </div>
 
-    {isOperator && seat.linux_account && confirming && <form action={action} className={styles.confirm}>
+    {seat.can_stop === true && confirming && <form action={action} className={styles.confirm}>
       <p>{copy.opStopExplain}</p>
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="machine" value={machine} />
-      <input type="hidden" name="account" value={seat.linux_account} />
+      <input type="hidden" name="account" value={seat.linux_account ?? ""} />
       <label className={styles.takeoverField}>
         <span className={styles.fieldLabel}>{copy.reasonLabel}</span>
         <input type="text" name="reason" className={styles.reasonInput} value={reason} onChange={(e) => setReason(e.target.value)}

@@ -7,6 +7,7 @@ TCAD PC의 프로그램 자리와 메모리를 부원이 직접 예약하고, �
 예약 계산, 이어받기 판단, 권한 검사, PC 제어는 이 저장소의 일이 아닙니다.
 
 - 예약이 되는지는 `ssc.web_reserve`, 이어받기가 되는지는 `ssc.web_take_over`가 정합니다. 이어받기 버튼 노출은 DB가 돌려준 `can_take_over`만 봅니다.
+- 계산 중단 버튼과 확인 폼은 `state.seats[].can_stop === true`일 때만 표시합니다. 값이 없는 옛 응답에서는 숨깁니다.
 - `takeover_closes_at`은 PC가 꺼져 있었으면 늦춰질 수 있으므로 화면에서 계산하지 않고 DB가 준 값을 그대로 표시합니다.
 - 묶음 목록과 자리 구성은 `web_machines`의 `machines[].bundles` 답을 그대로 씁니다.
 - 누가 무엇을 할 수 있는지는 각 `ssc.web_*`, `ssc.op_*` 함수가 세션으로 다시 확인합니다. 운영자 UI 표시 여부는 `lib/server/reserve-db.ts`의 `isReserveOperator()` 한 곳에서만 판단합니다.

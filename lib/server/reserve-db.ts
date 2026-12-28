@@ -18,6 +18,7 @@ export type Seat = {
   holder_name: string | null;
   linux_account: string | null;
   idle_minutes: number;
+  can_stop?: boolean;
 };
 
 export type MachineState = {
@@ -75,10 +76,9 @@ export type ActionAnswer = { result: string; [key: string]: unknown };
 /**
  * Whether a member sees operator reservation controls on the screen (UX only; PostgreSQL `ssc.op_*`
  * enforces authorization on every call and rejects others with 42501).
- * TODO(R2): when ssc-db R2 switches roles to member/owner/admin/superadmin, check owner and above here.
  */
 export function isReserveOperator(role: Role): boolean {
-  return role === "operator";
+  return role === "owner" || role === "admin" || role === "superadmin";
 }
 
 /** Calls POST /rpc/<fn> with named JSON parameters through lib/server/db.ts. */
