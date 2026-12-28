@@ -6,7 +6,7 @@ import { SectionPage } from "@/components/section-pages";
 import { ServerReservation } from "@/components/server-reservation";
 import { portalCopy } from "@/lib/portal-copy";
 import { fill, reserveCopy } from "@/lib/reserve-copy";
-import { DAY } from "@/lib/reserve-model.mjs";
+import { scheduleBounds } from "@/lib/reserve-model.mjs";
 import { DbUnavailableError, isDbConfigured } from "@/lib/server/db";
 import { MOCK_MEMBER, mockMode, webMachines, type MachinesAnswer } from "@/lib/server/reserve-db";
 import { currentMember, sessionHash } from "@/lib/server/session";
@@ -17,15 +17,6 @@ import styles from "./reserve.module.css";
 type RouteProps = { params: Promise<{ locale: string }> };
 
 export const dynamic = "force-dynamic";
-
-/** How far ahead the schedule asks for reservations. The 2-week view pages inside this window. */
-const WINDOW_DAYS = 28;
-
-/** From yesterday (so running reservations show) to WINDOW_DAYS later. */
-function scheduleWindow(): [Date, Date] {
-  const from = new Date(Date.now() - DAY);
-  return [from, new Date(from.getTime() + WINDOW_DAYS * DAY)];
-}
 
 export async function generateMetadata({ params }: RouteProps): Promise<Metadata> {
   const { locale } = await params;
@@ -59,7 +50,8 @@ export default async function ReservePage({ params }: RouteProps) {
   let data: MachinesAnswer | null = null;
   if (member.linux_account) {
     try {
-      data = await webMachines(hash, ...scheduleWindow());
+      const { from, to } = scheduleBounds(new Date());
+      data = await webMachines(hash, from, to);
     } catch (error) {
       if ((error as { code?: string }).code === "42501") redirect(`/${locale}/server`);
       console.error("web_machines failed", (error as { code?: string }).code ?? error);

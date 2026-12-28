@@ -5,7 +5,7 @@ import type { ActionState } from "@/app/[locale]/server/reserve/actions";
 import { fill, type ReserveCopy } from "@/lib/reserve-copy";
 import {
   DAY, HOUR, MIN, amountsFor, bundlesFor, ceilSlot, dateToKst, firstShortage, isStale, kstMidnight, kstToDate,
-  minutesBetween, phaseOf, scheduleRows, slotTimes, splitDuration,
+  minutesBetween, phaseOf, scheduleBounds, scheduleRows, slotTimes, splitDuration,
 } from "@/lib/reserve-model.mjs";
 import type { Machine, MachinesAnswer, MyReservation } from "@/lib/server/reserve-db";
 import styles from "@/app/[locale]/server/reserve/reserve.module.css";
@@ -29,13 +29,15 @@ const QUICK: Record<string, number> = { "2h": 2 * HOUR, "4h": 4 * HOUR, "8h": 8 
 
 /** The member's reservation screen: rules, live state, a new reservation with its schedule, and their own list. */
 export function ServerReservation({ locale, copy, data, machine, rules, reserve, changeEnd, cancel, freeSeat }: Props) {
-  // the server's clock first (no hydration mismatch), then the browser's, once a minute
-  const [now, setNow] = useState(() => new Date(data.now));
+  // the DB's clock, moved on by the time that passed since its answer: the browser's own clock may be wrong
+  const answeredAt = new Date(data.now).getTime();
+  const [passed, setPassed] = useState({ since: answeredAt, ms: 0 });
   useEffect(() => {
-    const first = window.setTimeout(() => setNow(new Date()), 0);
-    const timer = window.setInterval(() => setNow(new Date()), MIN);
-    return () => { window.clearTimeout(first); window.clearInterval(timer); };
-  }, []);
+    const start = Date.now();
+    const timer = window.setInterval(() => setPassed({ since: answeredAt, ms: Math.max(0, Date.now() - start) }), MIN);
+    return () => window.clearInterval(timer);
+  }, [answeredAt]);
+  const now = new Date(answeredAt + (passed.since === answeredAt ? passed.ms : 0));
   const fmt = useFormatters(copy);
 
   return <div className={styles.screen}>
@@ -90,6 +92,8 @@ function useFormatters(copy: ReserveCopy) {
     return {
       at: (date: Date | string) => fill(copy.dateFormat, parts(new Date(date))),
       day: (date: Date) => fill(copy.dayFormat, parts(date)),
+      date: (date: Date) => { const { m, d } = parts(date); return `${m}/${d}`; },
+      weekday: (date: Date) => parts(date).w,
       time: (date: Date | string) => dateToKst(new Date(date)).time,
       duration: (min: number) => {
         const { days, hours, minutes } = splitDuration(min);
@@ -198,7 +202,7 @@ function Planner({ locale, copy, data, machine, now, fmt, reserve }: {
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="machine" value={machine.id} />
-      <input type="hidden" name="starts_at" value={startAt?.toISOString() ?? ""} />
+      <input type="hidden" name="starts_at" value={startMode === "now" ? "now" : startAt?.toISOString() ?? ""} />
       <input type="hidden" name="ends_at" value={endAt?.toISOString() ?? ""} />
       <input type="hidden" name="amounts" value={JSON.stringify(amounts)} />
 
@@ -322,6 +326,8 @@ function Schedule({ copy, machine, now, fmt, pick, highlight, onPickDay, focus }
 
   const span = view === "day" ? DAY : 14 * DAY;
   const from = anchor;
+  const first = scheduleBounds(now).from;
+  const back = new Date(Math.max(first.getTime(), from.getTime() - (view === "day" ? DAY : 7 * DAY)));
   const to = new Date(from.getTime() + span);
   const rows = scheduleRows(machine.resources, machine.reservations, from, to) as ScheduleRow[];
   const pos = (d: Date) => (d.getTime() - from.getTime()) / span;
@@ -341,7 +347,7 @@ function Schedule({ copy, machine, now, fmt, pick, highlight, onPickDay, focus }
         <button type="button" role="radio" aria-checked={view === "weeks"} onClick={() => { setView("weeks"); setAnchor(kstMidnight(now)!); }}>{copy.viewTwoWeeks}</button>
       </div>
       <div className={styles.pager}>
-        <button type="button" onClick={() => setAnchor(new Date(from.getTime() - (view === "day" ? DAY : 7 * DAY)))} aria-label={copy.prev}>←</button>
+        <button type="button" onClick={() => setAnchor(back)} disabled={from <= first} aria-label={copy.prev}>←</button>
         <button type="button" onClick={() => setAnchor(kstMidnight(now)!)}>{copy.today}</button>
         <button type="button" onClick={() => setAnchor(new Date(from.getTime() + (view === "day" ? DAY : 7 * DAY)))} aria-label={copy.next}>→</button>
       </div>
@@ -356,7 +362,7 @@ function Schedule({ copy, machine, now, fmt, pick, highlight, onPickDay, focus }
             ? <button key={t.getTime()} type="button" className={styles.tickDay} style={{ left: `${pos(t) * 100}%`, width: `${100 / 14}%` }}
                       data-today={dateToKst(t).day === dateToKst(now).day || undefined}
                       onClick={() => onPickDay(t)} title={copy.startPick}>
-                {fmt.day(t)}
+                <span>{fmt.date(t)}</span><span>{fmt.weekday(t)}</span>
               </button>
             : <span key={t.getTime()} className={styles.tick} style={{ left: `${pos(t) * 100}%` }}>{fmt.time(t)}</span>)}
         </div>
@@ -367,7 +373,7 @@ function Schedule({ copy, machine, now, fmt, pick, highlight, onPickDay, focus }
           {fmt.resource(row.resource)}
           <small>{row.resource === "ram_gib" ? `${row.capacity} GiB` : `× ${row.capacity}`}</small>
         </span>
-        <div className={styles.track} style={{ height: `${Math.max(1, row.lanes) * 18 + 8}px` }}>
+        <div className={styles.track} style={{ minHeight: `${Math.max(1, row.lanes) * 18 + 8}px` }}>
           {view === "weeks" && ticks.map((t) => <span key={t.getTime()} className={styles.gridLine} style={{ left: `${pos(t) * 100}%` }} aria-hidden="true" />)}
           {row.bars.map((bar) => <span key={bar.id} className={styles.bar} data-mine={bar.mine || undefined}
                                        style={{ left: `${bar.left * 100}%`, width: `${bar.width * 100}%`, top: `${4 + bar.lane * 18}px` }}

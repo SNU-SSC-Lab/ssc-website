@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import {
-  amountsFor, bundlesFor, ceilSlot, dateToKst, firstShortage, isStale, kstToDate, phaseOf, scheduleRows, slotTimes,
+  amountsFor, bundlesFor, ceilSlot, dateToKst, firstShortage, isStale, scheduleBounds, kstToDate, phaseOf, scheduleRows, slotTimes,
 } from "../lib/reserve-model.mjs";
 
 const resources = [
@@ -32,6 +32,15 @@ describe("Korea time", () => {
     assert.equal(slotTimes().length, 48);
     assert.equal(ceilSlot(new Date("2026-12-28T05:01:00Z")).toISOString(), "2026-12-28T05:30:00.000Z");
     assert.equal(ceilSlot(new Date("2026-12-28T05:30:00Z")).toISOString(), "2026-12-28T05:30:00.000Z");
+  });
+});
+
+describe("the time that the page asks for", () => {
+  test("starts at midnight of yesterday in Korea", () => {
+    assert.equal(scheduleBounds(new Date("2026-12-28T16:00:00Z")).from.toISOString(), "2026-12-27T15:00:00.000Z");
+  });
+  test("has no end that a reservation could lie behind", () => {
+    assert.ok(scheduleBounds(new Date("2026-12-28T16:00:00Z")).to >= new Date("9000-01-01T00:00:00Z"));
   });
 });
 

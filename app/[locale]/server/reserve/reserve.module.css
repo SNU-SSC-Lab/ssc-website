@@ -2,7 +2,8 @@
    accent per view (the chosen time on the schedule; errors use it too). */
 
 .page { min-height: 70vh; }
-.screen { display: grid; gap: var(--sp-7); }
+.screen { display: grid; gap: var(--sp-7); color-scheme: light; }
+:global(:root[data-theme="dark"]) .screen { color-scheme: dark; }
 
 /* ---- messages */
 .alert, .ok, .mock { margin: 0; padding: var(--sp-3) var(--sp-4); border: 1px solid; border-left-width: 3px; font-size: var(--fs-sm); }
@@ -14,7 +15,7 @@
 /* ---- key rules strip */
 .keyRules { display: grid; grid-template-columns: 1fr 1fr auto; align-items: center; gap: var(--sp-5); padding: var(--sp-4) var(--sp-5); border: 1px solid var(--line-strong); border-left: 3px solid var(--ink); background: var(--surface); }
 .keyRules p { display: flex; gap: var(--sp-3); margin: 0; font-size: var(--fs-sm); }
-.keyRules strong { font-family: var(--font-label); font-size: var(--fs-label); font-weight: 500; color: var(--muted); }
+.keyRules strong { flex: none; font-family: var(--font-label); font-size: var(--fs-label); font-weight: 500; color: var(--muted); }
 .keyRules a { font-size: var(--fs-sm); font-weight: 600; color: var(--ink); white-space: nowrap; }
 
 /* ---- sections */
@@ -60,7 +61,7 @@
 .pickers { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
 .pickers input, .pickers select, .inlineForm input, .inlineForm select, .memoryValue input {
   min-height: 40px; padding: 0 var(--sp-3); border: 1px solid var(--line-strong); border-radius: 0; background: var(--paper); color: var(--ink);
-  font-family: var(--font-label); font-size: var(--fs-sm); color-scheme: light dark;
+  font-family: var(--font-label); font-size: var(--fs-sm);
 }
 .pickers input:focus, .pickers select:focus, .inlineForm input:focus, .inlineForm select:focus, .memoryValue input:focus { outline: 2px solid var(--signal); outline-offset: 1px; }
 .quick { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
@@ -69,7 +70,7 @@
 .quick button:hover { border-color: var(--ink); background: var(--ink); color: var(--paper); }
 
 .memory { display: flex; align-items: center; gap: var(--sp-4); }
-.memory input[type="range"] { flex: 1; accent-color: var(--ink); }
+.memory input[type="range"] { flex: 1; min-height: 24px; accent-color: var(--ink); }
 .memoryValue { display: inline-flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-sm); }
 .memoryValue input { width: 72px; }
 
@@ -91,7 +92,8 @@
 .pager { display: inline-flex; border: 1px solid var(--line-strong); }
 .pager button { min-height: 36px; min-width: 40px; padding: 0 var(--sp-3); border: 0; background: transparent; color: var(--ink); font-size: var(--fs-sm); cursor: pointer; }
 .pager button + button { border-left: 1px solid var(--line-strong); }
-.pager button:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.pager button:not(:disabled):hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.pager button:disabled { opacity: .45; cursor: default; }
 .range { margin: 0; color: var(--muted); font-family: var(--font-label); font-size: var(--fs-label); }
 
 .chart { position: relative; display: grid; gap: 0; border: 1px solid var(--line); background: var(--surface); overflow-x: auto; }
@@ -101,7 +103,7 @@
 .rowLabel small { color: var(--muted); font-family: var(--font-label); font-size: var(--fs-micro); font-weight: 500; }
 .axisTrack { position: relative; height: 34px; }
 .tick { position: absolute; top: 0; bottom: 0; padding: var(--sp-2) var(--sp-1); border-left: 1px solid var(--line); font-family: var(--font-label); font-size: var(--fs-micro); color: var(--muted); }
-.tickDay { position: absolute; top: 0; bottom: 0; padding: 0; border: 0; border-left: 1px solid var(--line); background: transparent; color: var(--muted); font-family: var(--font-label); font-size: var(--fs-micro); cursor: pointer; }
+.tickDay { position: absolute; top: 0; bottom: 0; display: grid; place-content: center; justify-items: center; padding: 0; border: 0; border-left: 1px solid var(--line); background: transparent; color: var(--muted); font-family: var(--font-label); font-size: var(--fs-micro); cursor: pointer; }
 .tickDay:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); }
 .tickDay[data-today] { color: var(--ink); font-weight: 700; }
 .row + .row { border-top: 1px solid var(--line); }
