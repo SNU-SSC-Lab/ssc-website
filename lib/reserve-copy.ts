@@ -31,7 +31,6 @@ export const reserveCopy = {
     bundles: {
       tcad: { name: "TCAD 전체", body: "Workbench로 구조부터 결과까지 돌릴 때. 흐름이 쓰는 자리를 한꺼번에 잡습니다." },
       sde: { name: "구조 편집", body: "SDE로 소자 구조만 만들거나 고칠 때." },
-      compute: { name: "메모리만", body: "프로그램 자리 없이 메모리만 잡습니다. 프로그램을 실행하려면 그 프로그램이 든 묶음을 고르세요." },
     } as Record<string, { name: string; body: string }>,
     machineOpen: "예약 받는 중",
     machineClosed: "예약 멈춤",
@@ -154,7 +153,6 @@ export const reserveCopy = {
     bundles: {
       tcad: { name: "Full TCAD", body: "Run a Workbench flow from structure to results. Takes every seat the flow uses." },
       sde: { name: "Structure editing", body: "Build or edit device structures in SDE only." },
-      compute: { name: "Memory only", body: "Memory with no program seat. To run a program, pick a bundle that includes it." },
     } as Record<string, { name: string; body: string }>,
     machineOpen: "Taking reservations",
     machineClosed: "Paused",
