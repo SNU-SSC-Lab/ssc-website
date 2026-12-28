@@ -416,13 +416,17 @@ describe("live ssc-db PostgREST contract", { skip: liveSkip }, () => {
     const memberEmail = `web.${suffix.toLowerCase()}@example.com`;
     const tok = `tok-${suffix}`;
     const hashHex = byteaHex(tokenHash(tok));
+    const actorSid = `U0A${suffix}`;
+    if (liveOwnerUrl) await runOwnerSql(liveOwnerUrl,
+      `insert into ssc.members (slack_user_id, email, display_name, role, active, updated_by)
+       values ('${actorSid}', 'actor.${suffix.toLowerCase()}@example.com', 'Synthetic Organizer', 'owner', true, 'test')`);
 
     // Seed synthetic member through ssc_ax (dev/run.sh authenticator allows ssc_ax for tests).
     const reg = await callAsRole("ssc_ax", "ax_register_member", {
       p_slack_user_id: memberSid,
       p_email: memberEmail,
       p_display_name: "Web Integration User",
-      p_actor: "test",
+      p_actor: actorSid,
     });
     assert.equal(reg, "created");
 
