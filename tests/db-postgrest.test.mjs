@@ -450,11 +450,11 @@ describe("live ssc-db PostgREST contract", { skip: liveSkip }, () => {
       (err) => err instanceof DbAuthError && err.code === "42501",
     );
 
-    // 2. When dev/run.sh supplies SSC_DB_TEST_URL, promote this member to operator and verify op_members & op_update_member.
+    // 2. Promote the synthetic member to superadmin and verify the five-field contract.
     if (liveOwnerUrl) {
       await runOwnerSql(
         liveOwnerUrl,
-        `update ssc.members set role = 'operator', updated_by = 'test' where slack_user_id = '${memberSid}'`,
+        `update ssc.members set role = 'superadmin', updated_by = 'test' where slack_user_id = '${memberSid}'`,
       );
       const rows = await callPostgrestRpc("op_members", { p_token_hash: hashHex }, { config });
       assert.equal(Array.isArray(rows), true);
@@ -466,9 +466,11 @@ describe("live ssc-db PostgREST contract", { skip: liveSkip }, () => {
         {
           p_token_hash: hashHex,
           p_member_id: me.member_id,
-          p_role: "operator",
+          p_role: "superadmin",
           p_linux_account: "ssc07",
           p_active: true,
+          p_division: "Digital",
+          p_generation: 12,
         },
         { config },
       );
@@ -479,13 +481,27 @@ describe("live ssc-db PostgREST contract", { skip: liveSkip }, () => {
         {
           p_token_hash: hashHex,
           p_member_id: me.member_id,
-          p_role: "operator",
+          p_role: "superadmin",
           p_linux_account: "ssc07",
           p_active: true,
+          p_division: "Digital",
+          p_generation: 12,
         },
         { config },
       );
       assert.equal(unch, "unchanged");
+      const saved = (await callPostgrestRpc("op_members", { p_token_hash: hashHex }, { config }))
+        .find((r) => r.member_id === me.member_id);
+      assert.equal(saved.division, "Digital");
+      assert.equal(saved.generation, 12);
+      assert.equal(await callPostgrestRpc("op_update_member", {
+        p_token_hash: hashHex, p_member_id: me.member_id, p_role: "superadmin",
+        p_linux_account: "ssc07", p_active: true, p_division: null, p_generation: null,
+      }, { config }), "updated");
+      const cleared = (await callPostgrestRpc("op_members", { p_token_hash: hashHex }, { config }))
+        .find((r) => r.member_id === me.member_id);
+      assert.equal(cleared.division, null);
+      assert.equal(cleared.generation, null);
 
       const lastOp = await callPostgrestRpc(
         "op_update_member",
@@ -495,6 +511,8 @@ describe("live ssc-db PostgREST contract", { skip: liveSkip }, () => {
           p_role: "member",
           p_linux_account: "ssc07",
           p_active: true,
+          p_division: null,
+          p_generation: null,
         },
         { config },
       );

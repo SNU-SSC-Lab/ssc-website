@@ -1,13 +1,13 @@
 "use server";
 
 // Server Actions are POST-only and Next checks Origin against Host, so they are the CSRF-safe way to change
-// state here. Each action re-checks the session in the database; the operator check is inside the SQL function.
+// state here. Each action re-checks the session and tier rules in PostgreSQL (ssc._change_members).
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { SESSION_COOKIE, safeLocale } from "@/lib/auth/oidc.mjs";
-import { DbAuthError, DbUnavailableError, logout, updateMember, type Role } from "@/lib/server/db";
-import { sessionCookieOptions, sessionHash } from "@/lib/server/session";
+import { DbAuthError, DbUnavailableError, isOwnerOrAbove, isRole, logout, updateMember } from "@/lib/server/db";
+import { currentMember, sessionCookieOptions, sessionHash } from "@/lib/server/session";
 
 export async function signOut(formData: FormData) {
   const locale = safeLocale(String(formData.get("locale") ?? ""));
@@ -23,29 +23,43 @@ export async function signOut(formData: FormData) {
   redirect(`/${locale}/server`);
 }
 
-const ROLES: Role[] = ["member", "operator"];
-
 export async function saveMember(formData: FormData) {
   const locale = safeLocale(String(formData.get("locale") ?? ""));
   const hash = await sessionHash();
   if (!hash) redirect(`/${locale}/server`);
   const memberId = String(formData.get("member_id") ?? "");
-  const role = String(formData.get("role") ?? "") as Role;
+  const rawRole = String(formData.get("role") ?? "");
   const account = String(formData.get("linux_account") ?? "").trim().toLowerCase();
+  const division = String(formData.get("division") ?? "").trim();
+  const generationRaw = String(formData.get("generation") ?? "").trim();
   const active = formData.get("active") === "on";
+
+  let generation: number | null = null;
   let result: string;
-  if (!/^\d+$/.test(memberId) || !ROLES.includes(role)) {
+  if (!/^\d+$/.test(memberId) || !isRole(rawRole)) {
     result = "invalid";
   } else if (account && !/^ssc\d{2}$/.test(account)) {
     result = "invalid_account";
+  } else if (division.length > 50) {
+    result = "invalid_division";
+  } else if (generationRaw && !/^[1-9]\d?$/.test(generationRaw)) {
+    result = "invalid_generation";
   } else {
+    generation = generationRaw ? Number(generationRaw) : null;
     try {
-      result = await updateMember(hash, memberId, role, account, active);
+      result = await updateMember(hash, memberId, rawRole, account, active, division, generation);
     } catch (error) {
       if (error instanceof DbAuthError || (error as { code?: string }).code === "42501") {
-        redirect(`/${locale}/server`);
-      }
-      if (error instanceof DbUnavailableError) {
+        let stillOwner = false;
+        try {
+          const me = await currentMember();
+          stillOwner = Boolean(me && isOwnerOrAbove(me.role));
+        } catch {
+          stillOwner = false;
+        }
+        if (!stillOwner) redirect(`/${locale}/server`);
+        result = "forbidden";
+      } else if (error instanceof DbUnavailableError) {
         result = "unavailable";
       } else {
         throw error;
