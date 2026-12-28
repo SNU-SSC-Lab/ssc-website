@@ -45,12 +45,12 @@ describe("the time that the page asks for", () => {
 });
 
 describe("bundles", () => {
-  test("all three bundles exist on the PC and RAM is capped by per_reservation", () => {
+  test("both bundles exist on the PC, each with program seats, and RAM is capped by per_reservation", () => {
     const small = resources.map((r) => r.name === "ram_gib" ? { ...r, per_reservation: 10 } : r);
-    assert.deepEqual(bundlesFor(small).map((b) => [b.key, b.ram]), [["tcad", 10], ["sde", 8], ["compute", 10]]);
+    assert.deepEqual(bundlesFor(small).map((b) => [b.key, b.ram]), [["tcad", 10], ["sde", 8]]);
   });
   test("a bundle whose seat is missing is hidden", () => {
-    assert.deepEqual(bundlesFor(resources.filter((r) => r.name !== "swb")).map((b) => b.key), ["sde", "compute"]);
+    assert.deepEqual(bundlesFor(resources.filter((r) => r.name !== "swb")).map((b) => b.key), ["sde"]);
   });
   test("amounts match the spec's p_amounts", () => {
     const tcad = bundlesFor(resources)[0];

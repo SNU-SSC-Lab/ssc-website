@@ -88,7 +88,6 @@ node --test tests/reserve-model.test.mjs
 | --- | --- | --- | --- |
 | `tcad` | TCAD 전체 | `swb`, `sdevice`, `sprocess`, `svisual`, `sparallel` | 16 GiB |
 | `sde` | 구조 편집 | `sde` | 8 GiB |
-| `compute` | 메모리만 | 없음 | 16 GiB |
 
 기계에 없는 자리가 들어 있는 묶음은 화면에서 숨깁니다. 묶음을 바꾸거나 더할 때는 `BUNDLES`, `reserve-copy.ts`의 `bundles`(두 언어), 테스트를 같이 고칩니다.
 
@@ -98,7 +97,7 @@ node --test tests/reserve-model.test.mjs
 
 - 지금은 **화면이 규칙을 안내만 합니다.** 실제로 막는 일은 PC 쪽 프로그램과 DB(AX 쪽 작업)가 맡습니다.
 - 그쪽이 바뀌기 전에 화면에서 이 규칙을 흉내 내는 검사(예: 예약이 없으면 버튼을 숨기는 등)를 넣지 마세요. 판단은 DB가 합니다.
-- "메모리만" 묶음은 새 규칙에서 쓰임이 애매합니다. 없앨지 정해지지 않았습니다.
+- "메모리만" 묶음은 없앴습니다 (2026-12-28). TCAD가 아닌 큰 계산만 돌리는 부원이 지금은 없습니다. 필요해지면 `BUNDLES`, `reserve-copy.ts`의 `bundles`, 테스트를 함께 되돌리면 됩니다.
 
 ## 충돌을 피하려면
 
