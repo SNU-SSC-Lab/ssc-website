@@ -6,13 +6,19 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { SESSION_COOKIE, safeLocale } from "@/lib/auth/oidc.mjs";
-import { logout, updateMember, type Role } from "@/lib/server/db";
+import { DbAuthError, DbUnavailableError, logout, updateMember, type Role } from "@/lib/server/db";
 import { sessionCookieOptions, sessionHash } from "@/lib/server/session";
 
 export async function signOut(formData: FormData) {
   const locale = safeLocale(String(formData.get("locale") ?? ""));
   const hash = await sessionHash();
-  if (hash) await logout(hash);
+  if (hash) {
+    try {
+      await logout(hash);
+    } catch (error) {
+      if (!(error instanceof DbUnavailableError)) throw error;
+    }
+  }
   (await cookies()).set(SESSION_COOKIE, "", sessionCookieOptions(0));
   redirect(`/${locale}/server`);
 }
@@ -36,8 +42,14 @@ export async function saveMember(formData: FormData) {
     try {
       result = await updateMember(hash, memberId, role, account, active);
     } catch (error) {
-      if ((error as { code?: string }).code === "42501") redirect(`/${locale}/server`);
-      throw error;
+      if (error instanceof DbAuthError || (error as { code?: string }).code === "42501") {
+        redirect(`/${locale}/server`);
+      }
+      if (error instanceof DbUnavailableError) {
+        result = "unavailable";
+      } else {
+        throw error;
+      }
     }
   }
   redirect(`/${locale}/server/admin?result=${encodeURIComponent(result)}&member=${encodeURIComponent(memberId)}`);

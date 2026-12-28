@@ -5,7 +5,7 @@ import { GoogleMark } from "@/components/google-mark";
 import { PageHead } from "@/components/page-head";
 import { SectionPage } from "@/components/section-pages";
 import { memberStats, portalCopy } from "@/lib/portal-copy";
-import { listMembers } from "@/lib/server/db";
+import { DbAuthError, DbUnavailableError, isDbConfigured, listMembers } from "@/lib/server/db";
 import { currentMember, sessionHash } from "@/lib/server/session";
 import { isLocale } from "@/lib/site-data";
 import { signOut } from "./actions";
@@ -28,17 +28,45 @@ export default async function ServerPortal({ params, searchParams }: RouteProps)
   const { login } = await searchParams;
   // where sign-in is not set up (no Google client or member database, e.g. the public Vercel site), the portal
   // says so instead of offering a button that would fail, and never touches the database
-  const signInReady = Boolean(process.env.GOOGLE_CLIENT_ID && process.env.SSC_WEB_DATABASE_URL);
-  const member = signInReady ? await currentMember() : null;
-  const message = login ? copy.login[login] ?? copy.login.failed : null;
+  const signInReady = Boolean(process.env.GOOGLE_CLIENT_ID && isDbConfigured());
+  let member = null;
+  let dbUnavailable = false;
+  if (signInReady) {
+    try {
+      member = await currentMember();
+    } catch (error) {
+      if (error instanceof DbUnavailableError) {
+        dbUnavailable = true;
+      } else {
+        throw error;
+      }
+    }
+  }
+  const message = dbUnavailable
+    ? copy.login.unavailable
+    : login
+      ? copy.login[login] ?? copy.login.failed
+      : null;
   const hash = member?.role === "operator" ? await sessionHash() : null;
-  const stats = hash ? memberStats(await listMembers(hash)) : null;
+  let stats = null;
+  if (hash) {
+    try {
+      stats = memberStats(await listMembers(hash));
+    } catch (error) {
+      if (error instanceof DbUnavailableError) {
+        dbUnavailable = true;
+      } else if (!(error instanceof DbAuthError)) {
+        throw error;
+      }
+    }
+  }
+  const banner = dbUnavailable ? copy.login.unavailable : message;
 
   return <SectionPage locale={locale} path="/server">
     <PageHead id="portal-title" label={copy.kicker} title={copy.title} lead={copy.lead} />
     <section className={`section-v2 ${styles.portal}`}>
       <div className="container">
-        {message && <p className={styles.alert} role="alert">{message}</p>}
+        {banner && <p className={styles.alert} role="alert">{banner}</p>}
 
         {!member && <div className={styles.signIn}>
           <h2>{copy.signInTitle}</h2>

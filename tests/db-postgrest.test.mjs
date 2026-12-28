@@ -1,0 +1,445 @@
+// Unit, fault-injection, and live ssc-db PostgREST integration tests for lib/server/postgrest-client.mjs.
+//
+// Always runs unit + mock HTTP server tests without Docker:
+//   node --test tests/db-postgrest.test.mjs
+//
+// Also runs live integration tests against a real ssc-db stack when run via ssc-db's dev/run.sh
+// (or when SSC_DB_REST_URL + SSC_DB_JWT_SECRET are set):
+//   bash /path/to/ssc-db/dev/run.sh node --test /path/to/ssc_website/tests/db-postgrest.test.mjs
+
+import assert from "node:assert/strict";
+import { createHash, createHmac, pbkdf2Sync, randomBytes } from "node:crypto";
+import http from "node:http";
+import net from "node:net";
+import { after, before, describe, test } from "node:test";
+import { decodeProtectedHeader, jwtVerify } from "jose";
+import { tokenHash } from "../lib/auth/oidc.mjs";
+import {
+  DbAuthError,
+  DbUnavailableError,
+  byteaHex,
+  callPostgrestRpc,
+  decodeJwtSecret,
+  isPostgrestConfigured,
+  signWebJwt,
+} from "../lib/server/postgrest-client.mjs";
+
+describe("PostgREST JWT secret decoding and signing", () => {
+  test("decodes 43-char base64url (rotate-jwt.sh), 64-char hex (dev/run.sh), explicit prefixes, and rejects short keys", () => {
+    const raw32 = randomBytes(32);
+    const b64url = raw32.toString("base64url");
+    assert.equal(b64url.length, 43);
+    assert.deepEqual(Buffer.from(decodeJwtSecret(b64url)), raw32);
+
+    const hex64 = randomBytes(32).toString("hex");
+    assert.equal(hex64.length, 64);
+    assert.deepEqual(Buffer.from(decodeJwtSecret(hex64)), Buffer.from(hex64, "utf8"));
+
+    // 86-char base64url of a 64-byte migrated plaintext secret decodes back to the exact 64 UTF-8 bytes.
+    const migratedK = Buffer.from(hex64, "utf8").toString("base64url");
+    assert.equal(migratedK.length, 86);
+    assert.deepEqual(Buffer.from(decodeJwtSecret(migratedK)), Buffer.from(hex64, "utf8"));
+
+    assert.deepEqual(Buffer.from(decodeJwtSecret(`b64url:${b64url}`)), raw32);
+    assert.deepEqual(Buffer.from(decodeJwtSecret(`raw:${b64url}`)), Buffer.from(b64url, "utf8"));
+
+    assert.throws(() => decodeJwtSecret(""), DbUnavailableError);
+    assert.throws(() => decodeJwtSecret("too-short"), DbUnavailableError);
+  });
+
+  test("signs a 60s HS256 ssc_web JWT carrying kid and verifies cleanly", async () => {
+    const secret = randomBytes(32).toString("base64url");
+    const jwt = await signWebJwt({ secret, kid: "k2" });
+    const header = decodeProtectedHeader(jwt);
+    assert.equal(header.alg, "HS256");
+    assert.equal(header.kid, "k2");
+
+    const { payload } = await jwtVerify(jwt, decodeJwtSecret(secret), { algorithms: ["HS256"] });
+    assert.equal(payload.role, "ssc_web");
+    assert.equal((payload.exp ?? 0) - (payload.iat ?? 0), 60);
+  });
+
+  test("isPostgrestConfigured checks both URL and JWT secret", () => {
+    assert.equal(isPostgrestConfigured({}), false);
+    assert.equal(isPostgrestConfigured({ SSC_DB_REST_URL: "http://127.0.0.1:8080" }), false);
+    assert.equal(
+      isPostgrestConfigured({
+        SSC_DB_REST_URL: "http://127.0.0.1:8080",
+        SSC_DB_JWT_SECRET: randomBytes(32).toString("base64url"),
+      }),
+      true,
+    );
+  });
+});
+
+describe("PostgREST HTTP client fault handling and header discipline", () => {
+  const secret = randomBytes(32).toString("base64url");
+  const siteKey = "a".repeat(64);
+  let server;
+  let baseUrl;
+  let lastRequest = null;
+
+  before(async () => {
+    server = http.createServer(async (req, res) => {
+      const chunks = [];
+      for await (const chunk of req) chunks.push(chunk);
+      lastRequest = {
+        method: req.method,
+        url: req.url,
+        headers: req.headers,
+        body: Buffer.concat(chunks).toString("utf8"),
+      };
+
+      if (req.url === "/rpc/web_logout") {
+        res.writeHead(204);
+        res.end();
+        return;
+      }
+      if (req.url === "/rpc/op_members") {
+        res.writeHead(403, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ code: "42501", message: "operator only" }));
+        return;
+      }
+      if (req.url === "/rpc/fail_502") {
+        res.writeHead(502, { "Content-Type": "text/plain" });
+        res.end("Bad Gateway");
+        return;
+      }
+      if (req.url === "/rpc/fail_401") {
+        res.writeHead(401, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ message: "JWT expired" }));
+        return;
+      }
+      if (req.url === "/rpc/fail_429") {
+        res.writeHead(429, { "Content-Type": "text/plain" });
+        res.end("Too Many Requests");
+        return;
+      }
+      if (req.url === "/rpc/slow_rpc") {
+        setTimeout(() => {
+          if (!res.writableEnded) {
+            res.writeHead(200, { "Content-Type": "application/json" });
+            res.end(JSON.stringify("late"));
+          }
+        }, 400);
+        return;
+      }
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ ok: true }));
+    });
+    await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const addr = server.address();
+    baseUrl = `http://127.0.0.1:${addr.port}`;
+  });
+
+  after(async () => {
+    await new Promise((resolve) => server.close(resolve));
+  });
+
+  test("sends Bearer JWT and X-SSC-Site-Key when configured, omits site key when empty, and handles 204", async () => {
+    const out = await callPostgrestRpc(
+      "web_logout",
+      { p_token_hash: byteaHex(tokenHash("tok-1")) },
+      { config: { baseUrl, secret, kid: "k2", siteKey } },
+    );
+    assert.equal(out, undefined);
+    assert.equal(lastRequest.method, "POST");
+    assert.equal(lastRequest.url, "/rpc/web_logout");
+    assert.equal(lastRequest.headers["x-ssc-site-key"], siteKey);
+    const bearer = String(lastRequest.headers.authorization || "").replace(/^Bearer /, "");
+    assert.equal(decodeProtectedHeader(bearer).kid, "k2");
+    await jwtVerify(bearer, decodeJwtSecret(secret), { algorithms: ["HS256"] });
+
+    await callPostgrestRpc(
+      "web_session",
+      { p_token_hash: byteaHex(tokenHash("tok-2")) },
+      { config: { baseUrl, secret, kid: "k1", siteKey: "" } },
+    );
+    assert.equal(lastRequest.headers["x-ssc-site-key"], undefined);
+  });
+
+  test("maps PostgREST 42501 to DbAuthError with .code === '42501'", async () => {
+    await assert.rejects(
+      callPostgrestRpc("op_members", {}, { config: { baseUrl, secret, kid: "k1", siteKey } }),
+      (err) => err instanceof DbAuthError && err.code === "42501",
+    );
+  });
+
+  test("maps 502, 401, 429, timeout, and connection refused to DbUnavailableError without logging secrets", async () => {
+    const logs = [];
+    const logger = { error: (...args) => logs.push(args.join(" ")) };
+    const sentHash = byteaHex(tokenHash("secret-session-token"));
+
+    for (const fn of ["fail_502", "fail_401", "fail_429"]) {
+      await assert.rejects(
+        callPostgrestRpc(fn, { p_token_hash: sentHash }, { config: { baseUrl, secret, kid: "k1", siteKey }, logger }),
+        DbUnavailableError,
+      );
+    }
+    await assert.rejects(
+      callPostgrestRpc("slow_rpc", {}, { config: { baseUrl, secret, kid: "k1", siteKey }, timeoutMs: 80, logger }),
+      DbUnavailableError,
+    );
+    await assert.rejects(
+      callPostgrestRpc(
+        "web_session",
+        { p_token_hash: sentHash },
+        { config: { baseUrl: "http://127.0.0.1:1", secret, kid: "k1", siteKey }, timeoutMs: 500, logger },
+      ),
+      DbUnavailableError,
+    );
+
+    const combinedLogs = logs.join("\n");
+    assert.ok(logs.length >= 5);
+    assert.equal(combinedLogs.includes(secret), false, "JWT secret leaked to error log");
+    assert.equal(combinedLogs.includes(siteKey), false, "site key leaked to error log");
+    assert.equal(combinedLogs.includes(sentHash), false, "session token hash leaked to error log");
+    assert.equal(combinedLogs.includes("Bearer "), false, "Bearer token leaked to error log");
+  });
+
+  test("rejects malformed RPC names before making any HTTP call", async () => {
+    await assert.rejects(
+      callPostgrestRpc("../members", {}, { config: { baseUrl, secret, kid: "k1", siteKey } }),
+      /Invalid RPC name/,
+    );
+  });
+});
+
+// Minimal zero-dependency PostgreSQL simple-query runner (SCRAM-SHA-256 / cleartext) used ONLY by this
+// test to promote one synthetic test operator when dev/run.sh provides SSC_DB_TEST_URL.
+async function runOwnerSql(pgUrl, sqlText) {
+  const u = new URL(pgUrl);
+  const user = decodeURIComponent(u.username || "postgres");
+  const password = decodeURIComponent(u.password || "");
+  const database = decodeURIComponent(u.pathname.replace(/^\//, "") || "postgres");
+  const host = u.hostname || "127.0.0.1";
+  const port = Number(u.port || 5432);
+
+  const frame = (type, payload) => {
+    const out = Buffer.allocUnsafe(5 + payload.length);
+    out[0] = type.charCodeAt(0);
+    out.writeInt32BE(4 + payload.length, 1);
+    payload.copy(out, 5);
+    return out;
+  };
+  const hmac = (key, data) => createHmac("sha256", key).update(data).digest();
+  const sha256 = (data) => createHash("sha256").update(data).digest();
+  const xorBuf = (a, b) => Buffer.from(a.map((v, i) => v ^ b[i]));
+
+  await new Promise((resolve, reject) => {
+    const sock = net.createConnection({ host, port });
+    let buf = Buffer.alloc(0);
+    let clientNonce = "";
+    let clientFirstBare = "";
+    let querySent = false;
+
+    const cleanup = (err) => {
+      sock.destroy();
+      if (err) reject(err);
+      else resolve();
+    };
+    sock.setTimeout(5000, () => cleanup(new Error("Postgres test helper timed out")));
+    sock.on("error", cleanup);
+    sock.on("connect", () => {
+      const body = Buffer.from(`\x00\x03\x00\x00user\0${user}\0database\0${database}\0\0`, "utf8");
+      const startup = Buffer.allocUnsafe(4 + body.length);
+      startup.writeInt32BE(4 + body.length, 0);
+      body.copy(startup, 4);
+      sock.write(startup);
+    });
+    sock.on("data", (chunk) => {
+      buf = Buffer.concat([buf, chunk]);
+      while (buf.length >= 5) {
+        const type = String.fromCharCode(buf[0]);
+        const len = buf.readInt32BE(1);
+        if (buf.length < 1 + len) break;
+        const msg = buf.subarray(5, 1 + len);
+        buf = buf.subarray(1 + len);
+
+        if (type === "E") {
+          return cleanup(new Error(`Postgres error: ${msg.toString("utf8")}`));
+        }
+        if (type === "R") {
+          const auth = msg.readInt32BE(0);
+          if (auth === 3) {
+            sock.write(frame("p", Buffer.from(`${password}\0`, "utf8")));
+          } else if (auth === 10) {
+            clientNonce = randomBytes(18).toString("base64");
+            clientFirstBare = `n=,r=${clientNonce}`;
+            const firstMsg = Buffer.from(`n,,${clientFirstBare}`, "utf8");
+            const mech = Buffer.from("SCRAM-SHA-256\0", "utf8");
+            const payload = Buffer.allocUnsafe(mech.length + 4 + firstMsg.length);
+            mech.copy(payload, 0);
+            payload.writeInt32BE(firstMsg.length, mech.length);
+            firstMsg.copy(payload, mech.length + 4);
+            sock.write(frame("p", payload));
+          } else if (auth === 11) {
+            const serverFirst = msg.subarray(4).toString("utf8");
+            const fields = Object.fromEntries(serverFirst.split(",").map((kv) => [kv[0], kv.slice(2)]));
+            const salt = Buffer.from(fields.s, "base64");
+            const iter = Number(fields.i);
+            const salted = pbkdf2Sync(password, salt, iter, 32, "sha256");
+            const clientKey = hmac(salted, "Client Key");
+            const storedKey = sha256(clientKey);
+            const withoutProof = `c=biws,r=${fields.r}`;
+            const authMsg = `${clientFirstBare},${serverFirst},${withoutProof}`;
+            const proof = xorBuf(clientKey, hmac(storedKey, authMsg)).toString("base64");
+            sock.write(frame("p", Buffer.from(`${withoutProof},p=${proof}`, "utf8")));
+          }
+        } else if (type === "Z") {
+          if (!querySent) {
+            querySent = true;
+            sock.write(frame("Q", Buffer.from(`${sqlText}\0`, "utf8")));
+          } else {
+            sock.write(frame("X", Buffer.alloc(0)));
+            return cleanup(null);
+          }
+        }
+      }
+    });
+  });
+}
+
+// Live integration test against a real ssc-db stack (dev/run.sh exports SSC_DB_TEST_REST & SSC_DB_TEST_JWT_SECRET).
+const liveUrl = (process.env.SSC_DB_REST_URL || process.env.SSC_DB_TEST_REST || "").trim().replace(/\/+$/, "");
+const liveSecret = (process.env.SSC_DB_JWT_SECRET || process.env.SSC_DB_TEST_JWT_SECRET || "").trim();
+const liveOwnerUrl = (process.env.SSC_DB_TEST_URL || "").trim();
+const liveSkip = (!liveUrl || !liveSecret) && "SSC_DB_REST_URL/SSC_DB_TEST_REST not set";
+
+describe("live ssc-db PostgREST contract", { skip: liveSkip }, () => {
+  const siteKey = (process.env.SSC_DB_SITE_KEY || "").trim();
+  const kid = (process.env.SSC_DB_JWT_KID || "").trim();
+  const config = { baseUrl: liveUrl, secret: liveSecret, kid, siteKey };
+
+  async function callAsRole(role, fn, params) {
+    const jwt = await signWebJwt({ secret: liveSecret, kid, role });
+    const res = await fetch(`${liveUrl}/rpc/${fn}`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+        Authorization: `Bearer ${jwt}`,
+      },
+      body: JSON.stringify(params),
+      cache: "no-store",
+    });
+    if (res.status === 204) return undefined;
+    const body = await res.json();
+    assert.equal(res.ok, true, `${role} ${fn} failed (${res.status}): ${JSON.stringify(body)}`);
+    return body;
+  }
+
+  test("web_login -> web_session -> web_logout (204) -> op_members/op_update_member -> kid switch -> web_machines", async () => {
+    const suffix = randomBytes(4).toString("hex").toUpperCase();
+    const memberSid = `U0W${suffix}`;
+    const memberEmail = `web.${suffix.toLowerCase()}@example.com`;
+    const tok = `tok-${suffix}`;
+    const hashHex = byteaHex(tokenHash(tok));
+
+    // Seed synthetic member through ssc_ax (dev/run.sh authenticator allows ssc_ax for tests).
+    const reg = await callAsRole("ssc_ax", "ax_register_member", {
+      p_slack_user_id: memberSid,
+      p_email: memberEmail,
+      p_display_name: "Web Integration User",
+      p_actor: "test",
+    });
+    assert.equal(reg, "created");
+
+    // 1. web_login -> web_session -> non-operator op_members 42501.
+    const loginRes = await callPostgrestRpc(
+      "web_login",
+      {
+        p_email: memberEmail,
+        p_google_sub: `sub-${suffix}`,
+        p_token_hash: hashHex,
+        p_ttl: "1 day",
+      },
+      { config },
+    );
+    assert.equal(loginRes, "ok");
+
+    const sess = await callPostgrestRpc("web_session", { p_token_hash: hashHex }, { config });
+    assert.equal(Array.isArray(sess), true);
+    assert.equal(sess.length, 1);
+    assert.equal(sess[0].email, memberEmail);
+    assert.equal(sess[0].role, "member");
+
+    await assert.rejects(
+      callPostgrestRpc("op_members", { p_token_hash: hashHex }, { config }),
+      (err) => err instanceof DbAuthError && err.code === "42501",
+    );
+
+    // 2. When dev/run.sh supplies SSC_DB_TEST_URL, promote this member to operator and verify op_members & op_update_member.
+    if (liveOwnerUrl) {
+      await runOwnerSql(
+        liveOwnerUrl,
+        `update ssc.members set role = 'operator', updated_by = 'test' where slack_user_id = '${memberSid}'`,
+      );
+      const rows = await callPostgrestRpc("op_members", { p_token_hash: hashHex }, { config });
+      assert.equal(Array.isArray(rows), true);
+      const me = rows.find((r) => r.slack_user_id === memberSid);
+      assert.ok(me, "promoted operator missing from op_members");
+
+      const upd = await callPostgrestRpc(
+        "op_update_member",
+        {
+          p_token_hash: hashHex,
+          p_member_id: me.member_id,
+          p_role: "operator",
+          p_linux_account: "ssc07",
+          p_active: true,
+        },
+        { config },
+      );
+      assert.equal(upd, "updated");
+
+      const unch = await callPostgrestRpc(
+        "op_update_member",
+        {
+          p_token_hash: hashHex,
+          p_member_id: me.member_id,
+          p_role: "operator",
+          p_linux_account: "ssc07",
+          p_active: true,
+        },
+        { config },
+      );
+      assert.equal(unch, "unchanged");
+
+      const lastOp = await callPostgrestRpc(
+        "op_update_member",
+        {
+          p_token_hash: hashHex,
+          p_member_id: me.member_id,
+          p_role: "member",
+          p_linux_account: "ssc07",
+          p_active: true,
+        },
+        { config },
+      );
+      assert.equal(lastOp, "last_operator");
+    }
+
+    // 3. Also verify 0003 reservation RPC works through the same shared RPC client.
+    const now = new Date();
+    const later = new Date(now.getTime() + 3600_000);
+    const machines = await callPostgrestRpc(
+      "web_machines",
+      { p_token_hash: hashHex, p_from: now.toISOString(), p_to: later.toISOString() },
+      { config },
+    );
+    assert.equal(machines.result, "ok");
+
+    // 4. Signing with an explicit kid header sets the protected header cleanly (used against JWKS PostgREST).
+    const jwtWithK2 = await signWebJwt({ secret: liveSecret, kid: "k2" });
+    assert.equal(decodeProtectedHeader(jwtWithK2).kid, "k2");
+    await jwtVerify(jwtWithK2, decodeJwtSecret(liveSecret), { algorithms: ["HS256"] });
+
+    // 5. web_logout returns 204 (undefined) and clears the session.
+    const logoutOut = await callPostgrestRpc("web_logout", { p_token_hash: hashHex }, { config });
+    assert.equal(logoutOut, undefined);
+
+    const afterLogout = await callPostgrestRpc("web_session", { p_token_hash: hashHex }, { config });
+    assert.deepEqual(afterLogout, []);
+  });
+});

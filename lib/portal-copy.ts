@@ -42,6 +42,7 @@ export const portalCopy = {
       expired: "로그인 시간이 지났습니다. 다시 시도하세요.",
       cancelled: "로그인을 취소했습니다.",
       failed: "로그인에 실패했습니다. 다시 시도하세요.",
+      unavailable: "서버 포털 데이터베이스에 잠시 연결할 수 없습니다. 잠시 후 다시 시도하세요.",
     } as Record<string, string>,
     adminTitle: "회원 관리",
     adminLead: "가입 화면은 없습니다. 새 부원은 Slack 입장 알림의 [등록] 버튼이나 운영진의 /portal_register 명령으로 들어오고, 여기서 역할과 서버 계정을 정합니다.",
@@ -64,6 +65,7 @@ export const portalCopy = {
       last_operator: "활성 운영진이 한 명은 남아 있어야 합니다.",
       invalid: "입력값이 올바르지 않습니다.",
       invalid_account: "서버 계정은 ssc01 같은 형식이어야 합니다.",
+      unavailable: "서버 포털 데이터베이스에 잠시 연결할 수 없습니다. 잠시 후 다시 시도하세요.",
     } as Record<string, string>,
   },
   en: {
@@ -107,6 +109,7 @@ export const portalCopy = {
       expired: "Sign-in timed out. Please try again.",
       cancelled: "Sign-in was cancelled.",
       failed: "Sign-in failed. Please try again.",
+      unavailable: "The server portal database is temporarily unavailable. Please try again in a moment.",
     } as Record<string, string>,
     adminTitle: "Members",
     adminLead: "There is no sign-up. New members come in through the Slack join notice's [Register] button or an organizer's /portal_register; set role and server account here.",
@@ -129,6 +132,7 @@ export const portalCopy = {
       last_operator: "At least one active organizer must remain.",
       invalid: "Invalid input.",
       invalid_account: "A server account looks like ssc01.",
+      unavailable: "The server portal database is temporarily unavailable. Please try again in a moment.",
     } as Record<string, string>,
   },
 } satisfies Record<Locale, unknown>;
