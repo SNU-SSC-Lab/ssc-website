@@ -5,30 +5,37 @@ import type { ActionState } from "@/app/[locale]/server/reserve/actions";
 import { fill, type ReserveCopy } from "@/lib/reserve-copy";
 import {
   DAY, HOUR, MIN, amountsFor, bundlesFor, ceilSlot, dateToKst, firstShortage, isStale, kstMidnight, kstToDate,
-  minutesBetween, phaseOf, scheduleBounds, scheduleRows, slotTimes, splitDuration,
+  minutesBetween, ownOverlap, phaseOf, scheduleBounds, scheduleRows, slotTimes, splitDuration,
 } from "@/lib/reserve-model.mjs";
-import type { Machine, MachinesAnswer, MyReservation } from "@/lib/server/reserve-db";
+import type { Machine, MachinesAnswer, MyReservation, Reservation, Seat } from "@/lib/server/reserve-db";
 import styles from "@/app/[locale]/server/reserve/reserve.module.css";
 
 type Action = (prev: ActionState, data: FormData) => Promise<ActionState>;
+type AnswerContext = "default" | "takeover" | "stop";
 
 type Props = {
   locale: string;
   copy: ReserveCopy;
   data: MachinesAnswer;
   machine: Machine;
+  isOperator: boolean;
   rules: string[];
   reserve: Action;
   changeEnd: Action;
   cancel: Action;
-  freeSeat: Action;
+  takeOver: Action;
+  opCancel: Action;
+  opStopCalculation: Action;
 };
 
 const SLOTS = slotTimes();
 const QUICK: Record<string, number> = { "2h": 2 * HOUR, "4h": 4 * HOUR, "8h": 8 * HOUR, "1d": DAY, "3d": 3 * DAY, "7d": 7 * DAY };
+const TAKEOVER_QUICK = ["2h", "4h", "8h", "1d"];
 
-/** The member's reservation screen: rules, live state, a new reservation with its schedule, and their own list. */
-export function ServerReservation({ locale, copy, data, machine, rules, reserve, changeEnd, cancel, freeSeat }: Props) {
+/** The member's reservation screen: rules, new reservation with schedule, live state with takeovers, and own list. */
+export function ServerReservation({
+  locale, copy, data, machine, isOperator, rules, reserve, changeEnd, cancel, takeOver, opCancel, opStopCalculation,
+}: Props) {
   // the DB's clock, moved on by the time that passed since its answer: the browser's own clock may be wrong
   const answeredAt = new Date(data.now).getTime();
   const [passed, setPassed] = useState({ since: answeredAt, ms: 0 });
@@ -38,7 +45,8 @@ export function ServerReservation({ locale, copy, data, machine, rules, reserve,
     return () => window.clearInterval(timer);
   }, [answeredAt]);
   const now = new Date(answeredAt + (passed.since === answeredAt ? passed.ms : 0));
-  const fmt = useFormatters(copy);
+  const fmt = useFormatters(copy, machine.resources);
+  const rulesLabel = isOperator ? "5 / RULES" : "4 / RULES";
 
   return <div className={styles.screen}>
     <aside className={styles.keyRules} aria-label={copy.sections.rules}>
@@ -53,14 +61,19 @@ export function ServerReservation({ locale, copy, data, machine, rules, reserve,
 
     <div className={styles.pair}>
       <Section label="2 / NOW" id="reserve-status" title={copy.sections.status}>
-        <Status locale={locale} copy={copy} machine={machine} now={now} fmt={fmt} freeSeat={freeSeat} />
+        <Status locale={locale} copy={copy} data={data} machine={machine} isOperator={isOperator} now={now} fmt={fmt}
+          takeOver={takeOver} opStopCalculation={opStopCalculation} />
       </Section>
       <Section label="3 / MINE" id="reserve-mine" title={copy.sections.mine}>
         <Mine locale={locale} copy={copy} items={data.my_reservations} now={now} fmt={fmt} changeEnd={changeEnd} cancel={cancel} />
       </Section>
     </div>
 
-    <Section label="4 / RULES" id="reserve-rules" title={copy.sections.rules}>
+    {isOperator && <Section label="4 / ORGANIZER" id="reserve-operator" title={copy.sections.operator}>
+      <OperatorReservations locale={locale} copy={copy} machine={machine} now={now} fmt={fmt} opCancel={opCancel} />
+    </Section>}
+
+    <Section label={rulesLabel} id="reserve-rules" title={copy.sections.rules}>
       <ol className={styles.rules}>
         {rules.map((rule, i) => <li key={i} data-key={i < 2 ? "true" : undefined}>
           <span className={styles.ruleNo} aria-hidden="true">{String(i + 1).padStart(2, "0")}</span><p>{rule}</p>
@@ -82,8 +95,9 @@ function Section({ label, id, title, children }: { label: string; id: string; ti
 
 type Fmt = ReturnType<typeof useFormatters>;
 
-function useFormatters(copy: ReserveCopy) {
+function useFormatters(copy: ReserveCopy, resources: Machine["resources"]) {
   return useMemo(() => {
+    const order = new Map(resources.map((r, index) => [r.name, index]));
     const parts = (date: Date) => {
       const k = dateToKst(date);
       const [, m, d] = k.day.split("-").map(Number);
@@ -101,18 +115,35 @@ function useFormatters(copy: ReserveCopy) {
                 minutes && fill(copy.minutes, { n: minutes })].filter(Boolean).join(" ") || fill(copy.minutes, { n: 0 });
       },
       resource: (name: string) => copy.resourceNames[name] ?? name,
+      bundleName: (name: string) => copy.bundles[name]?.name ?? name,
       amounts: (amounts: Record<string, number>) => Object.entries(amounts)
+        .filter(([, v]) => Number(v) > 0)
+        .sort(([a], [b]) => (order.get(a) ?? 999) - (order.get(b) ?? 999))
         .map(([k, v]) => k === "ram_gib" ? `${copy.resourceNames.ram_gib} ${v} GiB` : copy.resourceNames[k] ?? k).join(" · "),
     };
-  }, [copy]);
+  }, [copy, resources]);
 }
 
 /** One message for the answer of any action; unknown results fall back to "try again". */
-function answerText(copy: ReserveCopy, fmt: Fmt, state: ActionState, extra: Record<string, string | number> = {}): string | null {
+function answerText(
+  copy: ReserveCopy,
+  fmt: Fmt,
+  state: ActionState,
+  extra: Record<string, string | number> = {},
+  context: AnswerContext = "default",
+): string | null {
   if (!state) return null;
   const a = state.answer;
   if (a.result === "unreachable") return copy.dbDown;
-  const template = copy.results[a.result];
+  let key = a.result;
+  if (context === "stop" && (key === "asked" || key === "already_asked")) {
+    key = `stop_${key}`;
+  } else if (context === "takeover" && key === "booked") {
+    key = "takeover_booked";
+  } else if (key === "in_use" && typeof a.last_used_at !== "string") {
+    key = "in_use_recent_start";
+  }
+  const template = copy.results[key];
   if (!template) return copy.retry;
   return fill(template, {
     ...extra,
@@ -120,10 +151,12 @@ function answerText(copy: ReserveCopy, fmt: Fmt, state: ActionState, extra: Reco
     resource: typeof a.resource === "string" ? fmt.resource(a.resource) : "",
     missing: typeof a.missing === "number" ? a.missing : "",
     reason: typeof a.reason === "string" ? a.reason : "",
+    closes_at: typeof a.closes_at === "string" ? fmt.time(a.closes_at) : "",
+    last_used_at: typeof a.last_used_at === "string" ? fmt.at(a.last_used_at) : "",
   }).trim();
 }
 
-const OK = new Set(["booked", "unchanged", "changed", "cancelled", "ordered", "already_ordered", "free"]);
+const OK = new Set(["booked", "unchanged", "changed", "cancelled", "asked"]);
 
 function Notice({ text, state }: { text: string | null; state: ActionState }) {
   return <p className={text ? (OK.has(state?.answer.result ?? "") ? styles.ok : styles.alert) : styles.srOnly}
@@ -135,7 +168,7 @@ function Notice({ text, state }: { text: string | null; state: ActionState }) {
 function Planner({ locale, copy, data, machine, now, fmt, reserve }: {
   locale: string; copy: ReserveCopy; data: MachinesAnswer; machine: Machine; now: Date; fmt: Fmt; reserve: Action;
 }) {
-  const bundles = useMemo(() => bundlesFor(machine.resources), [machine.resources]);
+  const bundles = useMemo(() => bundlesFor(machine.bundles, machine.resources), [machine.bundles, machine.resources]);
   const ramRes = machine.resources.find((r) => r.name === "ram_gib");
   const [bundleKey, setBundleKey] = useState(bundles[0]?.key ?? "");
   const bundle = bundles.find((b) => b.key === bundleKey) ?? bundles[0];
@@ -154,6 +187,7 @@ function Planner({ locale, copy, data, machine, now, fmt, reserve }: {
   const validTime = Boolean(startAt && endAt && endAt > startAt && endAt > now);
   const amounts = bundle ? amountsFor(bundle, ram) : {};
   const shortage = validTime ? firstShortage(machine.resources, machine.reservations, amounts, startAt!, endAt!) : null;
+  const overlap = validTime ? ownOverlap(machine.reservations, startAt!, endAt!) : null;
   const futureStart = startMode === "pick" && startAt !== null && startAt > now;
   const waitingFull = futureStart && data.my_waiting >= data.my_waiting_max;
 
@@ -211,7 +245,7 @@ function Planner({ locale, copy, data, machine, now, fmt, reserve }: {
         <div className={styles.bundles}>
           {bundles.map((b) => <label key={b.key} className={styles.bundle} data-on={b.key === bundle?.key || undefined}>
             <input type="radio" name="bundle" value={b.key} checked={b.key === bundle?.key} onChange={() => pickBundle(b.key)} />
-            <strong>{copy.bundles[b.key]?.name ?? b.key}</strong>
+            <strong>{fmt.bundleName(b.key)}</strong>
             <span>{copy.bundles[b.key]?.body}</span>
             <small className={styles.chips}>
               {b.seats.map((s) => <span key={s}>{fmt.resource(s)}</span>)}
@@ -283,9 +317,11 @@ function Planner({ locale, copy, data, machine, now, fmt, reserve }: {
           ? <p className={styles.summaryLine}>{fill(copy.summary, { start: startMode === "now" ? copy.startNow : fmt.at(startAt), end: fmt.at(endAt),
               dur: fmt.duration(minutesBetween(startMode === "now" ? now : startAt, endAt)) })}</p>
           : <p className={styles.summaryBad}>{copy.results.bad_time}</p>}
-        {validTime && (shortage
-          ? <p className={styles.previewBad}>{fill(copy.shortPreview, { at: fmt.at(shortage.at), resource: fmt.resource(shortage.resource), missing: shortage.missing })}</p>
-          : <p className={styles.previewOk}>{copy.fits}</p>)}
+        {validTime && (overlap
+          ? <p className={styles.previewBad}>{copy.overlapPreview}</p>
+          : shortage
+            ? <p className={styles.previewBad}>{fill(copy.shortPreview, { at: fmt.at(shortage.at), resource: fmt.resource(shortage.resource), missing: shortage.missing })}</p>
+            : <p className={styles.previewOk}>{copy.fits}</p>)}
         {waitingFull && <p className={styles.previewBad}>{fill(copy.waitingFull, { max: data.my_waiting_max })}</p>}
         {!machine.open && <p className={styles.previewBad}>{copy.machineClosed}{machine.closed_reason ? ` · ${machine.closed_reason}` : ""}</p>}
         <small className={styles.hint}>{copy.previewNote}</small>
@@ -403,18 +439,20 @@ function Schedule({ copy, machine, now, fmt, pick, highlight, onPickDay, focus }
   </div>;
 }
 
-// ---------------------------------------------------------------- live state
+// ---------------------------------------------------------------- live state & takeovers
 
-function Status({ locale, copy, machine, now, fmt, freeSeat }: {
-  locale: string; copy: ReserveCopy; machine: Machine; now: Date; fmt: Fmt; freeSeat: Action;
+function Status({ locale, copy, data, machine, isOperator, now, fmt, takeOver, opStopCalculation }: {
+  locale: string; copy: ReserveCopy; data: MachinesAnswer; machine: Machine; isOperator: boolean; now: Date; fmt: Fmt;
+  takeOver: Action; opStopCalculation: Action;
 }) {
   const state = machine.state;
   const stale = isStale(state, now);
   const seatResources = machine.resources.filter((r) => r.name !== "ram_gib");
   const ramRes = machine.resources.find((r) => r.name === "ram_gib");
-  const reservedRam = machine.reservations
-    .filter((r) => new Date(r.starts_at) <= now && new Date(r.ends_at) > now)
-    .reduce((sum, r) => sum + Number(r.amounts.ram_gib ?? 0), 0);
+  const running = machine.reservations
+    .filter((r) => phaseOf(r, now) === "running")
+    .sort((a, b) => a.starts_at.localeCompare(b.starts_at));
+  const reservedRam = running.reduce((sum, r) => sum + Number(r.amounts.ram_gib ?? 0), 0);
 
   return <div className={styles.status}>
     <div className={styles.statusHead}>
@@ -422,6 +460,12 @@ function Status({ locale, copy, machine, now, fmt, freeSeat }: {
       <strong>{machine.name}</strong>
     </div>
     {!machine.open && machine.closed_reason && <p className={styles.note}>{fill(copy.closedBecause, { reason: machine.closed_reason })}</p>}
+
+    <h3 className={styles.h3}>{copy.runningTitle}</h3>
+    {running.length === 0 ? <p className={styles.muted}>{copy.runningEmpty}</p> : <ul className={styles.seats}>
+      {running.map((r) => <RunningRow key={r.id} locale={locale} copy={copy} data={data} machine={machine}
+        reservation={r} now={now} fmt={fmt} takeOver={takeOver} />)}
+    </ul>}
 
     {stale || !state ? <p className={styles.alert} role="status">{copy.stale}</p> : <>
       <h3 className={styles.h3}>{copy.seatsTitle}</h3>
@@ -434,7 +478,8 @@ function Status({ locale, copy, machine, now, fmt, freeSeat }: {
               <span className={styles.mono}>{res.capacity - held.length} / {res.capacity}</span>
             </div>
             {held.length === 0 ? <span className={styles.muted}>{copy.seatFree}</span>
-              : held.map((seat, i) => <SeatLine key={i} locale={locale} copy={copy} fmt={fmt} machine={machine.id} seat={seat} freeSeat={freeSeat} />)}
+              : held.map((seat, i) => <SeatLine key={`${seat.resource}-${seat.linux_account ?? i}`} locale={locale} copy={copy}
+                  fmt={fmt} machine={machine.id} seat={seat} isOperator={isOperator} opStopCalculation={opStopCalculation} />)}
           </li>;
         })}
       </ul>
@@ -448,31 +493,173 @@ function Status({ locale, copy, machine, now, fmt, freeSeat }: {
   </div>;
 }
 
-function SeatLine({ locale, copy, fmt, machine, seat, freeSeat }: {
-  locale: string; copy: ReserveCopy; fmt: Fmt; machine: string; seat: NonNullable<Machine["state"]>["seats"][number]; freeSeat: Action;
+function RunningRow({ locale, copy, data, machine, reservation, now, fmt, takeOver }: {
+  locale: string; copy: ReserveCopy; data: MachinesAnswer; machine: Machine; reservation: Reservation; now: Date;
+  fmt: Fmt; takeOver: Action;
 }) {
-  const [confirming, setConfirming] = useState(false);
-  const [state, action, pending] = useActionState(freeSeat, null);
-  const freeing = !seat.can_free && seat.why;
-  return <div className={styles.seatLine}>
-    <span>{seat.holder === "me" ? copy.seatMe : copy.seatOther}{seat.holder_name ? ` · ${seat.holder_name}` : ""}</span>
-    <span className={styles.muted}>{fill(copy.seatIdle, { t: fmt.duration(seat.idle_minutes) })}</span>
-    {seat.why && <span className={styles.badge} data-tone="ink">{seat.why === "my_time" ? copy.whyMyTime : copy.whyIdle}</span>}
-    {freeing && <span className={styles.badge} data-tone="signal">
-      {copy.freeing}{seat.closes_at ? ` · ${fill(copy.closesAt, { t: fmt.time(seat.closes_at) })}` : ""}
-    </span>}
-    {seat.can_free && !confirming && <button type="button" className={styles.smallButton} onClick={() => setConfirming(true)}>{copy.freeSeat}</button>}
-    {seat.can_free && confirming && <form action={action} className={styles.confirm}>
-      <p>{copy.freeConfirm}</p>
+  const bundles = useMemo(() => bundlesFor(machine.bundles, machine.resources), [machine.bundles, machine.resources]);
+  const ramRes = machine.resources.find((r) => r.name === "ram_gib");
+  const initialBundle = bundles.find((b) => b.key === reservation.bundle) ?? bundles[0];
+
+  const [open, setOpen] = useState(false);
+  const [bundleKey, setBundleKey] = useState(initialBundle?.key ?? "");
+  const bundle = bundles.find((b) => b.key === bundleKey) ?? bundles[0];
+  const [ram, setRam] = useState(initialBundle?.ram ?? 0);
+  const [end, setEnd] = useState(() => dateToKst(ceilSlot(new Date(new Date(data.now).getTime() + 2 * HOUR))));
+  const [reqId, setReqId] = useState(() => crypto.randomUUID());
+  const [state, action, pending] = useActionState(takeOver, null);
+
+  const [handled, setHandled] = useState(0);
+  if (state && state.at !== handled) {
+    setHandled(state.at);
+    if (["asked", "booked", "unchanged", "id_taken"].includes(state.answer.result)) {
+      setReqId(crypto.randomUUID());
+    }
+    if (["asked", "booked", "unchanged"].includes(state.answer.result)) {
+      setOpen(false);
+    }
+  }
+
+  const endAt = kstToDate(end.day, end.time);
+  const amounts = bundle ? amountsFor(bundle, ram) : {};
+  const today = dateToKst(now).day;
+  const quickItems = copy.quickItems.filter(([k]) => TAKEOVER_QUICK.includes(k));
+
+  function openForm() {
+    const def = bundles.find((b) => b.key === reservation.bundle) ?? bundles[0];
+    if (def) {
+      setBundleKey(def.key);
+      setRam(def.ram);
+    }
+    setEnd(dateToKst(ceilSlot(new Date(now.getTime() + 2 * HOUR))));
+    setOpen(true);
+  }
+  function pickBundle(key: string) {
+    const next = bundles.find((b) => b.key === key);
+    if (!next) return;
+    setBundleKey(key);
+    setRam(next.ram);
+  }
+  function quick(key: string) {
+    setEnd(dateToKst(new Date(ceilSlot(now).getTime() + QUICK[key])));
+  }
+
+  return <li>
+    <div className={styles.seatHead}>
+      <strong>{fmt.bundleName(reservation.bundle)}</strong>
+      <span className={styles.badge} data-tone={reservation.mine ? "ink" : "muted"}>
+        {reservation.mine ? copy.legendMine : copy.otherMember}
+        {reservation.name && !reservation.mine ? ` · ${reservation.name}` : ""}
+      </span>
+    </div>
+    <p className={styles.muted}>{fmt.at(reservation.starts_at)} → {fmt.at(reservation.ends_at)}</p>
+    <p className={styles.muted}>{fmt.amounts(reservation.amounts)}</p>
+
+    <div className={styles.seatLine}>
+      {reservation.takeover_closes_at && <span className={styles.badge} data-tone="signal">
+        {copy.takeOverPending} · {fill(copy.takeOverUntil, { t: fmt.time(reservation.takeover_closes_at) })}
+      </span>}
+      {reservation.can_take_over && !open && <button type="button" className={styles.smallButton} onClick={openForm}>
+        {copy.takeOver}
+      </button>}
+    </div>
+    {reservation.takeover_closes_at && <p className={styles.muted}>{copy.takeOverWaitingNote}</p>}
+
+    {reservation.can_take_over && open && bundle && <form action={action} className={styles.confirm}>
+      <p>{copy.takeOverExplain}</p>
       <input type="hidden" name="locale" value={locale} />
-      <input type="hidden" name="machine" value={machine} />
-      <input type="hidden" name="resource" value={seat.resource} />
+      <input type="hidden" name="target" value={reservation.id} />
+      <input type="hidden" name="id" value={reqId} />
+      <input type="hidden" name="ends_at" value={endAt?.toISOString() ?? ""} />
+      <input type="hidden" name="amounts" value={JSON.stringify(amounts)} />
+
+      <div className={styles.takeoverFields}>
+        <label className={styles.takeoverField}>
+          <span className={styles.fieldLabel}>{copy.stepBundle}</span>
+          <select value={bundle.key} onChange={(e) => pickBundle(e.target.value)}>
+            {bundles.map((b) => <option key={b.key} value={b.key}>{fmt.bundleName(b.key)}</option>)}
+          </select>
+        </label>
+
+        {ramRes && <label className={styles.takeoverField}>
+          <span className={styles.fieldLabel}>{copy.stepMemory} ({copy.gib})</span>
+          <input type="number" min={1} max={ramRes.per_reservation} value={ram}
+            onChange={(e) => setRam(Math.max(1, Math.min(ramRes.per_reservation, Number(e.target.value) || 1)))} />
+        </label>}
+      </div>
+
+      <div className={styles.pickers}>
+        <label><span className={styles.srOnly}>{copy.end} {copy.date}</span>
+          <input type="date" value={end.day} min={today} onChange={(e) => setEnd({ ...end, day: e.target.value })} required />
+        </label>
+        <label><span className={styles.srOnly}>{copy.end} {copy.time}</span>
+          <select value={end.time} onChange={(e) => setEnd({ ...end, time: e.target.value })}>
+            {SLOTS.includes(end.time) ? null : <option value={end.time}>{end.time}</option>}
+            {SLOTS.map((t) => <option key={t} value={t}>{t}</option>)}
+          </select>
+        </label>
+      </div>
+
+      <div className={styles.quick} role="group" aria-label={copy.quick}>
+        {quickItems.map(([key, label]) => <button key={key} type="button" onClick={() => quick(key)}>{label}</button>)}
+      </div>
+
       <div>
-        <button type="submit" className={styles.smallPrimary} disabled={pending}>{copy.freeYes}</button>
-        <button type="button" className={styles.smallButton} onClick={() => setConfirming(false)}>{copy.freeNo}</button>
+        <button type="submit" className={styles.smallPrimary} disabled={pending || !endAt}>{copy.takeOverSubmit}</button>
+        <button type="button" className={styles.smallButton} onClick={() => setOpen(false)}>{copy.takeOverKeep}</button>
       </div>
     </form>}
-    <Notice text={answerText(copy, fmt, state)} state={state} />
+
+    <Notice text={answerText(copy, fmt, state, { max: data.my_waiting_max }, "takeover")} state={state} />
+  </li>;
+}
+
+function SeatLine({ locale, copy, fmt, machine, seat, isOperator, opStopCalculation }: {
+  locale: string; copy: ReserveCopy; fmt: Fmt; machine: string; seat: Seat; isOperator: boolean; opStopCalculation: Action;
+}) {
+  const [confirming, setConfirming] = useState(false);
+  const [reason, setReason] = useState("");
+  const [state, action, pending] = useActionState(opStopCalculation, null);
+  const [handled, setHandled] = useState(0);
+  if (state && state.at !== handled) {
+    setHandled(state.at);
+    if (state.answer.result === "asked") {
+      setConfirming(false);
+      setReason("");
+    }
+  }
+  const showAccount = isOperator && seat.linux_account && seat.linux_account !== seat.holder_name;
+
+  return <div className={styles.seatBlock}>
+    <div className={styles.seatLine}>
+      <span>
+        {seat.holder === "me" ? copy.seatMe : copy.seatOther}
+        {seat.holder_name ? ` · ${seat.holder_name}` : ""}
+        {showAccount ? ` (${seat.linux_account})` : ""}
+      </span>
+      <span className={styles.muted}>{fill(copy.seatIdle, { t: fmt.duration(seat.idle_minutes) })}</span>
+      {isOperator && seat.linux_account && !confirming && <button type="button" className={styles.smallButton} onClick={() => setConfirming(true)}>
+        {copy.opStopCalc}
+      </button>}
+    </div>
+
+    {isOperator && seat.linux_account && confirming && <form action={action} className={styles.confirm}>
+      <p>{copy.opStopExplain}</p>
+      <input type="hidden" name="locale" value={locale} />
+      <input type="hidden" name="machine" value={machine} />
+      <input type="hidden" name="account" value={seat.linux_account} />
+      <label className={styles.takeoverField}>
+        <span className={styles.fieldLabel}>{copy.reasonLabel}</span>
+        <input type="text" name="reason" className={styles.reasonInput} value={reason} onChange={(e) => setReason(e.target.value)}
+          placeholder={copy.reasonPlaceholder} maxLength={500} required />
+      </label>
+      <div>
+        <button type="submit" className={styles.smallPrimary} disabled={pending || !reason.trim()}>{copy.opStopSubmit}</button>
+        <button type="button" className={styles.smallButton} onClick={() => setConfirming(false)}>{copy.takeOverKeep}</button>
+      </div>
+    </form>}
+
+    <Notice text={answerText(copy, fmt, state, {}, "stop")} state={state} />
   </div>;
 }
 
@@ -519,7 +706,7 @@ function MineRow({ locale, copy, item, now, fmt, changeEnd, cancel }: {
       <span className={styles.badge} data-tone={phase === "running" ? "ink" : "muted"}>{phase === "running" ? copy.running : copy.waiting}</span>
       <strong>{fmt.at(item.starts_at)} → {fmt.at(item.ends_at)}</strong>
     </div>
-    <p className={styles.muted}>{fmt.amounts(item.amounts)} · {fmt.duration(minutesBetween(new Date(item.starts_at), new Date(item.ends_at)))}</p>
+    <p className={styles.muted}>{fmt.bundleName(item.bundle)} · {fmt.amounts(item.amounts)} · {fmt.duration(minutesBetween(new Date(item.starts_at), new Date(item.ends_at)))}</p>
 
     {mode === "idle" && <div className={styles.mineActions}>
       <button type="button" className={styles.smallButton} onClick={() => setMode("edit")}>{copy.changeEnd}</button>
@@ -567,5 +754,73 @@ function MineRow({ locale, copy, item, now, fmt, changeEnd, cancel }: {
     </form>}
 
     <Notice text={answerText(copy, fmt, last)} state={last} />
+  </li>;
+}
+
+// ---------------------------------------------------------------- organizer controls
+
+function OperatorReservations({ locale, copy, machine, now, fmt, opCancel }: {
+  locale: string; copy: ReserveCopy; machine: Machine; now: Date; fmt: Fmt; opCancel: Action;
+}) {
+  const live = machine.reservations
+    .filter((r) => phaseOf(r, now) !== "done")
+    .sort((a, b) => a.starts_at.localeCompare(b.starts_at));
+  return <div className={styles.status}>
+    <h3 className={styles.h3}>{copy.opAllTitle}</h3>
+    {live.length === 0 ? <p className="empty-state">{copy.opAllEmpty}</p> : <ul className={styles.mine}>
+      {live.map((r) => <OperatorRow key={r.id} locale={locale} copy={copy} reservation={r} now={now} fmt={fmt} opCancel={opCancel} />)}
+    </ul>}
+  </div>;
+}
+
+function OperatorRow({ locale, copy, reservation, now, fmt, opCancel }: {
+  locale: string; copy: ReserveCopy; reservation: Reservation; now: Date; fmt: Fmt; opCancel: Action;
+}) {
+  const phase = phaseOf(reservation, now);
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState("");
+  const [state, action, pending] = useActionState(opCancel, null);
+  const [handled, setHandled] = useState(0);
+  if (state && state.at !== handled) {
+    setHandled(state.at);
+    if (["cancelled", "unchanged"].includes(state.answer.result)) {
+      setOpen(false);
+      setReason("");
+    }
+  }
+
+  return <li className={styles.mineRow}>
+    <div className={styles.mineHead}>
+      <span className={styles.badge} data-tone={phase === "running" ? "ink" : "muted"}>
+        {phase === "running" ? copy.running : copy.waiting}
+      </span>
+      <strong>{reservation.name ?? copy.otherMember}</strong>
+      <span>{fmt.at(reservation.starts_at)} → {fmt.at(reservation.ends_at)}</span>
+      {reservation.takeover_closes_at && <span className={styles.badge} data-tone="signal">
+        {copy.takeOverPending} · {fill(copy.takeOverUntil, { t: fmt.time(reservation.takeover_closes_at) })}
+      </span>}
+    </div>
+    <p className={styles.muted}>{fmt.bundleName(reservation.bundle)} · {fmt.amounts(reservation.amounts)}</p>
+
+    {!open && <div className={styles.mineActions}>
+      <button type="button" className={styles.smallButton} onClick={() => setOpen(true)}>{copy.opCancel}</button>
+    </div>}
+
+    {open && <form action={action} className={styles.confirm}>
+      <p>{copy.opCancelExplain}</p>
+      <input type="hidden" name="locale" value={locale} />
+      <input type="hidden" name="id" value={reservation.id} />
+      <label className={styles.takeoverField}>
+        <span className={styles.fieldLabel}>{copy.reasonLabel}</span>
+        <input type="text" name="reason" className={styles.reasonInput} value={reason} onChange={(e) => setReason(e.target.value)}
+          placeholder={copy.reasonPlaceholder} maxLength={500} required />
+      </label>
+      <div>
+        <button type="submit" className={styles.smallPrimary} disabled={pending || !reason.trim()}>{copy.opCancelSubmit}</button>
+        <button type="button" className={styles.smallButton} onClick={() => setOpen(false)}>{copy.takeOverKeep}</button>
+      </div>
+    </form>}
+
+    <Notice text={answerText(copy, fmt, state)} state={state} />
   </li>;
 }

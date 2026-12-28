@@ -2,7 +2,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import {
-  amountsFor, bundlesFor, ceilSlot, dateToKst, firstShortage, isStale, scheduleBounds, kstToDate, phaseOf, scheduleRows, slotTimes,
+  amountsFor, bundlesFor, ceilSlot, dateToKst, firstShortage, isStale, kstToDate, ownOverlap, phaseOf,
+  scheduleBounds, scheduleRows, slotTimes,
 } from "../lib/reserve-model.mjs";
 
 const resources = [
@@ -13,6 +14,11 @@ const resources = [
   { name: "sparallel", capacity: 1, per_reservation: 1 },
   { name: "sde", capacity: 3, per_reservation: 1 },
   { name: "ram_gib", capacity: 36, per_reservation: 36 },
+];
+
+const dbBundles = [
+  { name: "all", amounts: { swb: 1, sdevice: 1, sprocess: 1, svisual: 1, sparallel: 1, sde: 1, ram_gib: 16 } },
+  { name: "edit", amounts: { sde: 1, ram_gib: 8 } },
 ];
 
 describe("Korea time", () => {
@@ -44,24 +50,27 @@ describe("the time that the page asks for", () => {
   });
 });
 
-describe("bundles", () => {
-  test("both bundles exist on the PC, each with program seats, and RAM is capped by per_reservation", () => {
+describe("DB-driven bundles", () => {
+  test("uses DB bundles directly, orders seats by resources, and clamps RAM to per_reservation", () => {
     const small = resources.map((r) => r.name === "ram_gib" ? { ...r, per_reservation: 10 } : r);
-    assert.deepEqual(bundlesFor(small).map((b) => [b.key, b.ram]), [["tcad", 10], ["sde", 8]]);
+    const result = bundlesFor(dbBundles, small);
+    assert.deepEqual(result.map((b) => [b.key, b.ram]), [["all", 10], ["edit", 8]]);
+    assert.deepEqual(result[0].seats, ["swb", "sdevice", "sprocess", "svisual", "sparallel", "sde"]);
+    assert.deepEqual(result[1].seats, ["sde"]);
   });
-  test("a bundle whose seat is missing is hidden", () => {
-    assert.deepEqual(bundlesFor(resources.filter((r) => r.name !== "swb")).map((b) => b.key), ["sde"]);
+  test("a bundle whose seat is missing from resources is hidden", () => {
+    assert.deepEqual(bundlesFor(dbBundles, resources.filter((r) => r.name !== "swb")).map((b) => b.key), ["edit"]);
   });
-  test("amounts match the spec's p_amounts", () => {
-    const tcad = bundlesFor(resources)[0];
-    assert.deepEqual(amountsFor(tcad, 16), { swb: 1, sdevice: 1, sprocess: 1, svisual: 1, sparallel: 1, ram_gib: 16 });
+  test("amountsFor preserves exact DB bundle seats including sde in all", () => {
+    const all = bundlesFor(dbBundles, resources)[0];
+    assert.deepEqual(amountsFor(all, 20), { swb: 1, sdevice: 1, sprocess: 1, svisual: 1, sparallel: 1, sde: 1, ram_gib: 20 });
   });
 });
 
-describe("availability preview", () => {
+describe("availability and own-overlap preview", () => {
   const booked = [
-    { id: "a", starts_at: "2026-12-30T05:00:00Z", ends_at: "2026-12-30T09:00:00Z", amounts: { swb: 1, ram_gib: 16 } },
-    { id: "b", starts_at: "2026-12-30T07:00:00Z", ends_at: "2026-12-30T08:00:00Z", amounts: { ram_gib: 16 } },
+    { id: "a", starts_at: "2026-12-30T05:00:00Z", ends_at: "2026-12-30T09:00:00Z", amounts: { swb: 1, ram_gib: 16 }, mine: false },
+    { id: "b", starts_at: "2026-12-30T07:00:00Z", ends_at: "2026-12-30T08:00:00Z", amounts: { sde: 1, ram_gib: 16 }, mine: true },
   ];
   const at = (s) => new Date(s);
   test("a free window fits", () => {
@@ -77,6 +86,11 @@ describe("availability preview", () => {
   });
   test("an empty or reversed window has nothing to check", () => {
     assert.equal(firstShortage(resources, booked, { swb: 1 }, at("2026-12-30T06:00:00Z"), at("2026-12-30T06:00:00Z")), null);
+  });
+  test("ownOverlap finds only the member's own overlapping reservations", () => {
+    assert.equal(ownOverlap(booked, at("2026-12-30T05:30:00Z"), at("2026-12-30T06:30:00Z")), null);
+    assert.equal(ownOverlap(booked, at("2026-12-30T07:30:00Z"), at("2026-12-30T09:30:00Z"))?.id, "b");
+    assert.equal(ownOverlap(booked, at("2026-12-30T07:30:00Z"), at("2026-12-30T09:30:00Z"), "b"), null);
   });
 });
 

@@ -1,15 +1,14 @@
-/* Server reservation screen (Sheet). Tokens only (DESIGN_SYSTEM.md §3–5): 1px lines, square corners, one --signal
-   accent per view (the chosen time on the schedule; errors use it too). */
+/* Server reservation screen (Sheet). Tokens only (DESIGN_SYSTEM.md §3-5): 1px lines, square corners, one --signal
+   accent per view (the chosen time on the schedule; errors and pending takeovers use it too). */
 
 .page { min-height: 70vh; }
 .screen { display: grid; gap: var(--sp-7); color-scheme: light; }
 :global(:root[data-theme="dark"]) .screen { color-scheme: dark; }
 
 /* ---- messages */
-.alert, .ok, .mock { margin: 0; padding: var(--sp-3) var(--sp-4); border: 1px solid; border-left-width: 3px; font-size: var(--fs-sm); }
+.alert, .ok { margin: 0; padding: var(--sp-3) var(--sp-4); border: 1px solid; border-left-width: 3px; font-size: var(--fs-sm); }
 .alert { border-color: color-mix(in srgb, var(--signal) 45%, var(--line)); border-left-color: var(--signal); background: color-mix(in srgb, var(--signal) 7%, var(--surface)); }
 .ok { border-color: color-mix(in srgb, var(--ink) 35%, var(--line)); border-left-color: var(--ink); background: color-mix(in srgb, var(--ink) 7%, var(--surface)); }
-.mock { margin-bottom: var(--sp-5); border-color: var(--line-strong); border-style: dashed; border-left-style: solid; color: var(--muted); background: var(--surface); }
 .srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* ---- key rules strip */
@@ -59,11 +58,13 @@
 .segment button + button { border-left: 1px solid var(--line-strong); }
 .segment button[aria-checked="true"] { background: var(--ink); color: var(--paper); }
 .pickers { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
-.pickers input, .pickers select, .inlineForm input, .inlineForm select, .memoryValue input {
+.pickers input, .pickers select, .inlineForm input, .inlineForm select, .memoryValue input,
+.takeoverField input, .takeoverField select {
   min-height: 40px; padding: 0 var(--sp-3); border: 1px solid var(--line-strong); border-radius: 0; background: var(--paper); color: var(--ink);
   font-family: var(--font-label); font-size: var(--fs-sm);
 }
-.pickers input:focus, .pickers select:focus, .inlineForm input:focus, .inlineForm select:focus, .memoryValue input:focus { outline: 2px solid var(--signal); outline-offset: 1px; }
+.pickers input:focus, .pickers select:focus, .inlineForm input:focus, .inlineForm select:focus, .memoryValue input:focus,
+.takeoverField input:focus, .takeoverField select:focus { outline: 2px solid var(--signal); outline-offset: 1px; }
 .quick { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
 .quick .fieldLabel { flex-basis: 100%; }
 .quick button { min-height: 32px; padding: 0 var(--sp-3); border: 1px solid var(--line-strong); background: transparent; color: var(--ink); font-family: var(--font-label); font-size: var(--fs-label); cursor: pointer; }
@@ -133,8 +134,12 @@
 .seats { display: grid; margin: 0; padding: 0; list-style: none; border: 1px solid var(--line); background: var(--surface); }
 .seats > li { display: grid; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4); }
 .seats > li + li { border-top: 1px solid var(--line); }
-.seatHead { display: flex; justify-content: space-between; gap: var(--sp-3); font-size: var(--fs-sm); }
+.seatHead { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-3); font-size: var(--fs-sm); }
+.seatBlock { display: grid; gap: var(--sp-2); }
 .seatLine { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); font-size: var(--fs-sm); }
+.takeoverFields { display: flex; flex-wrap: wrap; gap: var(--sp-3); }
+.takeoverField { display: grid; gap: var(--sp-1); min-width: 0; flex: 1 1 140px; }
+.takeoverField .reasonInput { width: 100%; font-family: var(--font-sans); }
 .meter { display: grid; gap: var(--sp-1); }
 .meterHead { display: flex; justify-content: space-between; font-size: var(--fs-sm); }
 .meterTrack { height: 10px; border: 1px solid var(--line-strong); background: var(--paper); }
@@ -150,7 +155,7 @@
 .inlineForm { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
 .confirm { display: grid; gap: var(--sp-2); padding: var(--sp-3); border: 1px solid var(--line-strong); background: var(--paper); }
 .confirm p { margin: 0; font-size: var(--fs-sm); }
-.confirm div { display: flex; gap: var(--sp-2); }
+.confirm > div { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
 .smallButton, .smallPrimary { min-height: 40px; padding: 0 var(--sp-4); border: 1px solid var(--line-strong); background: transparent; color: var(--ink); font-size: var(--fs-sm); font-weight: 600; cursor: pointer; }
 .smallButton:hover { border-color: var(--ink); }
 .smallPrimary { border-color: var(--ink); background: var(--ink); color: var(--paper); }
