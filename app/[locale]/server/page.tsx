@@ -115,6 +115,17 @@ export default async function ServerPortal({ params, searchParams }: RouteProps)
               : <p className={styles.note}>{copy.noAccount}</p>}
           </article>
 
+          <article className={styles.card}>
+            <header className={styles.cardHead}>
+              <span className={styles.cardLabel}>{copy.cards.records}</span>
+            </header>
+            <p className={styles.body}>{copy.recordsBody}</p>
+            <ul className={styles.points}>
+              {copy.recordsPoints.map((point) => <li key={point}>{point}</li>)}
+            </ul>
+            <Link className={styles.linkButton} href={`/${locale}/server/records`}>{copy.recordsOpen} →</Link>
+          </article>
+
           {stats ? <article className={styles.card}>
             <header className={styles.cardHead}>
               <span className={styles.cardLabel}>{copy.cards.admin}</span>
