@@ -1,0 +1,565 @@
+"use client";
+
+import { useActionState, useEffect, useMemo, useState, type ReactNode } from "react";
+import type { ActionState } from "@/app/[locale]/server/reserve/actions";
+import { fill, type ReserveCopy } from "@/lib/reserve-copy";
+import {
+  DAY, HOUR, MIN, amountsFor, bundlesFor, ceilSlot, dateToKst, firstShortage, isStale, kstMidnight, kstToDate,
+  minutesBetween, phaseOf, scheduleRows, slotTimes, splitDuration,
+} from "@/lib/reserve-model.mjs";
+import type { Machine, MachinesAnswer, MyReservation } from "@/lib/server/reserve-db";
+import styles from "@/app/[locale]/server/reserve/reserve.module.css";
+
+type Action = (prev: ActionState, data: FormData) => Promise<ActionState>;
+
+type Props = {
+  locale: string;
+  copy: ReserveCopy;
+  data: MachinesAnswer;
+  machine: Machine;
+  rules: string[];
+  reserve: Action;
+  changeEnd: Action;
+  cancel: Action;
+  freeSeat: Action;
+};
+
+const SLOTS = slotTimes();
+const QUICK: Record<string, number> = { "2h": 2 * HOUR, "4h": 4 * HOUR, "8h": 8 * HOUR, "1d": DAY, "3d": 3 * DAY, "7d": 7 * DAY };
+
+/** The member's reservation screen: rules, live state, a new reservation with its schedule, and their own list. */
+export function ServerReservation({ locale, copy, data, machine, rules, reserve, changeEnd, cancel, freeSeat }: Props) {
+  // the server's clock first (no hydration mismatch), then the browser's, once a minute
+  const [now, setNow] = useState(() => new Date(data.now));
+  useEffect(() => {
+    const first = window.setTimeout(() => setNow(new Date()), 0);
+    const timer = window.setInterval(() => setNow(new Date()), MIN);
+    return () => { window.clearTimeout(first); window.clearInterval(timer); };
+  }, []);
+  const fmt = useFormatters(copy);
+
+  return <div className={styles.screen}>
+    <aside className={styles.keyRules} aria-label={copy.sections.rules}>
+      <p><strong>01</strong>{rules[0]}</p>
+      <p><strong>02</strong>{rules[1]}</p>
+      <a href="#reserve-rules">{copy.sections.rules} ↓</a>
+    </aside>
+
+    <Section label="1 / NEW" id="reserve-new" title={copy.sections.reserve}>
+      <Planner locale={locale} copy={copy} data={data} machine={machine} now={now} fmt={fmt} reserve={reserve} />
+    </Section>
+
+    <div className={styles.pair}>
+      <Section label="2 / NOW" id="reserve-status" title={copy.sections.status}>
+        <Status locale={locale} copy={copy} machine={machine} now={now} fmt={fmt} freeSeat={freeSeat} />
+      </Section>
+      <Section label="3 / MINE" id="reserve-mine" title={copy.sections.mine}>
+        <Mine locale={locale} copy={copy} items={data.my_reservations} now={now} fmt={fmt} changeEnd={changeEnd} cancel={cancel} />
+      </Section>
+    </div>
+
+    <Section label="4 / RULES" id="reserve-rules" title={copy.sections.rules}>
+      <ol className={styles.rules}>
+        {rules.map((rule, i) => <li key={i} data-key={i < 2 ? "true" : undefined}>
+          <span className={styles.ruleNo} aria-hidden="true">{String(i + 1).padStart(2, "0")}</span><p>{rule}</p>
+        </li>)}
+      </ol>
+    </Section>
+  </div>;
+}
+
+function Section({ label, id, title, children }: { label: string; id: string; title: string; children: ReactNode }) {
+  return <section className={styles.section} aria-labelledby={id}>
+    <p className="eyebrow">{label}</p>
+    <h2 id={id} className={styles.h2}>{title}</h2>
+    {children}
+  </section>;
+}
+
+// ---------------------------------------------------------------- formatting
+
+type Fmt = ReturnType<typeof useFormatters>;
+
+function useFormatters(copy: ReserveCopy) {
+  return useMemo(() => {
+    const parts = (date: Date) => {
+      const k = dateToKst(date);
+      const [, m, d] = k.day.split("-").map(Number);
+      return { m, d, w: copy.weekdays[k.weekday], time: k.time };
+    };
+    return {
+      at: (date: Date | string) => fill(copy.dateFormat, parts(new Date(date))),
+      day: (date: Date) => fill(copy.dayFormat, parts(date)),
+      time: (date: Date | string) => dateToKst(new Date(date)).time,
+      duration: (min: number) => {
+        const { days, hours, minutes } = splitDuration(min);
+        return [days && fill(copy.days, { n: days }), hours && fill(copy.hours, { n: hours }),
+                minutes && fill(copy.minutes, { n: minutes })].filter(Boolean).join(" ") || fill(copy.minutes, { n: 0 });
+      },
+      resource: (name: string) => copy.resourceNames[name] ?? name,
+      amounts: (amounts: Record<string, number>) => Object.entries(amounts)
+        .map(([k, v]) => k === "ram_gib" ? `${copy.resourceNames.ram_gib} ${v} GiB` : copy.resourceNames[k] ?? k).join(" · "),
+    };
+  }, [copy]);
+}
+
+/** One message for the answer of any action; unknown results fall back to "try again". */
+function answerText(copy: ReserveCopy, fmt: Fmt, state: ActionState, extra: Record<string, string | number> = {}): string | null {
+  if (!state) return null;
+  const a = state.answer;
+  if (a.result === "unreachable") return copy.dbDown;
+  const template = copy.results[a.result];
+  if (!template) return copy.retry;
+  return fill(template, {
+    ...extra,
+    at: typeof a.at === "string" ? fmt.at(a.at) : "",
+    resource: typeof a.resource === "string" ? fmt.resource(a.resource) : "",
+    missing: typeof a.missing === "number" ? a.missing : "",
+    reason: typeof a.reason === "string" ? a.reason : "",
+  }).trim();
+}
+
+const OK = new Set(["booked", "unchanged", "changed", "cancelled", "ordered", "already_ordered", "free"]);
+
+function Notice({ text, state }: { text: string | null; state: ActionState }) {
+  return <p className={text ? (OK.has(state?.answer.result ?? "") ? styles.ok : styles.alert) : styles.srOnly}
+            role="status" aria-live="polite">{text ?? ""}</p>;
+}
+
+// ---------------------------------------------------------------- new reservation
+
+function Planner({ locale, copy, data, machine, now, fmt, reserve }: {
+  locale: string; copy: ReserveCopy; data: MachinesAnswer; machine: Machine; now: Date; fmt: Fmt; reserve: Action;
+}) {
+  const bundles = useMemo(() => bundlesFor(machine.resources), [machine.resources]);
+  const ramRes = machine.resources.find((r) => r.name === "ram_gib");
+  const [bundleKey, setBundleKey] = useState(bundles[0]?.key ?? "");
+  const bundle = bundles.find((b) => b.key === bundleKey) ?? bundles[0];
+  const [ram, setRam] = useState(bundle?.ram ?? 0);
+
+  const initialStart = ceilSlot(new Date(data.now));
+  const initialEnd = new Date(initialStart.getTime() + 4 * HOUR);
+  const [startMode, setStartMode] = useState<"now" | "pick">("now");
+  const [start, setStart] = useState(() => dateToKst(initialStart));
+  const [end, setEnd] = useState(() => dateToKst(initialEnd));
+  const [id, setId] = useState(() => crypto.randomUUID());
+  const [state, action, pending] = useActionState(reserve, null);
+
+  const startAt = startMode === "now" ? now : kstToDate(start.day, start.time);
+  const endAt = kstToDate(end.day, end.time);
+  const validTime = Boolean(startAt && endAt && endAt > startAt && endAt > now);
+  const amounts = bundle ? amountsFor(bundle, ram) : {};
+  const shortage = validTime ? firstShortage(machine.resources, machine.reservations, amounts, startAt!, endAt!) : null;
+  const futureStart = startMode === "pick" && startAt !== null && startAt > now;
+  const waitingFull = futureStart && data.my_waiting >= data.my_waiting_max;
+
+  // a new p_id after a success or a clash, so the next request is a new reservation (spec: web_reserve).
+  // Done while rendering, once per answer, instead of in an effect.
+  const [handled, setHandled] = useState(0);
+  if (state && state.at !== handled) {
+    setHandled(state.at);
+    if (["booked", "unchanged", "id_taken"].includes(state.answer.result)) setId(crypto.randomUUID());
+  }
+
+  function pickBundle(key: string) {
+    const next = bundles.find((b) => b.key === key);
+    if (!next) return;
+    setBundleKey(key);
+    setRam(next.ram);
+  }
+  function setStartPart(part: Partial<typeof start>) {
+    const next = { ...start, ...part };
+    setStart(next);
+    const s = kstToDate(next.day, next.time);
+    const e = kstToDate(end.day, end.time);
+    // keep the end after the start: when it falls behind, keep the length the member had chosen
+    if (s && e && e <= s) {
+      const length = startAt && endAt && endAt > startAt ? endAt.getTime() - startAt.getTime() : 2 * HOUR;
+      setEnd(dateToKst(new Date(s.getTime() + length)));
+    }
+  }
+  function quick(key: string) {
+    const base = startMode === "now" ? ceilSlot(now) : startAt ?? ceilSlot(now);
+    setEnd(dateToKst(new Date(base.getTime() + QUICK[key])));
+  }
+  function pickDay(day: Date) {
+    setStartMode("pick");
+    const length = startAt && endAt && endAt > startAt ? endAt.getTime() - startAt.getTime() : 4 * HOUR;
+    const s = kstToDate(dateToKst(day).day, start.time) ?? day;
+    setStart(dateToKst(s));
+    setEnd(dateToKst(new Date(s.getTime() + length)));
+  }
+
+  const today = dateToKst(now).day;
+  const message = answerText(copy, fmt, state, { max: data.my_waiting_max });
+
+  return <div className={styles.planner}>
+    <form action={action} className={styles.form} aria-describedby="reserve-summary">
+      <input type="hidden" name="locale" value={locale} />
+      <input type="hidden" name="id" value={id} />
+      <input type="hidden" name="machine" value={machine.id} />
+      <input type="hidden" name="starts_at" value={startAt?.toISOString() ?? ""} />
+      <input type="hidden" name="ends_at" value={endAt?.toISOString() ?? ""} />
+      <input type="hidden" name="amounts" value={JSON.stringify(amounts)} />
+
+      <fieldset className={styles.step}>
+        <legend><span className={styles.stepNo}>A</span>{copy.stepBundle}</legend>
+        <div className={styles.bundles}>
+          {bundles.map((b) => <label key={b.key} className={styles.bundle} data-on={b.key === bundle?.key || undefined}>
+            <input type="radio" name="bundle" value={b.key} checked={b.key === bundle?.key} onChange={() => pickBundle(b.key)} />
+            <strong>{copy.bundles[b.key]?.name ?? b.key}</strong>
+            <span>{copy.bundles[b.key]?.body}</span>
+            <small className={styles.chips}>
+              {b.seats.map((s) => <span key={s}>{fmt.resource(s)}</span>)}
+            </small>
+          </label>)}
+        </div>
+      </fieldset>
+
+      <fieldset className={styles.step}>
+        <legend><span className={styles.stepNo}>B</span>{copy.stepTime}</legend>
+        <div className={styles.timeGrid}>
+          <div className={styles.timeBlock}>
+            <span className={styles.fieldLabel}>{copy.start}</span>
+            <div className={styles.segment} role="radiogroup" aria-label={copy.start}>
+              <button type="button" role="radio" aria-checked={startMode === "now"} onClick={() => setStartMode("now")}>{copy.startNow}</button>
+              <button type="button" role="radio" aria-checked={startMode === "pick"} onClick={() => setStartMode("pick")}>{copy.startPick}</button>
+            </div>
+            {startMode === "pick" && <div className={styles.pickers}>
+              <label><span className={styles.srOnly}>{copy.start} {copy.date}</span>
+                <input type="date" value={start.day} min={today} onChange={(e) => setStartPart({ day: e.target.value })} required />
+              </label>
+              <label><span className={styles.srOnly}>{copy.start} {copy.time}</span>
+                <select value={start.time} onChange={(e) => setStartPart({ time: e.target.value })}>
+                  {SLOTS.map((t) => <option key={t} value={t}>{t}</option>)}
+                </select>
+              </label>
+            </div>}
+          </div>
+
+          <div className={styles.timeBlock}>
+            <span className={styles.fieldLabel}>{copy.end}</span>
+            <div className={styles.pickers}>
+              <label><span className={styles.srOnly}>{copy.end} {copy.date}</span>
+                <input type="date" value={end.day} min={startMode === "pick" ? start.day : today} onChange={(e) => setEnd({ ...end, day: e.target.value })} required />
+              </label>
+              <label><span className={styles.srOnly}>{copy.end} {copy.time}</span>
+                <select value={end.time} onChange={(e) => setEnd({ ...end, time: e.target.value })}>
+                  {SLOTS.includes(end.time) ? null : <option value={end.time}>{end.time}</option>}
+                  {SLOTS.map((t) => <option key={t} value={t}>{t}</option>)}
+                </select>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div className={styles.quick} role="group" aria-label={copy.quick}>
+          <span className={styles.fieldLabel}>{copy.quick}</span>
+          {copy.quickItems.map(([key, label]) => <button key={key} type="button" onClick={() => quick(key)}>{label}</button>)}
+        </div>
+      </fieldset>
+
+      {ramRes && bundle && <fieldset className={styles.step}>
+        <legend><span className={styles.stepNo}>C</span>{copy.stepMemory}</legend>
+        <div className={styles.memory}>
+          <input type="range" min={1} max={ramRes.per_reservation} step={1} value={ram} onChange={(e) => setRam(Number(e.target.value))}
+                 aria-label={copy.stepMemory} />
+          <label className={styles.memoryValue}>
+            <input type="number" min={1} max={ramRes.per_reservation} value={ram}
+                   onChange={(e) => setRam(Math.max(1, Math.min(ramRes.per_reservation, Number(e.target.value) || 1)))}
+                   aria-label={`${copy.stepMemory} (GiB)`} />
+            <span>{copy.gib}</span>
+          </label>
+        </div>
+        <small className={styles.hint}>{fill(copy.memoryHint, { max: ramRes.per_reservation })}</small>
+      </fieldset>}
+
+      <div className={styles.summary} id="reserve-summary">
+        {validTime && startAt && endAt
+          ? <p className={styles.summaryLine}>{fill(copy.summary, { start: startMode === "now" ? copy.startNow : fmt.at(startAt), end: fmt.at(endAt),
+              dur: fmt.duration(minutesBetween(startMode === "now" ? now : startAt, endAt)) })}</p>
+          : <p className={styles.summaryBad}>{copy.results.bad_time}</p>}
+        {validTime && (shortage
+          ? <p className={styles.previewBad}>{fill(copy.shortPreview, { at: fmt.at(shortage.at), resource: fmt.resource(shortage.resource), missing: shortage.missing })}</p>
+          : <p className={styles.previewOk}>{copy.fits}</p>)}
+        {waitingFull && <p className={styles.previewBad}>{fill(copy.waitingFull, { max: data.my_waiting_max })}</p>}
+        {!machine.open && <p className={styles.previewBad}>{copy.machineClosed}{machine.closed_reason ? ` · ${machine.closed_reason}` : ""}</p>}
+        <small className={styles.hint}>{copy.previewNote}</small>
+      </div>
+
+      <Notice text={message} state={state} />
+
+      <button className={`button button--primary ${styles.submit}`} type="submit"
+              disabled={pending || !validTime || !machine.open || !bundle}>
+        {pending ? copy.submitting : copy.submit}
+      </button>
+    </form>
+
+    <Schedule copy={copy} machine={machine} now={now} fmt={fmt} pick={validTime ? { start: startAt!, end: endAt! } : null}
+              highlight={new Set(Object.keys(amounts))} onPickDay={pickDay} focus={startAt ?? now} />
+  </div>;
+}
+
+// ---------------------------------------------------------------- schedule
+
+type ScheduleBar = { id: string; mine: boolean; name: string | null; amount: number; starts_at: string; ends_at: string;
+                     lane: number; left: number; width: number };
+type ScheduleRow = { resource: string; capacity: number; lanes: number; bars: ScheduleBar[] };
+
+function Schedule({ copy, machine, now, fmt, pick, highlight, onPickDay, focus }: {
+  copy: ReserveCopy; machine: Machine; now: Date; fmt: Fmt; pick: { start: Date; end: Date } | null;
+  highlight: Set<string>; onPickDay: (day: Date) => void; focus: Date;
+}) {
+  const [view, setView] = useState<"day" | "weeks">("weeks");
+  const [anchor, setAnchor] = useState(() => kstMidnight(now)!);
+  // follow the chosen start in day view, so the bars around it are on screen
+  const focusDay = kstMidnight(focus)!.getTime();
+  const [seenFocus, setSeenFocus] = useState(focusDay);
+  if (focusDay !== seenFocus) {
+    setSeenFocus(focusDay);
+    if (view === "day") setAnchor(new Date(focusDay));
+  }
+
+  const span = view === "day" ? DAY : 14 * DAY;
+  const from = anchor;
+  const to = new Date(from.getTime() + span);
+  const rows = scheduleRows(machine.resources, machine.reservations, from, to) as ScheduleRow[];
+  const pos = (d: Date) => (d.getTime() - from.getTime()) / span;
+  const ticks = view === "day"
+    ? Array.from({ length: 8 }, (_, i) => new Date(from.getTime() + i * 3 * HOUR))
+    : Array.from({ length: 14 }, (_, i) => new Date(from.getTime() + i * DAY));
+  const empty = rows.every((r) => r.bars.length === 0);
+  const nowPos = pos(now);
+  const pickLeft = pick ? Math.max(0, pos(pick.start)) : 0;
+  const pickRight = pick ? Math.min(1, pos(pick.end)) : 0;
+
+  return <div className={styles.schedule} aria-label={copy.sections.schedule}>
+    <div className={styles.scheduleBar}>
+      <h3 className={styles.h3}>{copy.sections.schedule}</h3>
+      <div className={styles.segment} role="radiogroup" aria-label={copy.sections.schedule}>
+        <button type="button" role="radio" aria-checked={view === "day"} onClick={() => { setView("day"); setAnchor(kstMidnight(focus)!); }}>{copy.viewDay}</button>
+        <button type="button" role="radio" aria-checked={view === "weeks"} onClick={() => { setView("weeks"); setAnchor(kstMidnight(now)!); }}>{copy.viewTwoWeeks}</button>
+      </div>
+      <div className={styles.pager}>
+        <button type="button" onClick={() => setAnchor(new Date(from.getTime() - (view === "day" ? DAY : 7 * DAY)))} aria-label={copy.prev}>←</button>
+        <button type="button" onClick={() => setAnchor(kstMidnight(now)!)}>{copy.today}</button>
+        <button type="button" onClick={() => setAnchor(new Date(from.getTime() + (view === "day" ? DAY : 7 * DAY)))} aria-label={copy.next}>→</button>
+      </div>
+    </div>
+    <p className={styles.range}>{fmt.day(from)} – {fmt.day(new Date(to.getTime() - 1))}</p>
+
+    <div className={styles.chart}>
+      <div className={styles.axis}>
+        <span className={styles.rowLabel} aria-hidden="true" />
+        <div className={styles.axisTrack}>
+          {ticks.map((t) => view === "weeks"
+            ? <button key={t.getTime()} type="button" className={styles.tickDay} style={{ left: `${pos(t) * 100}%`, width: `${100 / 14}%` }}
+                      data-today={dateToKst(t).day === dateToKst(now).day || undefined}
+                      onClick={() => onPickDay(t)} title={copy.startPick}>
+                {fmt.day(t)}
+              </button>
+            : <span key={t.getTime()} className={styles.tick} style={{ left: `${pos(t) * 100}%` }}>{fmt.time(t)}</span>)}
+        </div>
+      </div>
+
+      {rows.map((row) => <div key={row.resource} className={styles.row} data-on={highlight.has(row.resource) || undefined}>
+        <span className={styles.rowLabel}>
+          {fmt.resource(row.resource)}
+          <small>{row.resource === "ram_gib" ? `${row.capacity} GiB` : `× ${row.capacity}`}</small>
+        </span>
+        <div className={styles.track} style={{ height: `${Math.max(1, row.lanes) * 18 + 8}px` }}>
+          {view === "weeks" && ticks.map((t) => <span key={t.getTime()} className={styles.gridLine} style={{ left: `${pos(t) * 100}%` }} aria-hidden="true" />)}
+          {row.bars.map((bar) => <span key={bar.id} className={styles.bar} data-mine={bar.mine || undefined}
+                                       style={{ left: `${bar.left * 100}%`, width: `${bar.width * 100}%`, top: `${4 + bar.lane * 18}px` }}
+                                       role="img"
+                                       aria-label={`${bar.mine ? copy.legendMine : copy.legendOther} · ${fmt.at(bar.starts_at)} → ${fmt.at(bar.ends_at)}${row.resource === "ram_gib" ? ` · ${bar.amount} GiB` : ""}${bar.name ? ` · ${bar.name}` : ""}`}
+                                       title={`${fmt.at(bar.starts_at)} → ${fmt.at(bar.ends_at)}${row.resource === "ram_gib" ? ` · ${bar.amount} GiB` : ""}${bar.name ? ` · ${bar.name}` : ""}`}>
+            {row.resource === "ram_gib" && bar.width > 0.06 ? `${bar.amount}` : ""}
+          </span>)}
+        </div>
+      </div>)}
+
+      <div className={styles.overlay} aria-hidden="true">
+        <span className={styles.rowLabel} />
+        <div className={styles.overlayTrack}>
+          {nowPos >= 0 && nowPos <= 1 && <span className={styles.now} style={{ left: `${nowPos * 100}%` }} />}
+          {pick && pickRight > 0 && pickLeft < 1 && <span className={styles.pick} style={{ left: `${pickLeft * 100}%`, width: `${Math.max(pickRight - pickLeft, 0.004) * 100}%` }} />}
+        </div>
+      </div>
+    </div>
+
+    <div className={styles.legend}>
+      <span><i className={styles.swatchMine} aria-hidden="true" />{copy.legendMine}</span>
+      <span><i className={styles.swatchOther} aria-hidden="true" />{copy.legendOther}</span>
+      <span><i className={styles.swatchPick} aria-hidden="true" />{copy.legendPick}</span>
+    </div>
+    {empty && <p className="empty-state">{copy.nothingBooked}</p>}
+  </div>;
+}
+
+// ---------------------------------------------------------------- live state
+
+function Status({ locale, copy, machine, now, fmt, freeSeat }: {
+  locale: string; copy: ReserveCopy; machine: Machine; now: Date; fmt: Fmt; freeSeat: Action;
+}) {
+  const state = machine.state;
+  const stale = isStale(state, now);
+  const seatResources = machine.resources.filter((r) => r.name !== "ram_gib");
+  const ramRes = machine.resources.find((r) => r.name === "ram_gib");
+  const reservedRam = machine.reservations
+    .filter((r) => new Date(r.starts_at) <= now && new Date(r.ends_at) > now)
+    .reduce((sum, r) => sum + Number(r.amounts.ram_gib ?? 0), 0);
+
+  return <div className={styles.status}>
+    <div className={styles.statusHead}>
+      <span className={styles.badge} data-tone={machine.open ? "ink" : "signal"}>{machine.open ? copy.machineOpen : copy.machineClosed}</span>
+      <strong>{machine.name}</strong>
+    </div>
+    {!machine.open && machine.closed_reason && <p className={styles.note}>{fill(copy.closedBecause, { reason: machine.closed_reason })}</p>}
+
+    {stale || !state ? <p className={styles.alert} role="status">{copy.stale}</p> : <>
+      <h3 className={styles.h3}>{copy.seatsTitle}</h3>
+      <ul className={styles.seats}>
+        {seatResources.map((res) => {
+          const held = state.seats.filter((s) => s.resource === res.name);
+          return <li key={res.name}>
+            <div className={styles.seatHead}>
+              <strong>{fmt.resource(res.name)}</strong>
+              <span className={styles.mono}>{res.capacity - held.length} / {res.capacity}</span>
+            </div>
+            {held.length === 0 ? <span className={styles.muted}>{copy.seatFree}</span>
+              : held.map((seat, i) => <SeatLine key={i} locale={locale} copy={copy} fmt={fmt} machine={machine.id} seat={seat} freeSeat={freeSeat} />)}
+          </li>;
+        })}
+      </ul>
+
+      <h3 className={styles.h3}>{copy.usageTitle}</h3>
+      <Meter label={copy.cpu} value={state.cpu_percent} max={100} text={`${Math.round(state.cpu_percent)}%`} />
+      <Meter label={copy.ram} value={state.ram_used_gib} max={state.ram_total_gib} text={`${state.ram_used_gib.toFixed(1)} / ${state.ram_total_gib} GiB`} />
+      {ramRes && <Meter label={copy.reserved} value={reservedRam} max={ramRes.capacity} text={`${reservedRam} / ${ramRes.capacity} GiB`} reserved />}
+      <small className={styles.hint}>{copy.usageNote} · {fill(copy.sampled, { t: fmt.time(state.sampled_at) })}</small>
+    </>}
+  </div>;
+}
+
+function SeatLine({ locale, copy, fmt, machine, seat, freeSeat }: {
+  locale: string; copy: ReserveCopy; fmt: Fmt; machine: string; seat: NonNullable<Machine["state"]>["seats"][number]; freeSeat: Action;
+}) {
+  const [confirming, setConfirming] = useState(false);
+  const [state, action, pending] = useActionState(freeSeat, null);
+  const freeing = !seat.can_free && seat.why;
+  return <div className={styles.seatLine}>
+    <span>{seat.holder === "me" ? copy.seatMe : copy.seatOther}{seat.holder_name ? ` · ${seat.holder_name}` : ""}</span>
+    <span className={styles.muted}>{fill(copy.seatIdle, { t: fmt.duration(seat.idle_minutes) })}</span>
+    {seat.why && <span className={styles.badge} data-tone="ink">{seat.why === "my_time" ? copy.whyMyTime : copy.whyIdle}</span>}
+    {freeing && <span className={styles.badge} data-tone="signal">
+      {copy.freeing}{seat.closes_at ? ` · ${fill(copy.closesAt, { t: fmt.time(seat.closes_at) })}` : ""}
+    </span>}
+    {seat.can_free && !confirming && <button type="button" className={styles.smallButton} onClick={() => setConfirming(true)}>{copy.freeSeat}</button>}
+    {seat.can_free && confirming && <form action={action} className={styles.confirm}>
+      <p>{copy.freeConfirm}</p>
+      <input type="hidden" name="locale" value={locale} />
+      <input type="hidden" name="machine" value={machine} />
+      <input type="hidden" name="resource" value={seat.resource} />
+      <div>
+        <button type="submit" className={styles.smallPrimary} disabled={pending}>{copy.freeYes}</button>
+        <button type="button" className={styles.smallButton} onClick={() => setConfirming(false)}>{copy.freeNo}</button>
+      </div>
+    </form>}
+    <Notice text={answerText(copy, fmt, state)} state={state} />
+  </div>;
+}
+
+function Meter({ label, value, max, text, reserved }: { label: string; value: number; max: number; text: string; reserved?: boolean }) {
+  const pct = max > 0 ? Math.min(100, (value / max) * 100) : 0;
+  return <div className={styles.meter}>
+    <div className={styles.meterHead}><span>{label}</span><span className={styles.mono}>{text}</span></div>
+    <div className={styles.meterTrack} role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={max} aria-valuenow={value} aria-valuetext={text}>
+      <span className={reserved ? styles.meterReserved : styles.meterFill} style={{ width: `${pct}%` }} />
+    </div>
+  </div>;
+}
+
+// ---------------------------------------------------------------- my reservations
+
+function Mine({ locale, copy, items, now, fmt, changeEnd, cancel }: {
+  locale: string; copy: ReserveCopy; items: MyReservation[]; now: Date; fmt: Fmt; changeEnd: Action; cancel: Action;
+}) {
+  const live = items.filter((r) => phaseOf(r, now) !== "done").sort((a, b) => a.starts_at.localeCompare(b.starts_at));
+  if (live.length === 0) return <p className="empty-state">{copy.myEmpty}</p>;
+  return <ul className={styles.mine}>
+    {live.map((r) => <MineRow key={r.id} locale={locale} copy={copy} item={r} now={now} fmt={fmt} changeEnd={changeEnd} cancel={cancel} />)}
+  </ul>;
+}
+
+function MineRow({ locale, copy, item, now, fmt, changeEnd, cancel }: {
+  locale: string; copy: ReserveCopy; item: MyReservation; now: Date; fmt: Fmt; changeEnd: Action; cancel: Action;
+}) {
+  const phase = phaseOf(item, now);
+  const [mode, setMode] = useState<"idle" | "edit" | "cancel" | "end">("idle");
+  const [end, setEnd] = useState(() => dateToKst(new Date(item.ends_at)));
+  const [endState, endAction, endPending] = useActionState(changeEnd, null);
+  const [cancelState, cancelAction, cancelPending] = useActionState(cancel, null);
+  const last = [endState, cancelState].filter(Boolean).sort((a, b) => b!.at - a!.at)[0] ?? null;
+  const [handled, setHandled] = useState(0);
+  if (last && last.at !== handled) {
+    setHandled(last.at);
+    if (OK.has(last.answer.result)) setMode("idle");
+  }
+  const newEnd = kstToDate(end.day, end.time);
+
+  return <li className={styles.mineRow}>
+    <div className={styles.mineHead}>
+      <span className={styles.badge} data-tone={phase === "running" ? "ink" : "muted"}>{phase === "running" ? copy.running : copy.waiting}</span>
+      <strong>{fmt.at(item.starts_at)} → {fmt.at(item.ends_at)}</strong>
+    </div>
+    <p className={styles.muted}>{fmt.amounts(item.amounts)} · {fmt.duration(minutesBetween(new Date(item.starts_at), new Date(item.ends_at)))}</p>
+
+    {mode === "idle" && <div className={styles.mineActions}>
+      <button type="button" className={styles.smallButton} onClick={() => setMode("edit")}>{copy.changeEnd}</button>
+      {phase === "running"
+        ? <button type="button" className={styles.smallButton} onClick={() => setMode("end")}>{copy.endNow}</button>
+        : <button type="button" className={styles.smallButton} onClick={() => setMode("cancel")}>{copy.cancel}</button>}
+    </div>}
+
+    {mode === "edit" && <form action={endAction} className={styles.inlineForm}>
+      <input type="hidden" name="locale" value={locale} />
+      <input type="hidden" name="id" value={item.id} />
+      <input type="hidden" name="ends_at" value={newEnd?.toISOString() ?? ""} />
+      <label><span className={styles.srOnly}>{copy.end} {copy.date}</span>
+        <input type="date" value={end.day} min={dateToKst(now).day} onChange={(e) => setEnd({ ...end, day: e.target.value })} />
+      </label>
+      <label><span className={styles.srOnly}>{copy.end} {copy.time}</span>
+        <select value={end.time} onChange={(e) => setEnd({ ...end, time: e.target.value })}>
+          {SLOTS.includes(end.time) ? null : <option value={end.time}>{end.time}</option>}
+          {SLOTS.map((t) => <option key={t} value={t}>{t}</option>)}
+        </select>
+      </label>
+      <button type="submit" className={styles.smallPrimary} disabled={endPending || !newEnd}>{copy.save}</button>
+      <button type="button" className={styles.smallButton} onClick={() => setMode("idle")}>{copy.no}</button>
+    </form>}
+
+    {mode === "end" && <form action={endAction} className={styles.confirm}>
+      <p>{copy.endConfirm}</p>
+      <input type="hidden" name="locale" value={locale} />
+      <input type="hidden" name="id" value={item.id} />
+      <input type="hidden" name="ends_at" value="now" />
+      <div>
+        <button type="submit" className={styles.smallPrimary} disabled={endPending}>{copy.yes}</button>
+        <button type="button" className={styles.smallButton} onClick={() => setMode("idle")}>{copy.no}</button>
+      </div>
+    </form>}
+
+    {mode === "cancel" && <form action={cancelAction} className={styles.confirm}>
+      <p>{copy.cancelConfirm}</p>
+      <input type="hidden" name="locale" value={locale} />
+      <input type="hidden" name="id" value={item.id} />
+      <div>
+        <button type="submit" className={styles.smallPrimary} disabled={cancelPending}>{copy.yes}</button>
+        <button type="button" className={styles.smallButton} onClick={() => setMode("idle")}>{copy.no}</button>
+      </div>
+    </form>}
+
+    <Notice text={answerText(copy, fmt, last)} state={last} />
+  </li>;
+}
