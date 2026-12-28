@@ -15,6 +15,10 @@ PostgreSQL TCP connection or hold a database password.
 - **Errors:** Expired sessions and non-operator calls throw `DbAuthError` (`code === "42501"`). Network,
   timeout (5 s), `401`, `429`, and `5xx` failures throw `DbUnavailableError` without logging secrets so
   portal pages and actions render a localized outage banner instead of HTTP 500.
+- **Member tiers:** Organizers are `owner`, `admin`, or `superadmin`. The member table offers edits
+  only below the caller's tier; `superadmin` may edit all tiers. PostgreSQL enforces this again.
+- **Member updates:** `op_update_member` sends role, Linux account, active status, division, and generation
+  together. Blank account/division/generation inputs send `null` and clear the corresponding field.
 
 ## Environment variables
 
