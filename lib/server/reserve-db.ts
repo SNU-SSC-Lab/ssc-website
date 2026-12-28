@@ -92,7 +92,7 @@ export async function webMachines(hash: Buffer, from: Date, to: Date): Promise<M
 export async function webReserve(hash: Buffer, id: string, machine: string, startsAt: Date, endsAt: Date,
                                  amounts: Amounts): Promise<ActionAnswer> {
   if (mockMode()) return mock.reserve(id, machine, startsAt, endsAt, amounts);
-  return call("web_reserve", ["bytea", "uuid", "text", "timestamptz", "timestamptz", "jsonb"], [hash, id, machine, startsAt.toISOString(), endsAt.toISOString(), JSON.stringify(amounts)]);
+  return call("web_reserve", ["bytea", "uuid", "text", "timestamptz", "timestamptz", "jsonb"], [hash, id, machine, startsAt.toISOString(), endsAt.toISOString(), amounts]);
 }
 
 export async function webChangeEnd(hash: Buffer, id: string, endsAt: Date): Promise<ActionAnswer> {

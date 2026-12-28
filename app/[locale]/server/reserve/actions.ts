@@ -40,7 +40,8 @@ const invalid = (): ActionState => ({ answer: { result: "invalid" }, at: Date.no
 export async function reserveAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const id = String(formData.get("id") ?? "");
   const machine = String(formData.get("machine") ?? "");
-  const startsAt = date(formData.get("starts_at"));
+  // "now" is any past time: the DB starts such a reservation at its own now, so no other clock decides.
+  const startsAt = formData.get("starts_at") === "now" ? new Date(0) : date(formData.get("starts_at"));
   const endsAt = date(formData.get("ends_at"));
   let amounts: Record<string, number>;
   try {
