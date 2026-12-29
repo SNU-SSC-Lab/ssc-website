@@ -48,7 +48,8 @@ from repository ownership. Organization JSON-LD uses the existing wordmark.
   tokens, `--ink` or `--paper`.
 - Browsers take `icon.svg`: navy letters, near white when the browser is dark.
   `favicon.ico` (16, 32, 48) is for programs that know nothing else. The Apple
-  icon (180) has paper behind it, because iOS paints transparent areas black.
+  icon (180) has the uniform's own lettering on paper, because iOS paints
+  transparent areas black.
 - `app/sitemap.ts` uses the site-wide SEO revision date (`lastModified`).
   Advance it on substantive content changes, not every request/build;
   use per-entry dates if a content revision source is introduced later.
