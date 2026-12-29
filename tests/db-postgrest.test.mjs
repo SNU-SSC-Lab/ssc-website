@@ -83,6 +83,13 @@ describe("PostgREST JWT secret decoding, URL policy, and signing", () => {
     }
   });
 
+  test("reads the fallback addresses of the entrance, and has none by default", () => {
+    const env = { SSC_DB_REST_URL: "https://db.example.invalid", SSC_DB_JWT_SECRET: randomBytes(32).toString("base64url") };
+    assert.deepEqual(readPostgrestConfig(env).fallbackAddresses, []);
+    assert.deepEqual(readPostgrestConfig({ ...env, SSC_DB_FALLBACK_ADDRESSES: " " }).fallbackAddresses, []);
+    assert.deepEqual(readPostgrestConfig({ ...env, SSC_DB_FALLBACK_ADDRESSES: "192.0.2.1, 192.0.2.2," }).fallbackAddresses, ["192.0.2.1", "192.0.2.2"]);
+  });
+
   test("signs a 60s HS256 ssc_web JWT carrying kid and verifies cleanly", async () => {
     const secret = randomBytes(32).toString("base64url");
     const jwt = await signWebJwt({ secret, kid: "k2" });
