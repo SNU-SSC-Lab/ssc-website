@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import styles from "@/app/[locale]/server/control/control.module.css";
 import portal from "@/app/[locale]/server/portal.module.css";
 import type { ControlCopy } from "@/lib/control-copy";
-import { ageOf, countStates, dayOf, machineState, programState, sortPrograms } from "@/lib/control-model.mjs";
+import { ageOf, countStates, dayOf, machineState, programState, reasonOf, sortPrograms } from "@/lib/control-model.mjs";
 import { fill } from "@/lib/reserve-copy";
 import type { ControlAnswer, ControlMachine, ControlVisit, Incident, Program } from "@/lib/server/control-db";
 
@@ -94,7 +94,11 @@ export function WaitForControl({ kind, message }: { kind: "away" | "not_ready"; 
 function formatters(copy: ControlCopy, now: string) {
   const at = (time: string) => { const { day, ...parts } = dayOf(time, now); return fill(copy.days[day], parts); };
   const age = (ms: number) => { const { n, unit } = ageOf(ms); return fill(copy.ages[unit], { n }); };
-  return { at, age, passed: (time: string) => age(Date.parse(now) - Date.parse(time)) };
+  const reason = (word: string | null) => {
+    const found = word && reasonOf(word, copy.reasons);
+    return found ? fill(copy.reasons[found.key], found.parts) : word;
+  };
+  return { at, age, reason, passed: (time: string) => age(Date.parse(now) - Date.parse(time)) };
 }
 type Fmt = ReturnType<typeof formatters>;
 
@@ -144,7 +148,7 @@ function Faults({ copy, fmt, incidents, silent, labelledBy, isEnded = false }: {
   return <Table labelledBy={labelledBy} columns={[columns.fault, columns.reason, columns.opened, ...(isEnded ? [columns.ended] : []), columns.times]}>
     {incidents.map((incident) => <tr key={incident.id}>
       <td><div className={portal.who}><strong>{incident.label}</strong><span>{place(incident)}</span></div></td>
-      <td data-label={columns.reason}>{incident.reason}</td>
+      <td data-label={columns.reason}>{fmt.reason(incident.reason)}</td>
       <td data-label={columns.opened}><div className={portal.who}>
         {fmt.at(incident.opened_at)}
         {isUnseen(incident) && <span>{fill(copy.lastSeen, { time: fmt.at(incident.last_seen_at) })}</span>}
@@ -190,7 +194,7 @@ function ProgramRow({ copy, fmt, program, isSilent }: { copy: ControlCopy; fmt: 
     <td><div className={portal.who}><strong>{program.label}</strong><span>{program.name}</span></div></td>
     <td data-label={columns.state}><div className={portal.who}>
       <span className={portal.badge} data-tone={TONES[state]} data-status={state}>{words[state]}</span>
-      {state !== "ok" && program.reason && <span>{program.reason}</span>}
+      {state !== "ok" && program.reason && <span>{fmt.reason(program.reason)}</span>}
     </div></td>
     <td data-label={columns.since}>{since}</td>
     <td data-label={columns.lastOk}>{program.last_ok_at && fmt.at(program.last_ok_at)}</td>
