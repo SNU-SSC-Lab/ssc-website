@@ -208,15 +208,15 @@ type CountDays = (team: string, day: string) => Promise<number | null>;
 
 /** How many days of the chat leave. Undefined while the database is asked, null when it cannot tell. */
 function useDaysAfter(countDays: CountDays, team: string, day: string, wanted: boolean): number | null | undefined {
-  const [told, setTold] = useState<{ day: string; days: number | null } | null>(null);
+  const [days, setDays] = useState<number | null>();
   useEffect(() => {
     if (!wanted) return;
     let asked = true;
-    const tell = (days: number | null) => { if (asked) setTold({ day, days }); };
+    const tell = (n: number | null) => { if (asked) setDays(n); };
     countDays(team, day).then(tell, () => tell(null));
-    return () => { asked = false; setTold(null); };
+    return () => { asked = false; setDays(undefined); };
   }, [countDays, team, day, wanted]);
-  return wanted && told?.day === day ? told.days : undefined;
+  return days;
 }
 
 export function Teams({ locale, copy, teams, today, endTeam, countDays }: {
@@ -240,22 +240,20 @@ function TeamRow({ locale, copy, team, today, endTeam, countDays }: {
   const [handled, setHandled] = useState(0);
   if (state && state.at !== handled) {
     setHandled(state.at);
-    if (OK.has(state.answer.result)) {
-      if (mode === "close") setDay("");
-      setMode("idle");
-    }
+    const done = OK.has(state.answer.result);
+    if (done && mode === "close") setDay("");
+    if (done || state.answer.result === "changed_meanwhile") setMode("idle");
   }
   const openButton = useRef<HTMLButtonElement>(null), closeButton = useRef<HTMLButtonElement>(null);
   const back = () => { setMode("idle"); (mode === "close" ? closeButton : openButton).current?.focus(); };
 
   const running = team.ended_on === null;
   const canSet = day !== "" && day <= today && day !== team.ended_on;
-  // chat after the last day is not copied, so only an earlier day than before has something to delete
-  const deletes = mode === "open" && canSet && day < today && (running || day < team.ended_on!);
-  const days = useDaysAfter(countDays, team.name, day, deletes);
+  // this page may be older than the last day of the team and than the chat of tonight, so only the database can tell
+  const days = useDaysAfter(countDays, team.name, day, mode === "open");
   const leaves = days === undefined ? copy.counting : days === null ? copy.cannotCount : fill(days ? copy.confirmPast : copy.confirmNone, { day, n: days });
   const explain = mode === "close" ? [fill(copy.confirmClose, { team: team.name })]
-    : [running ? fill(copy.confirmOpen, { team: team.name }) : fill(copy.confirmChange, { day }), ...(deletes ? [leaves] : [])];
+    : [running ? fill(copy.confirmOpen, { team: team.name }) : fill(copy.confirmChange, { day }), leaves];
   const setLabel = running ? copy.openTeam : copy.changeDay;
 
   return <li className={styles.team}>
@@ -267,7 +265,7 @@ function TeamRow({ locale, copy, team, today, endTeam, countDays }: {
     <div className={styles.actions}>
       <label className={styles.field}>
         <span>{copy.lastDay}<span className={styles.srOnly}>: {team.name}</span></span>
-        <input type="date" value={day} max={today} onChange={(event) => setDay(event.target.value)} />
+        <input type="date" value={day} max={today} autoComplete="off" onChange={(event) => { setDay(event.target.value); setMode("idle"); }} />
       </label>
       <button ref={openButton} type="button" className={styles.smallButton} aria-expanded={mode === "open"} disabled={!canSet}
         onClick={() => setMode("open")}>{setLabel}<span className={styles.srOnly}>: {team.name}</span></button>
@@ -277,12 +275,13 @@ function TeamRow({ locale, copy, team, today, endTeam, countDays }: {
     {running && <p className={styles.readFirst}>{copy.readFirst}{" "}
       <Link className={styles.textLink} prefetch={false} href={listHref(locale, { generation: team.generation, kind: "chat" })}>{copy.readTalk}</Link>
     </p>}
-    {mode !== "idle" && (mode === "close" || canSet) && <Confirm key={mode} copy={copy} action={action} pending={pending} explain={explain}
-      blocked={deletes && days == null} submit={mode === "close" ? copy.closeTeam : setLabel} onClose={back}>
+    {mode !== "idle" && <Confirm key={mode} copy={copy} action={action} pending={pending} explain={explain}
+      blocked={mode === "open" && days == null} submit={mode === "close" ? copy.closeTeam : setLabel} onClose={back}>
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="team" value={team.name} />
       <input type="hidden" name="what" value={mode} />
       <input type="hidden" name="ended_on" value={mode === "close" ? "" : day} />
+      <input type="hidden" name="days" value={days ?? ""} />
     </Confirm>}
     <Notice copy={copy} state={state} />
   </li>;

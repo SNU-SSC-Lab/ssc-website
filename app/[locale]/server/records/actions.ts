@@ -66,13 +66,16 @@ export async function daysAfterAction(team: string, day: string): Promise<number
   }
 }
 
-/** Without a day the team is closed again. */
+/** Without a day the team is closed again. With one, exactly the days of chat may leave that the owner read about. */
 export async function endTeamAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const locale = safeLocale(field(formData, "locale"));
   const team = field(formData, "team");
   const endedOn = readDay(field(formData, "ended_on"));
   if (!team || !(endedOn || field(formData, "what") === "close")) return answered({ result: "invalid" });
-  const answer = await ask(locale, (hash) => opEndTeam(hash, team, endedOn));
+  const answer = await ask(locale, async (hash) => {
+    if (endedOn && String((await opDaysAfter(hash, team, endedOn)).days) !== field(formData, "days")) return { result: "changed_meanwhile" };
+    return opEndTeam(hash, team, endedOn);
+  });
   refresh();
   return answered(answer);
 }
