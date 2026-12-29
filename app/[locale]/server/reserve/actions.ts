@@ -70,8 +70,10 @@ export async function reserveAction(_prev: ActionState, formData: FormData): Pro
 
 export async function changeEndAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const id = String(formData.get("id") ?? "");
-  const endsAt = date(formData.get("ends_at"));
+  const sent = formData.get("ends_at"), endsAt = date(sent);
   if (!UUID.test(id) || !endsAt) return invalid();
+  // the DB would end a running reservation at once, and only "now" may ask for that
+  if (sent !== "now" && endsAt.getTime() <= Date.now()) return { answer: { result: "bad_time" }, at: Date.now() };
   return run(formData, (hash) => webChangeEnd(hash, id, endsAt));
 }
 

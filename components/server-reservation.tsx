@@ -211,7 +211,9 @@ function Planner({ locale, copy, data, machine, now, fmt, reserve }: {
   const [ram, setRam] = useState(0);
   const [lengthKey, setLengthKey] = useState("4h");
   const [custom, setCustom] = useState({ days: 1, hours: 0 });
-  const [day, setDay] = useState(() => dateToKst(now).day);
+  const todayKey = dateToKst(now).day;
+  const [pickedDay, setDay] = useState(todayKey);
+  const day = pickedDay < todayKey ? todayKey : pickedDay;                 // the page stayed open over midnight
   // undefined: not picked yet; null: start now; Date: a half-hour start
   const [start, setStart] = useState<Date | null | undefined>(undefined);
   const [explain, setExplain] = useState<Date | null>(null);
@@ -336,7 +338,7 @@ function Planner({ locale, copy, data, machine, now, fmt, reserve }: {
                    aria-label={copy.stepMemory} />
             <label className={styles.memoryValue}>
               <input type="number" min={1} max={ramRes.per_reservation} value={ram}
-                     onChange={(e) => setRam(Math.max(1, Math.min(ramRes.per_reservation, Number(e.target.value) || 1)))}
+                     onChange={(e) => setRam(Math.max(1, Math.min(ramRes.per_reservation, Math.round(Number(e.target.value)) || 1)))}
                      aria-label={`${copy.stepMemory} (GiB)`} />
               <span>{copy.gib}</span>
             </label>
@@ -386,7 +388,7 @@ function Planner({ locale, copy, data, machine, now, fmt, reserve }: {
               })}
               <label className={styles.otherDate}>
                 <span>{p.otherDate}</span>
-                <input type="date" min={stripDays[0]} max="9999-12-31" value={day} autoComplete="off"
+                <input type="date" min={stripDays[0]} max="9998-12-31" value={day} autoComplete="off"
                        onChange={(e) => { if (e.target.value) { setDay(e.target.value); setStart(undefined); setExplain(null); } }} />
               </label>
             </div>
@@ -745,7 +747,7 @@ function RunningRow({ locale, copy, data, machine, reservation, now, fmt, takeOv
         {ramRes && <label className={styles.takeoverField}>
           <span className={styles.fieldLabel}>{copy.stepMemory} ({copy.gib})</span>
           <input type="number" min={1} max={ramRes.per_reservation} value={ram}
-            onChange={(e) => setRam(Math.max(1, Math.min(ramRes.per_reservation, Number(e.target.value) || 1)))} />
+            onChange={(e) => setRam(Math.max(1, Math.min(ramRes.per_reservation, Math.round(Number(e.target.value)) || 1)))} />
         </label>}
       </div>
 
@@ -871,7 +873,7 @@ function MineRow({ locale, copy, item, now, fmt, changeEnd, cancel }: {
     <p className={styles.muted}>{fmt.bundleName(item.bundle)} · {fmt.amounts(item.amounts)} · {fmt.duration(minutesBetween(new Date(item.starts_at), new Date(item.ends_at)))}</p>
 
     {mode === "idle" && <div className={styles.mineActions}>
-      <button type="button" className={styles.smallButton} onClick={() => setMode("edit")}>{copy.changeEnd}</button>
+      <button type="button" className={styles.smallButton} onClick={() => { setEnd(dateToKst(new Date(item.ends_at))); setMode("edit"); }}>{copy.changeEnd}</button>
       {phase === "running"
         ? <button type="button" className={styles.smallButton} onClick={() => setMode("end")}>{copy.endNow}</button>
         : <button type="button" className={styles.smallButton} onClick={() => setMode("cancel")}>{copy.cancel}</button>}
