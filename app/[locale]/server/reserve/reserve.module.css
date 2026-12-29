@@ -112,6 +112,7 @@
 .rowHead { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-3); margin-bottom: var(--sp-2); }
 .rowHead h4, .field h4 { margin: 0; font-size: var(--fs-body); font-weight: 700; }
 .field { display: grid; gap: var(--sp-2); }
+.labelRow { display: flex; align-items: baseline; gap: var(--sp-2); }
 .field > .hint { margin: 0; }
 .earliest { padding: var(--sp-4); border-radius: var(--r-md); background: var(--fill); }
 .reco { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-2); }
