@@ -2,9 +2,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { controlCopy } from "../lib/control-copy.ts";
+import { fill } from "../lib/reserve-copy.ts";
 import {
   ageOf, countStates, dayOf, fittingActions, isAwaited, isOpenRequest, lastRequest, machineState, offersActions, programState,
-  sortPrograms, showControlLink, withRequest,
+  reasonOf, sortPrograms, showControlLink, withRequest,
 } from "../lib/control-model.mjs";
 
 test("only superadmins see a link to the control module", () => {
@@ -135,4 +136,19 @@ test("both languages have the same texts with the same holes, and the Korean one
   const holes = (copy) => texts(copy).map(([path, text]) => `${path} ${(text.match(/\{\w+\}/g) ?? []).sort().join("")}`);
   assert.deepEqual(holes(controlCopy.ko), holes(controlCopy.en));
   assert.deepEqual(texts(controlCopy.ko).filter(([, text]) => /(?:(?<!필)요|다|네)(?=[.?!\s]*$|[.?!]\s)/.test(text)), []);
+});
+
+test("the words of the machines are told plainly, and an unknown one is left as it is", () => {
+  const say = (locale, reason) => {
+    const known = controlCopy[locale].reasons, found = reasonOf(reason, known);
+    return found && fill(known[found.key], found.parts);
+  };
+  assert.equal(say("ko", "disk-full:82%:/boot"), "디스크 82% 사용 (/boot)");
+  assert.equal(say("ko", "disk-full:91%(2)"), "디스크 91% 사용 등 2곳");
+  assert.equal(say("ko", "disk-full:91%:/(3)"), "디스크 91% 사용 등 3곳");
+  assert.equal(say("ko", "disk-full:91%"), "디스크 91% 사용");
+  assert.equal(say("en", "exit-code:1"), "Ended with an error (code 1)");
+  assert.equal(say("ko", "reboot-required"), "업데이트 뒤 재부팅 필요");
+  for (const word of ["exit-code", "disk-full", "constructor", "something-new", "exit-code:x"]) assert.equal(say("ko", word), null, word);
+  assert.deepEqual(Object.keys(controlCopy.ko.reasons), Object.keys(controlCopy.en.reasons));
 });
