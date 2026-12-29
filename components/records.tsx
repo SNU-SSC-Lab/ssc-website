@@ -267,7 +267,7 @@ function TeamRow({ locale, copy, team, today, endTeam, countDays }: {
     <div className={styles.actions}>
       <label className={styles.field}>
         <span>{copy.lastDay}<span className={styles.srOnly}>: {team.name}</span></span>
-        <input type="date" value={day} max={today} onChange={(event) => setDay(event.target.value)} />
+        <input type="date" value={day} max={today} autoComplete="off" onChange={(event) => setDay(event.target.value)} />
       </label>
       <button ref={openButton} type="button" className={styles.smallButton} aria-expanded={mode === "open"} disabled={!canSet}
         onClick={() => setMode("open")}>{setLabel}<span className={styles.srOnly}>: {team.name}</span></button>
