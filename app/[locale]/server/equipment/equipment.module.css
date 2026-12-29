@@ -120,6 +120,9 @@
   font-size: var(--fs-body);
   margin: 0 0 var(--sp-3);
 }
+.modelGroup {
+  min-width: 0;
+}
 .calendar {
   overflow: auto;
   max-width: 100%;

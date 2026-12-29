@@ -149,6 +149,7 @@ function EquipmentForm({
     <form
       ref={form}
       action={act}
+      onReset={reset ? undefined : (event) => event.preventDefault()}
       className={styles.form}
       data-equipment-action={kind}
     >
@@ -426,7 +427,7 @@ export function ServerEquipment({
           {copy.free} □ · {copy.busy} ▧ · {copy.own} ■ · {copy.blocked} —
         </p>
         {[...new Set(data.items.map((b) => b.model))].map((model) => (
-          <div key={model}>
+          <div key={model} className={styles.modelGroup}>
             <h3 className={styles.model}>{model}</h3>
             <div
               className={styles.calendar}
