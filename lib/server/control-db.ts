@@ -3,7 +3,24 @@ import { cache } from "react";
 import { DbAuthError, DbUnavailableError, byteaHex, rpc, sessionMember } from "@/lib/server/db";
 import { sessionHash } from "@/lib/server/session";
 
-// What the machines of the club report (ssc-db migration 0009, SPEC-0006). op_cockpit answers a superadmin only.
+// What the machines of the club report, and what they are asked to do (ssc-db migrations 0009 and 0010, SPEC-0006).
+// op_cockpit and op_control_request answer a superadmin only. A database before 0010 leaves out what is optional here.
+
+export type ControlAction = "restart" | "start" | "stop" | "run";
+
+export type ControlRequest = {
+  id: number;
+  action: ControlAction;
+  /** "expired": no machine took it. "unanswered": a machine took it, and nobody knows how it ended. */
+  state: "pending" | "taken" | "done" | "failed" | "expired" | "unanswered";
+  reason: string | null;
+  message: string | null;
+  requested_at: string;
+  finished_at: string | null;
+  requested_by: string;
+};
+
+export type RecentRequest = ControlRequest & { machine_id: string; machine_name: string; program: string; label: string };
 
 export type Program = {
   name: string;
@@ -15,6 +32,10 @@ export type Program = {
   last_ok_at: string | null;
   next_at: string | null;
   reason: string | null;
+  /** What the list on the machine allows. */
+  actions?: ControlAction[];
+  /** The last one, also when it is over. */
+  request?: ControlRequest | null;
 };
 
 export type ControlMachine = {
@@ -46,29 +67,42 @@ export type ControlAnswer = {
   machines: ControlMachine[];
   open_incidents: Incident[];
   recent_resolved: Incident[];
+  recent_requests?: RecentRequest[];
 };
 
-export type ControlVisit =
+/** A program has one open request at most. The same action again answers "ok" with it, and another action answers "busy" with it. */
+export type RequestAnswer =
+  | { result: "ok" | "busy"; request: ControlRequest }
+  | { result: "not_allowed" | "reason_required" | "silent" };
+
+type Visit<T> =
   /** Not a superadmin: the same as a page that does not exist. */
   | { kind: "hidden" }
   /** The database does not answer, so nobody can tell who this visitor is. */
   | { kind: "away" }
   /** A superadmin, but the database does not know the function yet, or the function failed. */
   | { kind: "not_ready"; code: string }
-  | { kind: "ok"; data: ControlAnswer };
+  | { kind: "ok"; data: T };
+export type ControlVisit = Visit<ControlAnswer>;
 
 /** The database decides who sees the screen. One request of a page asks it once. */
-export const visitControl = cache(async (): Promise<ControlVisit> => {
+export const visitControl = cache(() => visit<ControlAnswer>("op_cockpit"));
+
+/** The database checks who asks before it looks at what is asked, so nobody else learns that there is something to ask. */
+export const requestControl = (machine: string, program: string, action: string, reason: string) =>
+  visit<RequestAnswer>("op_control_request", { p_machine: machine, p_program: program, p_action: action, p_reason: reason });
+
+async function visit<T>(fn: string, params: Record<string, string> = {}): Promise<Visit<T>> {
   const hash = await sessionHash();
   if (!hash) return { kind: "hidden" };
   try {
-    return { kind: "ok", data: await rpc<ControlAnswer>("op_cockpit", { p_token_hash: byteaHex(hash) }) };
+    return { kind: "ok", data: await rpc<T>(fn, { p_token_hash: byteaHex(hash), ...params }) };
   } catch (error) {
     return withoutAnswer(error, hash);
   }
-});
+}
 
-async function withoutAnswer(error: unknown, hash: Buffer): Promise<ControlVisit> {
+async function withoutAnswer(error: unknown, hash: Buffer): Promise<Exclude<ControlVisit, { kind: "ok" }>> {
   if (error instanceof DbAuthError) return { kind: "hidden" };
   if (!(error instanceof DbUnavailableError)) throw error;
   if (!error.code) return { kind: "away" };
