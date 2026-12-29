@@ -16,6 +16,7 @@
 .fields :is(select, textarea) { min-height: 40px; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--line-strong); border-radius: 0; background: var(--paper); color: var(--ink); font-size: var(--fs-sm); }
 .fields textarea { display: block; resize: vertical; }
 .fields :is(select, textarea):focus { outline: 2px solid var(--signal); outline-offset: 1px; }
+.fields[aria-busy="true"] :disabled { opacity: 1; }                      /* no flash when the script takes over the page */
 .masked { -webkit-text-security: disc; }
 .hint, .table { flex: 1 0 100%; }
 .hint { margin: var(--sp-3) 0 0; font-size: var(--fs-sm); }

@@ -104,6 +104,7 @@ export const equipmentCopy = {
       item_overdue: "앞사람의 반납 지연으로 예약 불가",
       overlap: "다른 예약과 기간 중복",
       extend_overlap: "뒤에 다른 예약이 있어 연장 불가",
+      extend_unchanged: "새 반납일이 지금 반납일과 같음. 더 연장하려면 뒤 날짜 선택 필요.",
       reserve_limit_reached: "한 사람당 한 대. 지금 보드의 반납이나 예약 취소 뒤 새 예약 가능.",
       reserve_has_overdue: "연체 보드 반납 뒤 예약 가능",
       pickup_has_overdue: "연체 보드 반납 뒤 수령 가능",
@@ -128,6 +129,7 @@ export const equipmentCopy = {
       unauthorized: "로그인 만료. 다시 로그인 필요.",
       unreachable: "응답을 받지 못함. 처리 여부는 새로 고침 뒤 화면에서 확인 가능.",
       show_unreachable: "사물함 확인 실패. 잠시 후 다시 시도 필요.",
+      locker_unreachable: "응답을 받지 못함. 변경 여부는 화면에서 확인 불가. 새 위치와 번호 다시 입력 필요.",
     } as Record<string, string>,
   },
   en: {
@@ -229,6 +231,7 @@ export const equipmentCopy = {
       item_overdue: "The member before you is late with this board.",
       overlap: "These days overlap another reservation.",
       extend_overlap: "Another reservation follows, so this one cannot be extended.",
+      extend_unchanged: "This is already your return day. Choose a later day to extend further.",
       reserve_limit_reached: "One board per member. Return your board or cancel your reservation first.",
       reserve_has_overdue: "Return your overdue board first.",
       pickup_has_overdue: "Return your overdue board first.",
@@ -253,6 +256,7 @@ export const equipmentCopy = {
       unauthorized: "Your sign-in has ended. Sign in again.",
       unreachable: "No answer came. Refresh the page to see whether it was done.",
       show_unreachable: "The locker cannot be read now. Try again shortly.",
+      locker_unreachable: "No answer came, and this page cannot show whether it was done. Enter the new place and code again.",
     } as Record<string, string>,
   },
 } satisfies Record<Locale, unknown>;

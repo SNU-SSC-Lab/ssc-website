@@ -1,7 +1,7 @@
 "use client";
 
 import { unstable_rethrow, useRouter } from "next/navigation";
-import { useActionState, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useActionState, useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
 import { equipmentAction } from "@/app/[locale]/server/equipment/actions";
 import styles from "@/app/[locale]/server/equipment/equipment.module.css";
 import shared from "@/app/[locale]/server/records/records.module.css";
@@ -16,9 +16,11 @@ import type { Board, Booking, EquipmentAnswer, Loan, Locker } from "@/lib/server
 
 type Fmt = ReturnType<typeof formatters>;
 type Answer = { kind: string; result: string };
-type Common = { copy: EquipmentCopy; locale: string; fmt: Fmt; onAnswer: (answer: Answer | null) => void };
+type Common = { copy: EquipmentCopy; locale: string; fmt: Fmt; isReady: boolean; onAnswer: (answer: Answer | null) => void };
 
 const OK = new Set(["booked", "unchanged", "cancelled", "picked_up", "returned", "extended", "updated", "resolved"]);
+/** The present return day sent as the new one extends nothing, so it must not look like a success. */
+const isDone = ({ kind, result }: Answer) => OK.has(result) && !(kind === "extend" && result === "unchanged");
 const PRIMARY = new Set(["reserve", "pickup", "cancel"]);
 const NOTE = 500;                                                          // what ssc-db keeps of a free text
 
@@ -35,6 +37,8 @@ function formatters(copy: EquipmentCopy) {
 const answerText = (copy: EquipmentCopy, { kind, result }: Answer) =>
   copy.results[`${kind}_${result}`] ?? copy.results[result] ?? copy.results.unreachable;
 
+const noSubscription = () => () => {};
+
 export function ServerEquipment({ data, copy, locale, owner, admin, members, version }: {
   data: EquipmentAnswer; copy: EquipmentCopy; locale: string; owner: boolean; admin: boolean;
   members: { id: string; name: string }[]; version: string;
@@ -42,14 +46,16 @@ export function ServerEquipment({ data, copy, locale, owner, admin, members, ver
   const router = useRouter();
   const [answer, setAnswer] = useState<Answer | null>(null);
   const fmt = useMemo(() => formatters(copy), [copy]);
-  const common = { copy, locale, fmt, onAnswer: setAnswer };
+  // False until the script has taken over the page. That render also puts the state back into a field that a browser filled in.
+  const isReady = useSyncExternalStore(noSubscription, () => true, () => false);
+  const common = { copy, locale, fmt, isReady, onAnswer: setAnswer };
 
   return <>
     <div className={styles.head}>
       <p>{fill(copy.today, { day: fmt.day(data.today) })}</p>
       <button type="button" className={shared.smallButton} onClick={() => { setAnswer(null); router.refresh(); }}>{copy.refresh}</button>
     </div>
-    <p className={answer ? `${OK.has(answer.result) ? shared.ok : shared.alert} ${styles.notice}` : shared.srOnly} role="status">
+    <p className={answer ? `${isDone(answer) ? shared.ok : shared.alert} ${styles.notice}` : shared.srOnly} role="status">
       {answer && answerText(copy, answer)}
     </p>
     <Section label="1 / MINE" id="equipment-mine" title={copy.sections.mine}>
@@ -84,7 +90,7 @@ function useFields<Name extends string>(start: Record<Name, string>) {
  * Sends the target and the values it is given, and nothing that only stands in the page.
  * The UUID of a request that got no answer stays, so that sending it again is safe. Any answer of the DB ends it.
  */
-function EquipmentForm({ copy, locale, onAnswer, kind, submit, target = {}, values = {}, summary, children, makeId = false }: Common & {
+function EquipmentForm({ copy, locale, isReady, onAnswer, kind, submit, target = {}, values = {}, summary, children, makeId = false }: Common & {
   kind: string; submit: string; target?: Values; values?: Values; summary?: ReactNode; children?: ReactNode; makeId?: boolean;
 }) {
   const request = useRef({ signature: "", id: "" });
@@ -105,13 +111,15 @@ function EquipmentForm({ copy, locale, onAnswer, kind, submit, target = {}, valu
     if (result !== "unreachable") request.current = { signature: "", id: "" };
     return null;
   }, null);
+  // What is chosen before the script is there never gets into the state. A press on a form without a field is safe: React sends it later.
+  const isEarly = !isReady && Boolean(children);
   const button = <button type="submit" className={PRIMARY.has(kind) ? shared.smallPrimary : shared.smallButton}>
     {pending ? copy.pending : submit}
   </button>;
 
   return <form action={act} autoComplete="off" onReset={(event) => event.preventDefault()} data-equipment-action={kind}>
     {Object.entries(target).map(([name, value]) => <input key={name} type="hidden" name={name} value={value} />)}
-    <fieldset disabled={pending} className={styles.fields}>
+    <fieldset disabled={pending || isEarly} aria-busy={isEarly} className={styles.fields}>
       {children}
       {summary ? <div className={styles.bar}><p role="status">{summary}</p>{button}</div> : button}
     </fieldset>
@@ -307,7 +315,7 @@ function Reserve({ data, ...common }: Common & { data: EquipmentAnswer }) {
         <input type="date" name="ends_on" value={ends_on} onChange={(e) => choose({ ...period, ends_on: e.target.value, choosingEnd: false })} required />
       </Field>
       <p className={styles.hint}>{copy.hint} <span>{copy.hintKeys}</span></p>
-      <Calendar data={data} copy={copy} fmt={fmt} period={period} onPick={(picked, day) => choose(choosePeriod(period, picked, day))} />
+      <Calendar data={data} copy={copy} fmt={fmt} period={board && period} onPick={(picked, day) => choose(choosePeriod(period, picked, day))} />
     </EquipmentForm>
   </>;
 }
