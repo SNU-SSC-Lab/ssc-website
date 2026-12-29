@@ -59,13 +59,13 @@ export default async function RecordsPage({ params, searchParams }: RouteProps) 
               <p role="status">{fill(asked.words ? copy.found : copy.total, { n: ready.total.toLocaleString("en-US"), words: asked.words })}</p>
               {ready.teams && <a className={styles.textLink} href="#records-teams">{copy.sections.teams} ↓</a>}
             </div>
-            {ready.records.length === 0 ? <p className="empty-state">{copy.emptyList}</p> : <ol className={styles.records}>
+            {ready.records.length === 0 ? <p className="empty-state">{copy.emptyList}</p> : <ol id="records-list" className={styles.records}>
               {ready.records.map((record) => <Line key={record.id} locale={locale} copy={copy} record={record} />)}
             </ol>}
             {pages > 1 && <nav className={styles.pager} aria-label={copy.pages}>
-              {asked.page > 1 && <Link className={styles.smallButton} prefetch={false} rel="prev" href={listHref(locale, { ...asked, page: asked.page - 1 })}>← {copy.prev}</Link>}
+              {asked.page > 1 && <Link className={styles.smallButton} prefetch={false} rel="prev" href={`${listHref(locale, { ...asked, page: asked.page - 1 })}#records-list`}>← {copy.prev}</Link>}
               <span className={styles.mono}>{fill(copy.pageOf, { n: asked.page, all: pages })}</span>
-              {asked.page < pages && <Link className={styles.smallButton} prefetch={false} rel="next" href={listHref(locale, { ...asked, page: asked.page + 1 })}>{copy.next} →</Link>}
+              {asked.page < pages && <Link className={styles.smallButton} prefetch={false} rel="next" href={`${listHref(locale, { ...asked, page: asked.page + 1 })}#records-list`}>{copy.next} →</Link>}
             </nav>}
           </div>
           {ready.teams && <Section label="ORGANIZER" id="records-teams" title={copy.sections.teams}>
@@ -82,7 +82,7 @@ function Filters({ locale, copy, asked, generation, generations, kinds }: {
   locale: string; copy: RecordsCopy; asked: ReturnType<typeof readQuery>; generation: number | null; generations: number[]; kinds: string[];
 }) {
   const choice = (label: string, on: boolean, change: Partial<typeof asked>) =>
-    <li key={label}><Link prefetch={false} aria-current={on ? "page" : undefined} href={listHref(locale, { ...asked, page: 1, ...change })}>{label}</Link></li>;
+    <li key={label}><Link prefetch={false} scroll={false} aria-current={on ? "page" : undefined} href={listHref(locale, { ...asked, page: 1, ...change })}>{label}</Link></li>;
   return <div className={styles.filters}>
     <nav aria-label={copy.generations}><ul className={styles.choices}>
       {generations.map((n) => choice(fill(copy.generation, { n }), n === generation, { generation: n, kind: null }))}
@@ -91,13 +91,13 @@ function Filters({ locale, copy, asked, generation, generations, kinds }: {
       {choice(copy.allKinds, asked.kind === null, { kind: null })}
       {KINDS.filter((kind) => kinds.includes(kind) || kind === asked.kind).map((kind) => choice(copy.kinds[kind], kind === asked.kind, { kind }))}
     </ul></nav>
-    <Form key={asked.words} action={`/${locale}/server/records`} prefetch={false} role="search" className={styles.search}>
+    <Form key={asked.words} action={`/${locale}/server/records`} prefetch={false} scroll={false} role="search" className={styles.search}>
       {asked.generation && <input type="hidden" name="generation" value={asked.generation} />}
       {asked.kind && <input type="hidden" name="kind" value={asked.kind} />}
       <input type="search" name="q" defaultValue={asked.words} maxLength={200} aria-label={fill(copy.searchLabel, { n: generation ?? "" })}
         placeholder={fill(copy.searchLabel, { n: generation ?? "" })} />
       <button type="submit" className={styles.smallPrimary}>{copy.search}</button>
-      {asked.words && <Link className={styles.smallButton} prefetch={false} href={listHref(locale, { ...asked, words: "", page: 1 })}>{copy.clearSearch}</Link>}
+      {asked.words && <Link className={styles.smallButton} prefetch={false} scroll={false} href={listHref(locale, { ...asked, words: "", page: 1 })}>{copy.clearSearch}</Link>}
     </Form>
   </div>;
 }

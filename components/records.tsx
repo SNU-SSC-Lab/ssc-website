@@ -120,11 +120,13 @@ export function RecordView({ locale, copy, record, files, isOwner, withdraw }: {
   const [picking, setPicking] = useState(false);
   const [state, action, pending] = useActionState(withdraw, null);
   const [handled, setHandled] = useState(0);
+  const [read, setRead] = useState(0);                                     // the answer that the next confirmation took off the screen
   if (state && state.at !== handled) {
     setHandled(state.at);
     if (OK.has(state.answer.result)) setOpen(null);
   }
-  const owner = isOwner ? { copy, locale, record, action, pending, open, setOpen } : null;
+  const ask = (key: string | null) => { setOpen(key); if (key) setRead(handled); };
+  const owner = isOwner ? { copy, locale, record, action, pending, open, setOpen: ask } : null;
   const fields = fieldRows(record.fields);
   const photos = files.filter((file) => file.state === "photo");
   const others = files.filter((file) => file.state !== "photo");
@@ -194,7 +196,7 @@ export function RecordView({ locale, copy, record, files, isOwner, withdraw }: {
 
   return <div className={styles.screen}>
     {sections.map(([label, id, title, content], i) => <Section key={id} label={`${i + 1} / ${label}`} id={id} title={title}>{content}</Section>)}
-    {owner && <Notice copy={copy} state={state} floating />}
+    {owner && <Notice copy={copy} state={state?.at === read ? null : state} floating />}
   </div>;
 }
 
