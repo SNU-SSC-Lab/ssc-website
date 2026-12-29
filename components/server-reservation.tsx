@@ -6,7 +6,7 @@ import type { ActionState } from "@/app/[locale]/server/reserve/actions";
 import { fill, type ReserveCopy } from "@/lib/reserve-copy";
 import {
   DAY, HOUR, MIN, amountsFor, bundlesFor, ceilSlot, dateToKst, dayStatus, daySlots, earliestStarts, isStale,
-  kstMidnight, kstToDate, minutesBetween, nextFit, phaseOf, runningBlockers, scheduleBounds, scheduleRows, slotTimes, splitDuration, startFit, waitingAt,
+  kstMidnight, kstToDate, minutesBetween, nextFit, phaseOf, scheduleBounds, scheduleRows, slotTimes, splitDuration, startFit, takeoverTargets, waitingAt,
 } from "@/lib/reserve-model.mjs";
 import type { ActionAnswer, Machine, MachinesAnswer, MyReservation, Reservation, Seat } from "@/lib/server/reserve-db";
 import styles from "@/app/[locale]/server/reserve/reserve.module.css";
@@ -303,9 +303,10 @@ function Planner({ locale, copy, data, machine, now, fmt, reserve }: {
   // the start that needs a reason: one that was pressed though it does not fit, or the chosen one when it fits no more
   const refused = explain ?? (startFitNow && !startFitNow.ok ? startAt : null);
   const explainFit = refused && bundle ? startFit(ctx, refused, durationMin) : null;
-  // only a reservation that runs now can be taken over
-  const nowHolders: Reservation[] = bundle ? runningBlockers(ctx, startFit(ctx, null, durationMin)) : [];
-  const explainHolders: Reservation[] = runningBlockers(ctx, explainFit);
+  // without news from the PC nobody knows who is idle, and the DB refuses every takeover
+  const canAsk = bundle && !isStale(machine.state, now);
+  const nowHolders: Reservation[] = canAsk ? takeoverTargets(ctx, null, durationMin) : [];
+  const explainHolders: Reservation[] = canAsk && refused ? takeoverTargets(ctx, refused, durationMin) : [];
   const explainNext = explainFit && !explainFit.ok && explainFit.reason !== "limit" && explainFit.reason !== "closed"
     ? nextFit(ctx, refused!, durationMin) : null;
   const dayLabel = (d: string) => {
