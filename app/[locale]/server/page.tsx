@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { equipmentCopy } from "@/lib/equipment-copy";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { GoogleMark } from "@/components/google-mark";
@@ -124,6 +125,12 @@ export default async function ServerPortal({ params, searchParams }: RouteProps)
               {copy.recordsPoints.map((point) => <li key={point}>{point}</li>)}
             </ul>
             <Link className={styles.linkButton} href={`/${locale}/server/records`}>{copy.recordsOpen} →</Link>
+          </article>
+
+          <article className={styles.card}>
+            <header className={styles.cardHead}><span className={styles.cardLabel}>{equipmentCopy[locale].card}</span></header>
+            <p className={styles.body}>{equipmentCopy[locale].cardBody}</p>
+            <Link prefetch={false} className={styles.linkButton} href={`/${locale}/server/equipment`}>{equipmentCopy[locale].open} →</Link>
           </article>
 
           {stats ? <article className={styles.card}>
