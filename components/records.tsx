@@ -34,9 +34,9 @@ function Notice({ copy, state, floating }: { copy: RecordsCopy; state: ActionSta
 }
 
 /** The step before something happens: what it does in plain words, a reason if one is needed, and a way back. */
-function Confirm({ copy, action, pending, explain, submit, askReason, onClose, children }: {
+function Confirm({ copy, action, pending, explain, submit, askReason, blocked, onClose, children }: {
   copy: RecordsCopy; action: (data: FormData) => void; pending: boolean; explain: string[]; submit: string;
-  askReason?: boolean; onClose: () => void; children: ReactNode;
+  askReason?: boolean; blocked?: boolean; onClose: () => void; children: ReactNode;
 }) {
   const [reason, setReason] = useState("");
   const explainId = useId();
@@ -49,7 +49,7 @@ function Confirm({ copy, action, pending, explain, submit, askReason, onClose, c
 
   return <form ref={form} action={action} className={styles.confirm} tabIndex={-1} aria-describedby={explainId} aria-label={submit}
     onKeyDown={onKeyDown}>
-    <div id={explainId}>{explain.map((text) => <p key={text}>{text}</p>)}</div>
+    <div id={explainId} aria-live="polite">{explain.map((text) => <p key={text}>{text}</p>)}</div>
     {children}
     {askReason && <label className={styles.field}>
       <span>{copy.reasonLabel}</span>
@@ -57,7 +57,7 @@ function Confirm({ copy, action, pending, explain, submit, askReason, onClose, c
         placeholder={copy.reasonPlaceholder} maxLength={500} autoComplete="off" required />
     </label>}
     <div className={styles.actions}>
-      <button type="submit" className={styles.smallPrimary} disabled={pending || (askReason && !reason.trim())}>{submit}</button>
+      <button type="submit" className={styles.smallPrimary} disabled={pending || blocked || (askReason && !reason.trim())}>{submit}</button>
       <button type="button" className={styles.smallButton} onClick={onClose}>{copy.close}</button>
     </div>
   </form>;
@@ -204,20 +204,35 @@ export function RecordView({ locale, copy, record, files, isOwner, withdraw }: {
 
 // ---------------------------------------------------------------- the last day of a team
 
-export function Teams({ locale, copy, teams, today, endTeam }: {
-  locale: string; copy: RecordsCopy; teams: Team[]; today: string; endTeam: Action;
+type CountDays = (team: string, day: string) => Promise<number | null>;
+
+/** How many days of the chat leave. Undefined while the database is asked, null when it cannot tell. */
+function useDaysAfter(countDays: CountDays, team: string, day: string, wanted: boolean): number | null | undefined {
+  const [told, setTold] = useState<{ day: string; days: number | null } | null>(null);
+  useEffect(() => {
+    if (!wanted) return;
+    let asked = true;
+    const tell = (days: number | null) => { if (asked) setTold({ day, days }); };
+    countDays(team, day).then(tell, () => tell(null));
+    return () => { asked = false; setTold(null); };
+  }, [countDays, team, day, wanted]);
+  return wanted && told?.day === day ? told.days : undefined;
+}
+
+export function Teams({ locale, copy, teams, today, endTeam, countDays }: {
+  locale: string; copy: RecordsCopy; teams: Team[]; today: string; endTeam: Action; countDays: CountDays;
 }) {
   if (teams.length === 0) return <p className="empty-state">{copy.teamsEmpty}</p>;
   return <>
     <p className={styles.muted}>{copy.teamsNote}</p>
     <ul className={styles.rows}>
-      {teams.map((team) => <TeamRow key={team.name} locale={locale} copy={copy} team={team} today={today} endTeam={endTeam} />)}
+      {teams.map((team) => <TeamRow key={team.name} locale={locale} copy={copy} team={team} today={today} endTeam={endTeam} countDays={countDays} />)}
     </ul>
   </>;
 }
 
-function TeamRow({ locale, copy, team, today, endTeam }: {
-  locale: string; copy: RecordsCopy; team: Team; today: string; endTeam: Action;
+function TeamRow({ locale, copy, team, today, endTeam, countDays }: {
+  locale: string; copy: RecordsCopy; team: Team; today: string; endTeam: Action; countDays: CountDays;
 }) {
   const [day, setDay] = useState(team.ended_on ?? "");
   const [mode, setMode] = useState<"idle" | "open" | "close">("idle");
@@ -236,9 +251,11 @@ function TeamRow({ locale, copy, team, today, endTeam }: {
   const running = team.ended_on === null;
   const canSet = day !== "" && day <= today && day !== team.ended_on;
   // chat after the last day is not copied, so only an earlier day than before has something to delete
-  const deletes = day < today && (running || day < team.ended_on!);
+  const deletes = mode === "open" && canSet && day < today && (running || day < team.ended_on!);
+  const days = useDaysAfter(countDays, team.name, day, deletes);
+  const leaves = days === undefined ? copy.counting : days === null ? copy.cannotCount : fill(days ? copy.confirmPast : copy.confirmNone, { day, n: days });
   const explain = mode === "close" ? [fill(copy.confirmClose, { team: team.name })]
-    : [running ? fill(copy.confirmOpen, { team: team.name }) : fill(copy.confirmChange, { day }), ...(deletes ? [fill(copy.confirmPast, { day })] : [])];
+    : [running ? fill(copy.confirmOpen, { team: team.name }) : fill(copy.confirmChange, { day }), ...(deletes ? [leaves] : [])];
   const setLabel = running ? copy.openTeam : copy.changeDay;
 
   return <li className={styles.team}>
@@ -261,7 +278,7 @@ function TeamRow({ locale, copy, team, today, endTeam }: {
       <Link className={styles.textLink} prefetch={false} href={listHref(locale, { generation: team.generation, kind: "chat" })}>{copy.readTalk}</Link>
     </p>}
     {mode !== "idle" && (mode === "close" || canSet) && <Confirm key={mode} copy={copy} action={action} pending={pending} explain={explain}
-      submit={mode === "close" ? copy.closeTeam : setLabel} onClose={back}>
+      blocked={deletes && days == null} submit={mode === "close" ? copy.closeTeam : setLabel} onClose={back}>
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="team" value={team.name} />
       <input type="hidden" name="what" value={mode} />

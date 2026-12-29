@@ -12,7 +12,7 @@ import { fill } from "@/lib/reserve-copy";
 import { dateToKst } from "@/lib/reserve-model.mjs";
 import { readAsMember, webRecords, type RecordLine } from "@/lib/server/records-db";
 import { isLocale } from "@/lib/site-data";
-import { endTeamAction } from "./actions";
+import { daysAfterAction, endTeamAction } from "./actions";
 import styles from "./records.module.css";
 
 type Search = Record<string, string | string[] | undefined>;
@@ -69,7 +69,7 @@ export default async function RecordsPage({ params, searchParams }: RouteProps) 
             </nav>}
           </div>
           {ready.teams && <Section label="ORGANIZER" id="records-teams" title={copy.sections.teams}>
-            <Teams locale={locale} copy={copy} teams={ready.teams} today={dateToKst(new Date()).day} endTeam={endTeamAction} />
+            <Teams locale={locale} copy={copy} teams={ready.teams} today={dateToKst(new Date()).day} endTeam={endTeamAction} countDays={daysAfterAction} />
           </Section>}
         </>}
       </div>
