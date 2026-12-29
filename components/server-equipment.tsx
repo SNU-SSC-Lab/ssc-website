@@ -258,7 +258,7 @@ function Reserve({ data, ...common }: Common & { data: EquipmentAnswer }) {
   return <>
     <p className={shared.muted}>{copy.rules}</p>
     <EquipmentForm {...common} onAnswer={onAnswer} kind="reserve" submit={copy.reserve} makeId summary={isWhole
-      ? fill(copy.choice, { board: fmt.board(board), period: fmt.period(starts_on, ends_on), days: fill(copy.days[days === 1 ? 0 : 1], { n: days }) })
+      ? <><span>{fmt.board(board)}</span> · <span>{fmt.period(starts_on, ends_on)} · {fill(copy.days[days === 1 ? 0 : 1], { n: days })}</span></>
       : copy.noChoice}>
       <Choice copy={copy} label={copy.board} name="item" options={boardOptions(data.items, copy, fmt)} value={period.item}
         onChange={(id) => choose(startPeriod(data.items.find((b) => String(b.id) === id), readDay(starts_on) ?? data.today))} />
@@ -266,7 +266,7 @@ function Reserve({ data, ...common }: Common & { data: EquipmentAnswer }) {
       <Field label={copy.to}>
         <input type="date" name="ends_on" value={ends_on} onChange={(e) => choose({ ...period, ends_on: e.target.value, choosingEnd: false })} required />
       </Field>
-      <p className={styles.hint}>{copy.hint}</p>
+      <p className={styles.hint}>{copy.hint} <span>{copy.hintKeys}</span></p>
       <Calendar data={data} copy={copy} fmt={fmt} period={period} onPick={(picked, day) => choose(choosePeriod(period, picked, day))} />
     </EquipmentForm>
   </>;
@@ -294,7 +294,7 @@ function Calendar({ data, copy, fmt, period, onPick }: {
   }
 
   return <div className={styles.table}>
-    <div className={styles.calendar} tabIndex={0} role="region" aria-label={copy.sections.reserve} onKeyDown={onKeyDown}>
+    <div className={styles.calendar} tabIndex={0} role="region" aria-label={copy.calendar} onKeyDown={onKeyDown}>
       <table>
         <thead><tr>
           <th scope="col">{copy.board}</th>
@@ -310,8 +310,8 @@ function Calendar({ data, copy, fmt, period, onPick }: {
               const name = heldOn(board, day, data.today).find((r) => r.name)?.name;        // only an owner gets names
               return <td key={day} data-state={state} data-chosen={chosen || undefined} title={name ?? undefined}>
                 {onPick && state === "free" ? <button type="button" data-item={board.id} data-day={day} tabIndex={key === stop ? 0 : -1}
-                  aria-label={`${fmt.case(board)} · ${fmt.day(day)} · ${copy.states.free}`} aria-pressed={chosen}
-                  onFocus={() => setAt(key)} onClick={() => onPick(board, day)}>
+                  aria-pressed={chosen} onFocus={() => setAt(key)} onClick={() => onPick(board, day)}>
+                  <span className={shared.srOnly}>{fmt.case(board)} · {fmt.day(day)} · {copy.states.free} </span>
                   {isStart && isEnd ? copy.marks.one : isStart ? copy.marks.start : isEnd ? copy.marks.end : null}
                 </button> : <span className={shared.srOnly}>{copy.states[state]}{name && ` · ${name}`}</span>}
               </td>;
