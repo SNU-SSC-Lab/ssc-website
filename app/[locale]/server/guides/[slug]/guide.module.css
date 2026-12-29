@@ -7,6 +7,7 @@
 .contents a:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 .section { padding: clamp(40px, 5vw, 64px) 0; }
+.section h2, .part h3 { scroll-margin-top: var(--sp-3); }
 .body { display: grid; gap: var(--sp-4); justify-items: start; min-width: 0; }
 .body > * { min-width: 0; }
 .part { display: grid; gap: var(--sp-3); justify-self: stretch; padding: var(--sp-5) 0; }

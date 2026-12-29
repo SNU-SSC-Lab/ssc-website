@@ -9,6 +9,7 @@ import { guides } from "@/content/guides";
 import { pictureFile, type Picture, type Section, type Table, type Text } from "@/lib/guide";
 import { portalCopy } from "@/lib/portal-copy";
 import { isLocale } from "@/lib/site-data";
+import { GuideHash } from "./guide-hash";
 import styles from "./guide.module.css";
 
 type RouteProps = { params: Promise<{ locale: string; slug: string }> };
@@ -35,6 +36,7 @@ export default async function GuidePage(props: RouteProps) {
   const portal = portalCopy[locale];
 
   return <SectionPage locale={locale} path={`/server/guides/${guide.slug}`}><div lang="ko">
+    <GuideHash />
     <PageHead id="guide-title"
       label={<><Link className="ds-back" href={`/${locale}/server`} aria-label={`${portal.kicker}: ${portal.back}`}>{portal.kicker}</Link> / GUIDE</>}
       title={guide.title}
