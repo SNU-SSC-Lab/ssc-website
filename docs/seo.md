@@ -24,7 +24,7 @@ not a sitemap entry. Locale routes render `<html lang>` on the server.
 | `components/site-json-ld.tsx` | WebSite (the site name Google shows in results) and Organization data. Native JSON-LD script with `<` escaped to prevent script injection. |
 | `app/sitemap.ts` | In both languages: home and section pages, program details from `getPrograms`, chip-design projects from `projectList`, gallery albums from `data/gallery.json` (dated by the event's last day). |
 | `app/robots.ts` | Allows public crawling and references the production sitemap. |
-| `app/icon.svg`, `app/favicon.ico`, `app/apple-icon.png` | The uniform's SSC lettering without a background. |
+| `app/icon.svg`, `app/favicon.ico`, `app/apple-icon.png` | The uniform's SSC lettering. Only the Apple icon has a background. |
 | `scripts/generate-icons.mjs` | Draws them with `sharp`, already installed with Next.js. |
 | `tests/locale-document.test.mjs` | Rendered routes, unique metadata, hreflang, album metadata, root redirect, JSON-LD, crawler policy, sitemap, icons, and 404 checks. |
 | `eslint.config.mjs` | Excludes separate `.worktrees` checkouts and their generated files. |
