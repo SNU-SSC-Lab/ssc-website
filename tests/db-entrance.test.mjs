@@ -19,10 +19,10 @@ const SITE_KEY = randomBytes(32).toString("hex");
 const SECRET = randomBytes(32).toString("base64url");
 const SESSION = `\\x${randomBytes(32).toString("hex")}`;
 
-function certificate(name) {
+function certificate(name, type = "DNS") {
   const pem = execFileSync("openssl", [
     "req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:prime256v1", "-nodes", "-days", "2",
-    "-subj", `/CN=${name}`, "-addext", `subjectAltName=DNS:${name}`, "-keyout", "-", "-out", "-",
+    "-subj", `/CN=${name}`, "-addext", `subjectAltName=${type}:${name}`, "-keyout", "-", "-out", "-",
   ], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
   return { key: pem, cert: pem.match(/-----BEGIN CERTIFICATE-----[^]+?-----END CERTIFICATE-----/)[0] };
 }
@@ -93,7 +93,7 @@ describe("entrances of the database", { skip: !hasOpenssl() && "openssl not foun
   }
 
   before(() => {
-    [good, otherName, untrusted] = ["*.example.test", "*.other.test", "*.example.test"].map(certificate);
+    [good, otherName, untrusted] = ["*.example.test", "*.other.test", "*.example.test"].map((name) => certificate(name));
     tls.setDefaultCACertificates([good.cert, otherName.cert]);
     mock.method(dns, "lookup", async (name) => {
       assert.equal(name, host);
@@ -250,6 +250,52 @@ describe("entrances of the database", { skip: !hasOpenssl() && "openssl not foun
     const dead = [await accepting(), await accepting()];
     assert.deepEqual((await reserve(dead, { fallback: [fallback] })).answer, { result: "booked" });
     assert.equal(fallback.requests.length, 1);
+  });
+
+  test("each address is tried once even when DNS and fallback overlap", async () => {
+    const dead = await accepting((socket) => socket.destroy());
+    const live = await speaking(good, booked);
+    const { answer } = await reserve([dead, dead], { fallback: [dead, dead, live] });
+    assert.deepEqual(answer, { result: "booked" });
+    assert.equal(live.requests.length, 1);
+    assert.equal(dead.connections, 1);
+    // The next request goes straight to the last round for this address.
+    assert.ok((await reserve([dead], { fallback: [dead] })).error instanceof DbUnavailableError);
+    assert.equal(dead.connections, 2);
+  });
+
+  test("a timeout closes a pending handshake promptly", async () => {
+    let closed = false;
+    const silent = await accepting((socket) => socket.on("close", () => { closed = true; }).resume());
+    const { error } = await reserve([silent], { timeoutMs: 300 });
+    assert.ok(error instanceof DbUnavailableError);
+    assert.equal(silent.connections, 1);
+    await sleep(150);
+    assert.ok(closed);
+  });
+
+  test("a slow query does not demote a healthy address", async () => {
+    const first = await speaking(good, (req, res) => {
+      if (first.requests.length > 1) booked(req, res);
+    });
+    const second = await speaking(good, booked);
+    await reserve([first], { timeoutMs: 400 });
+    assert.deepEqual((await reserve([first, second])).answer, { result: "booked" });
+    assert.equal(first.requests.length, 2);
+  });
+
+  test("an IP URL checks the original IP even on a fallback connection", async () => {
+    host = newAddress();
+    const pair = certificate(`127.0.7.${lastAddress + 1}`, "IP");
+    const fallback = await speaking(pair, booked);
+    tls.setDefaultCACertificates([pair.cert]);
+    try {
+      const { error } = await reserve([{ address: host }], { fallback: [fallback] });
+      assert.ok(error instanceof DbUnavailableError);
+      assert.equal(fallback.requests.length, 0);
+    } finally {
+      tls.setDefaultCACertificates([good.cert, otherName.cert]);
+    }
   });
 
   test("the secrets are in no error and no log", async () => {
