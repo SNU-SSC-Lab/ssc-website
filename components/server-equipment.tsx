@@ -73,7 +73,12 @@ export function ServerEquipment({data,copy,locale,owner,admin,members,version}:{
   const [answer,setAnswer]=useState<EquipmentResult|null>(null);
   const router=useRouter();
   const common={copy,locale,onAnswer:setAnswer};
-  const fmt=(day:string)=>`${day.slice(5,7)}/${day.slice(8)}(${new Intl.DateTimeFormat(locale==="ko"?"ko-KR":"en-GB",{weekday:"short",timeZone:"UTC"}).format(new Date(`${day}T00:00:00Z`))})`;
+  const weekday=new Intl.DateTimeFormat(locale==="ko"?"ko-KR":"en-GB",{weekday:"short",timeZone:"UTC"});
+  const dates=new Map<string,string>();
+  const fmt=(day:string)=>{
+    if(!dates.has(day)) dates.set(day,`${day.slice(5,7)}/${day.slice(8)}(${weekday.format(new Date(`${day}T00:00:00Z`))})`);
+    return dates.get(day)!;
+  };
   const days=daysFrom(data.today,28) as string[];
   return <>
     <div className={styles.heading}><p>{copy.today} {data.today}</p><button type="button" className={shared.smallButton} onClick={()=>router.refresh()}>{copy.refresh}</button></div>
@@ -115,7 +120,7 @@ export function ServerEquipment({data,copy,locale,owner,admin,members,version}:{
     {owner&&<Section label="4 / ORGANIZER" id="equipment-owner" title={copy.operator}>
       <details><summary>{copy.assign}</summary><EquipmentForm {...common} kind="assign" submit={copy.assign} makeId><Field label={copy.member}><select name="member" required>{members.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select></Field><BoardSelect items={data.items} copy={copy}/><DayFields copy={copy} today={data.today}/><Field label={copy.reason}><input name="reason" required maxLength={1000}/></Field></EquipmentForm></details>
       {data.items.map(board=><details key={`${board.id}:${board.updated_at}`}><summary>{board.model} · {copy.case} {board.case_label}</summary>
-        {board.reservations.filter(r=>r.id).map(r=><ResolveForm key={r.id!} {...common} booking={r}/>)}
+        {board.reservations.filter(r=>r.id).map(r=><ResolveForm key={`${r.id}:${r.status}`} {...common} booking={r}/>)}
         <EquipmentForm {...common} kind="update" submit={copy.save}>
           <Hidden name="item" value={board.id}/><Hidden name="updated_at" value={board.updated_at??""}/>
           <Field label={copy.state}><select name="condition" defaultValue={board.condition}>{Object.entries(copy.conditions).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></Field>
