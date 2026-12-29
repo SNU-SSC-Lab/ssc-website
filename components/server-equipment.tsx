@@ -1,8 +1,8 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { unstable_rethrow, useRouter } from "next/navigation";
 import { useActionState, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { equipmentAction, type ActionState } from "@/app/[locale]/server/equipment/actions";
+import { equipmentAction } from "@/app/[locale]/server/equipment/actions";
 import styles from "@/app/[locale]/server/equipment/equipment.module.css";
 import shared from "@/app/[locale]/server/records/records.module.css";
 import { Section } from "@/components/records";
@@ -67,25 +67,28 @@ export function ServerEquipment({ data, copy, locale, owner, admin, members, ver
 
 // ---------------------------------------------------------------- forms
 
-/** The UUID survives an uncertain answer; a confirmed write starts a new request. */
+/** The UUID of a request that got no answer stays, so that sending it again is safe. Any answer of the DB ends it. */
 function EquipmentForm({ copy, locale, onAnswer, kind, submit, summary, children, makeId = false, reset = false }: Common & {
   kind: string; submit: string; summary?: ReactNode; children?: ReactNode; makeId?: boolean; reset?: boolean;
 }) {
   const request = useRef({ signature: "", id: "" });
   const form = useRef<HTMLFormElement>(null);
-  const [, act, pending] = useActionState(async (prev: ActionState, data: FormData) => {
+  const [, act, pending] = useActionState(async (_: null, data: FormData) => {
     if (makeId) {
       const signature = JSON.stringify([...data.entries()]);
       if (request.current.signature !== signature) request.current = { signature, id: crypto.randomUUID() };
       data.set("id", request.current.id);
     }
-    const state = await equipmentAction(prev, data);
-    if (state) {
-      onAnswer({ kind, result: state.answer.result });
-      if (OK.has(state.answer.result)) request.current = { signature: "", id: "" };
+    let result = "unreachable";                                            // what stays when the answer gets lost on the way
+    try {
+      ({ result } = await equipmentAction(data));
+    } catch (error) {
+      unstable_rethrow(error);                                             // a redirect
     }
+    onAnswer({ kind, result });
+    if (result !== "unreachable") request.current = { signature: "", id: "" };
     if (reset) form.current?.reset();
-    return state;
+    return null;
   }, null);
   const button = <button type="submit" className={PRIMARY.has(kind) ? shared.smallPrimary : shared.smallButton}>
     {pending ? copy.pending : submit}

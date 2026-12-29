@@ -10,7 +10,6 @@ import {
 } from "@/lib/server/equipment-db";
 import { sessionHash } from "@/lib/server/session";
 
-export type ActionState = { answer: EquipmentResult; at: number } | null;
 const field = (data: FormData, name: string) => String(data.get(name) ?? "");
 const bool = (data: FormData, name: string) =>
   data.get(name) === "true" ? true : data.get(name) === "false" ? false : null;
@@ -20,10 +19,7 @@ const uuid = (value: string) =>
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
 
 /** Input shape only; all eligibility, periods and role checks are performed by the RPC. */
-export async function equipmentAction(
-  _prev: ActionState,
-  data: FormData,
-): Promise<ActionState> {
+export async function equipmentAction(data: FormData): Promise<EquipmentResult> {
   const locale = safeLocale(field(data, "locale"));
   const hash = await sessionHash();
   if (!hash) redirect(`/${locale}/server`);
@@ -127,5 +123,5 @@ export async function equipmentAction(
     }
     refresh(); // includes `changed`: keep the DB's newer board state.
   }
-  return { answer, at: Date.now() };
+  return answer;
 }
