@@ -157,7 +157,12 @@ function EquipmentForm({
       <Hidden name="kind" value={kind} />
       <fieldset disabled={disabled || pending} className={styles.fields}>
         {children}
-        <button type="submit" className={shared.smallPrimary}>
+        <button
+          type="submit"
+          className={
+            kind === "reserve" ? shared.smallPrimary : shared.smallButton
+          }
+        >
           {pending ? copy.pending : submit}
         </button>
       </fieldset>
