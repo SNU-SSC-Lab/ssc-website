@@ -167,8 +167,7 @@
 .timeline[open] { padding-bottom: var(--sp-5); }
 .timeline > .schedule { padding: 0 var(--sp-5); }
 
-.takeover { display: grid; gap: var(--sp-2); margin: 0; padding: var(--sp-3) var(--sp-4); border-radius: var(--r-sm); background: var(--surface); font-size: var(--fs-sm); line-height: 1.6; }
-.why .takeover, .why + .takeover { background: var(--fill); }
+.takeover { display: grid; gap: var(--sp-2); margin: 0; padding: var(--sp-3) var(--sp-4); border-radius: var(--r-sm); background: var(--fill); font-size: var(--fs-sm); line-height: 1.6; }
 .takeover p { margin: 0; }
 .takeover a { justify-self: start; display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--sp-4); border-radius: var(--r-sm); background: var(--ink); color: var(--paper); font-weight: 650; text-decoration: none; }
 .takeover a:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
