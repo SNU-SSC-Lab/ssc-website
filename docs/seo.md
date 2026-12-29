@@ -24,8 +24,8 @@ not a sitemap entry. Locale routes render `<html lang>` on the server.
 | `components/site-json-ld.tsx` | WebSite (the site name Google shows in results) and Organization data. Native JSON-LD script with `<` escaped to prevent script injection. |
 | `app/sitemap.ts` | In both languages: home and section pages, program details from `getPrograms`, chip-design projects from `projectList`, gallery albums from `data/gallery.json` (dated by the event's last day). |
 | `app/robots.ts` | Allows public crawling and references the production sitemap. |
-| `app/favicon.ico`, `app/icon.png`, `app/apple-icon.png` | Existing SSC otter artwork resized as file-based icons; replaces the Vercel triangle. |
-| `scripts/generate-icons.mjs` | Reproducible icon conversion using `sharp`, already installed with Next.js. |
+| `app/icon.svg`, `app/favicon.ico`, `app/apple-icon.png` | The uniform's SSC lettering. Only the Apple icon has a background. |
+| `scripts/generate-icons.mjs` | Draws them with `sharp`, already installed with Next.js. |
 | `tests/locale-document.test.mjs` | Rendered routes, unique metadata, hreflang, album metadata, root redirect, JSON-LD, crawler policy, sitemap, icons, and 404 checks. |
 | `eslint.config.mjs` | Excludes separate `.worktrees` checkouts and their generated files. |
 
@@ -43,15 +43,13 @@ from repository ownership. Organization JSON-LD uses the existing wordmark.
   Rebuild/deploy after adding it. The metadata helper checks for it at build
   time; until then it omits OG/Twitter image URLs and uses a summary card.
   No new sharing design or logo was invented.
-- Favicons need no manual replacement. They reuse
-  `public/images/brand/otter-hero-alpha.png`, trim transparent margins, and
-  preserve proportions. ICO sizes: 16, 32, 48, 64, 256; PNG: 96 × 96;
-  Apple icon: 180 × 180 with white background. Regenerate with
-  `node scripts/generate-icons.mjs`.
-- Optional: if a simpler official icon becomes available, use square (1:1)
-  artwork at least 256 × 256. Replace `app/favicon.ico`, `app/icon.png`
-  (96 × 96), and `app/apple-icon.png` (180 × 180). The detailed mascot is
-  recognizable, but its lettering is naturally small in a 16 px tab.
+- Do not edit the icon files. `node scripts/generate-icons.mjs` draws them with
+  the `--icon-*` tokens in `app/design-system.css`. Run it after changing those
+  tokens, `--ink` or `--paper`.
+- Browsers take `icon.svg`: navy letters, near white when the browser is dark.
+  `favicon.ico` (16, 32, 48) is for programs that know nothing else. The Apple
+  icon (180) has the uniform's own lettering on paper, because iOS paints
+  transparent areas black.
 - `app/sitemap.ts` uses the site-wide SEO revision date (`lastModified`).
   Advance it on substantive content changes, not every request/build;
   use per-entry dates if a content revision source is introduced later.

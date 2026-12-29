@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { equipmentCopy } from "@/lib/equipment-copy";
+import { controlCopy } from "@/lib/control-copy";
+import { showControlLink } from "@/lib/control-model.mjs";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { GoogleMark } from "@/components/google-mark";
@@ -142,6 +144,12 @@ export default async function ServerPortal({ params, searchParams }: RouteProps)
             <p className={styles.body}>{equipmentCopy[locale].cardBody}</p>
             <Link prefetch={false} className={styles.linkButton} href={`/${locale}/server/equipment`}>{equipmentCopy[locale].open} →</Link>
           </article>
+
+          {showControlLink(member.role) && <article className={styles.card}>
+            <header className={styles.cardHead}><span className={styles.cardLabel}>{controlCopy[locale].title}</span></header>
+            <p className={styles.body}>{controlCopy[locale].lead}</p>
+            <Link prefetch={false} className={styles.linkButton} href={`/${locale}/server/control`}>{controlCopy[locale].open} →</Link>
+          </article>}
 
           {stats ? <article className={styles.card}>
             <header className={styles.cardHead}>
