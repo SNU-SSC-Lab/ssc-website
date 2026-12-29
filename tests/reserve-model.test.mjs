@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import {
   amountsFor, bundlesFor, ceilSlot, dateToKst, dayStatus, daySlots, earliestStarts, firstShortage, isStale, kstToDate,
-  nextFit, ownOverlap, phaseOf, scheduleBounds, scheduleRows, slotTimes, startFit, waitingAt,
+  nextFit, ownOverlap, phaseOf, scheduleBounds, scheduleRows, slotTimes, startFit, takeoverTargets, waitingAt,
 } from "../lib/reserve-model.mjs";
 
 const resources = [
@@ -176,5 +176,49 @@ describe("start-time picker", () => {
     assert.equal(dayStatus(ctx(), "2026-12-28", 4 * H), "past");
     assert.equal(dayStatus(ctx({ waiting: 2 }), "2026-12-30", 4 * H), "full");
     assert.equal(daySlots(ctx(), "2026-12-30", H).length, 48);
+  });
+});
+
+describe("takeover hint", () => {
+  const now = kstToDate("2026-12-29", "13:12");
+  const run = (id, amounts, over = {}) => ({ id, mine: false, amounts, can_take_over: false, takeover_closes_at: null,
+    starts_at: kstToDate("2026-12-29", "09:00").toISOString(), ends_at: kstToDate("2026-12-29", "18:30").toISOString(), ...over });
+  const idle = { can_take_over: true };
+  const all = (ram_gib) => ({ swb: 1, sdevice: 1, sde: 1, ram_gib }), edit = (ram_gib) => ({ sde: 1, ram_gib });
+  const targets = (reservations, amounts, { start = null, minutes = 60, ...over } = {}) => takeoverTargets({ open: true, waiting: 0, waitingMax: 2, now, amounts, reservations,
+    resources: [["swb", 1], ["sdevice", 1], ["sde", 3], ["ram_gib", 36]].map(([name, capacity]) => ({ name, capacity })), ...over }, start, minutes).map((r) => r.id);
+
+  test("names the running reservation without which the request fits from now", () => {
+    assert.deepEqual(targets([run("all", all(16), idle), run("edit", edit(8), idle)], all(12)), ["all"]);
+  });
+  test("passes over an idle reservation that would not make enough room, for the one that would", () => {
+    assert.deepEqual(targets([run("a", edit(8), idle), run("b", all(24))], edit(16)), ["b"], "12 GiB are short, a frees 8");
+    assert.deepEqual(targets([run("a", edit(16), idle), run("b", all(16))], all(16)), ["b"], "a frees the memory but not the seats");
+    assert.deepEqual(targets([run("a", edit(4), idle), run("b", all(16)), run("c", edit(4))], all(12)), ["b"], "a frees sde but not sdevice");
+  });
+  test("names nobody when no single takeover is enough", () => {
+    assert.deepEqual(targets([run("a", edit(16), idle), run("b", edit(16), idle)], edit(24)), []);
+  });
+  test("names nobody when a later reservation keeps the request out anyway", () => {
+    const next = run("next", all(16), { starts_at: kstToDate("2026-12-29", "14:00").toISOString() });
+    assert.deepEqual(targets([run("a", all(16), idle), next], all(16)), []);
+    assert.deepEqual(targets([run("a", all(16), idle), next], all(16), { minutes: 30 }), ["a"]);
+  });
+  test("names nobody when the time fits, my own reservation is in the way, or booking is closed", () => {
+    const list = [run("a", all(16), idle)];
+    assert.deepEqual(targets(list, edit(8)), []);
+    assert.deepEqual(targets([...list, run("m", edit(4), { mine: true })], all(8)), []);
+    assert.deepEqual(targets(list, all(16), { open: false }), []);
+  });
+  test("a later start counts only while the running reservation blocks it, and a takeover from now would be given", () => {
+    const list = [run("a", all(16), idle)], at = (time) => kstToDate("2026-12-29", time);
+    assert.deepEqual(targets(list, all(16), { start: at("15:00") }), ["a"]);
+    assert.deepEqual(targets(list, all(16), { start: at("19:00") }), []);
+    const mine = run("m", edit(4), { mine: true, ends_at: at("14:00").toISOString() });
+    assert.deepEqual(targets([...list, mine], all(16), { start: at("15:00") }), [], "my own reservation runs now");
+  });
+  test("puts the one that can be asked for first, then the one that somebody asked for already", () => {
+    const seats = [run("used", edit(4)), run("asked", edit(4), { takeover_closes_at: now.toISOString() }), run("idle", edit(4), idle)];
+    assert.deepEqual(targets(seats, edit(4)), ["idle", "asked", "used"]);
   });
 });

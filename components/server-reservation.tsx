@@ -6,7 +6,7 @@ import type { ActionState } from "@/app/[locale]/server/reserve/actions";
 import { fill, type ReserveCopy } from "@/lib/reserve-copy";
 import {
   DAY, HOUR, MIN, amountsFor, bundlesFor, ceilSlot, dateToKst, dayStatus, daySlots, earliestStarts, isStale,
-  kstMidnight, kstToDate, minutesBetween, nextFit, phaseOf, scheduleBounds, scheduleRows, slotTimes, splitDuration, startFit, waitingAt,
+  kstMidnight, kstToDate, minutesBetween, nextFit, phaseOf, scheduleBounds, scheduleRows, slotTimes, splitDuration, startFit, takeoverTargets, waitingAt,
 } from "@/lib/reserve-model.mjs";
 import type { ActionAnswer, Machine, MachinesAnswer, MyReservation, Reservation, Seat } from "@/lib/server/reserve-db";
 import styles from "@/app/[locale]/server/reserve/reserve.module.css";
@@ -199,6 +199,22 @@ function StepHead({ no, title, state, id }: { no: number; title: string; state: 
   </h3>;
 }
 
+/** What a takeover could do about a time that someone is using right now. Only guidance: the button jumps to the
+ *  reservation's own takeover form under "now", where web_take_over decides. */
+function TakeoverHint({ copy, fmt, holders }: { copy: ReserveCopy; fmt: Fmt; holders: Reservation[] }) {
+  const p = copy.plan;
+  const first = holders[0];
+  if (!first) return null;
+  // a second press leaves the address as it is, so the browser sends no hashchange by itself
+  const reopen = () => { if (window.location.hash === `#run-${first.id}`) window.dispatchEvent(new HashChangeEvent("hashchange")); };
+  if (first.takeover_closes_at) return <p className={styles.takeover}>{fill(p.takeoverPending, { t: fmt.time(first.takeover_closes_at) })}</p>;
+  if (!first.can_take_over) return <p className={styles.takeoverMuted}>{p.takeoverLater}</p>;
+  return <div className={styles.takeover} data-can="true">
+    <p><strong>{p.takeoverCan}</strong> {p.takeoverHow}</p>
+    <a href={`#run-${first.id}`} onClick={reopen}>{p.takeoverGo} →</a>
+  </div>;
+}
+
 function Planner({ locale, copy, data, machine, now, fmt, reserve }: {
   locale: string; copy: ReserveCopy; data: MachinesAnswer; machine: Machine; now: Date; fmt: Fmt; reserve: Action;
 }) {
@@ -287,6 +303,10 @@ function Planner({ locale, copy, data, machine, now, fmt, reserve }: {
   // the start that needs a reason: one that was pressed though it does not fit, or the chosen one when it fits no more
   const refused = explain ?? (startFitNow && !startFitNow.ok ? startAt : null);
   const explainFit = refused && bundle ? startFit(ctx, refused, durationMin) : null;
+  // without news from the PC nobody knows who is idle, and the DB refuses every takeover
+  const canAsk = bundle && !isStale(machine.state, now);
+  const nowHolders: Reservation[] = canAsk ? takeoverTargets(ctx, null, durationMin) : [];
+  const explainHolders: Reservation[] = canAsk && refused ? takeoverTargets(ctx, refused, durationMin) : [];
   const explainNext = explainFit && !explainFit.ok && explainFit.reason !== "limit" && explainFit.reason !== "closed"
     ? nextFit(ctx, refused!, durationMin) : null;
   const dayLabel = (d: string) => {
@@ -370,6 +390,8 @@ function Planner({ locale, copy, data, machine, now, fmt, reserve }: {
               </div>}
           </div>
 
+          {nowHolders.length > 0 && explainHolders.length === 0 && <TakeoverHint copy={copy} fmt={fmt} holders={nowHolders} />}
+
           <p className={styles.orPick}>{p.orPick}</p>
 
           <div className={styles.field}>
@@ -421,6 +443,7 @@ function Planner({ locale, copy, data, machine, now, fmt, reserve }: {
               {explainNext && (explainFit.reason === "taken" || explainFit.reason === "mine") &&
                 <button type="button" onClick={() => pickStart(explainNext)}>{fill(p.nextPick, { t: fmt.time(explainNext) })}</button>}
             </div>}
+            {explainHolders.length > 0 && <TakeoverHint copy={copy} fmt={fmt} holders={explainHolders} />}
             {bundle && slots.every((s) => !s.fit.ok && s.fit.reason === "past") ? <p className={styles.muted}>{p.allPast}</p> : null}
             <div className={styles.parts}>
               {p.parts.map(([label, from], k) => {
@@ -707,7 +730,15 @@ function RunningRow({ locale, copy, data, machine, reservation, now, fmt, takeOv
     setEnd(dateToKst(new Date(ceilSlot(now).getTime() + QUICK[key])));
   }
 
-  return <li>
+  // the planner's "request a takeover" link lands here (#run-<id>) and opens this form
+  useEffect(() => {
+    const anchor = `#run-${reservation.id}`;
+    const onHash = () => { if (window.location.hash === anchor && reservation.can_take_over) openForm(); };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  });
+
+  return <li id={`run-${reservation.id}`} className={styles.runRow}>
     <div className={styles.seatHead}>
       <strong>{fmt.bundleName(reservation.bundle)}</strong>
       <span className={styles.badge} data-tone={reservation.mine ? "ink" : "muted"}>
