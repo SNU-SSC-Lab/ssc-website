@@ -5,6 +5,7 @@ import { PageHead } from "@/components/page-head";
 import { SectionPage } from "@/components/section-pages";
 import { ServerEquipment } from "@/components/server-equipment";
 import { equipmentCopy } from "@/lib/equipment-copy";
+import { memberOptions } from "@/lib/equipment-model.mjs";
 import { isOwnerOrAbove, roleRank } from "@/lib/member-roles.mjs";
 import { portalCopy } from "@/lib/portal-copy";
 import { listMembers, sessionMember } from "@/lib/server/db";
@@ -38,7 +39,7 @@ export default async function EquipmentPage({ params }: RouteProps) {
     if (!me) redirect(`/${locale}/server`);
     return {
       data, owner: isOwnerOrAbove(me.role), admin: roleRank(me.role) >= roleRank("admin"),
-      members: members.filter((m) => m.active).map((m) => ({ id: m.member_id, name: m.display_name })),
+      members: memberOptions(members),
     };
   });
 
@@ -49,7 +50,7 @@ export default async function EquipmentPage({ params }: RouteProps) {
     <section className={`section-v2 ${shared.page}`}>
       <div className={`container ${styles.screen}`}>
         {ready ? <ServerEquipment {...ready} copy={copy} locale={locale} version={crypto.randomUUID()} />
-          : <p className={shared.alert} role="alert">{copy.results.unreachable}</p>}
+          : <p className={shared.alert} role="alert">{copy.dbDown}</p>}
       </div>
     </section>
   </SectionPage>;

@@ -14,15 +14,15 @@ const CONDITIONS = ["available", "broken", "lost", "retired"];
 const ENDINGS = ["cancel", "return", "lost"];
 
 /** The DB function of a form and its arguments, or null when the input has no such shape. The DB decides everything else. */
-function readForm(data: FormData): [name: string, args: Record<string, unknown>] | null {
-  const text = (name: string) => String(data.get(name) ?? "");
+function readForm(kind: string, values: Record<string, unknown>): [name: string, args: Record<string, unknown>] | null {
+  const text = (name: string) => String(values?.[name] ?? "");
   const answer = (name: string) => (text(name) === "true" ? true : text(name) === "false" ? false : null);
   const p_id = UUID.test(text("id")) ? text("id") : null;
   const p_item = readRecordId(text("item"));
   const p_starts_on = readDay(text("starts_on")), p_ends_on = readDay(text("ends_on"));
   const p_has_cable = answer("has_cable");
 
-  switch (text("kind")) {
+  switch (kind) {
     case "reserve":
       return p_id && p_item && p_starts_on && p_ends_on ? ["web_equipment_reserve", { p_id, p_item, p_starts_on, p_ends_on }] : null;
     case "assign": {
@@ -58,18 +58,19 @@ function readForm(data: FormData): [name: string, args: Record<string, unknown>]
   }
 }
 
-export async function equipmentAction(data: FormData): Promise<EquipmentResult> {
-  const locale = safeLocale(String(data.get("locale") ?? ""));
+export async function equipmentAction(rawLocale: string, kind: string, values: Record<string, unknown>): Promise<EquipmentResult> {
+  const locale = safeLocale(rawLocale);
   const hash = await sessionHash();
   if (!hash) redirect(`/${locale}/server`);
-  const request = readForm(data);
+  const request = readForm(kind, values);
   if (!request) return { result: "invalid" };
-  let answer: EquipmentResult = { result: "unreachable" };
+  let answer: EquipmentResult;
   try {
     answer = await equipmentWrite(hash, ...request);
   } catch (error) {
     if (error instanceof DbAuthError) redirect(`/${locale}/server`);
     console.error("equipment request failed");                             // never the error itself: it can hold what was typed for the locker
+    return { result: "unreachable" };                                      // the page stays as it is, with the request that may be sent again
   }
   refresh();                                                               // after a refusal too: the page may be older than the DB
   return answer;

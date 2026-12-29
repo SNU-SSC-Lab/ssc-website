@@ -11,6 +11,7 @@ import {
   defaultReturnDay,
   equipmentActions,
   firstChoice,
+  memberOptions,
   publicEquipment,
   readLockerInput,
 } from "../lib/equipment-model.mjs";
@@ -130,6 +131,14 @@ test("initial answers have only locker availability, including an eligible reser
   assert.equal(JSON.stringify(clean).includes("MADE-UP"), false);
   assert.equal("locker" in clean.my_reservations[0], false);
   assert.equal(raw.my_reservations[0].locker.passcode, "MADE-UP-CODE");
+});
+
+test("an owner can tell two members of one name apart, and sees no email without need", () => {
+  const member = (member_id, display_name, linux_account, active = true) => ({ member_id, display_name, linux_account, active, email: `${member_id}@example.invalid` });
+  const names = (members) => memberOptions(members).map((m) => m.name);
+  assert.deepEqual(names([member("1", "A", "ssc01"), member("2", "B", null), member("3", "C", null, false)]), ["A · ssc01", "B"]);
+  assert.deepEqual(names([member("1", "A", "ssc01"), member("2", "A", null), member("3", "A", null)]), ["A · ssc01", "A · 2@example.invalid", "A · 3@example.invalid"]);
+  assert.deepEqual(names([member("1", "A", null), member("2", "A", null, false)]), ["A"]);
 });
 
 test("locker NUL bytes are rejected before any database request", () => {

@@ -19,7 +19,8 @@ type Answer = { kind: string; result: string };
 type Common = { copy: EquipmentCopy; locale: string; fmt: Fmt; onAnswer: (answer: Answer | null) => void };
 
 const OK = new Set(["booked", "unchanged", "cancelled", "picked_up", "returned", "extended", "updated", "resolved"]);
-const PRIMARY = new Set(["reserve", "pickup"]);
+const PRIMARY = new Set(["reserve", "pickup", "cancel"]);
+const NOTE = 500;                                                          // what ssc-db keeps of a free text
 
 function formatters(copy: EquipmentCopy) {
   const day = (iso: string) => { const { m, d, weekday } = dayParts(iso); return fill(copy.dayFormat, { m, d, w: copy.weekdays[weekday] }); };
@@ -67,36 +68,49 @@ export function ServerEquipment({ data, copy, locale, owner, admin, members, ver
 
 // ---------------------------------------------------------------- forms
 
-/** The UUID of a request that got no answer stays, so that sending it again is safe. Any answer of the DB ends it. */
-function EquipmentForm({ copy, locale, onAnswer, kind, submit, summary, children, makeId = false, reset = false }: Common & {
-  kind: string; submit: string; summary?: ReactNode; children?: ReactNode; makeId?: boolean; reset?: boolean;
+type Values = Record<string, string | number>;
+
+/** The fields of a form. After Back or in a reopened tab a browser fills in old values by their order, so none is read from the page. */
+function useFields<Name extends string>(start: Record<Name, string>) {
+  const [values, setValues] = useState(start);
+  const field = (name: Name) => ({
+    name, value: values[name],
+    onChange: ({ target: { value } }: { target: { value: string } }) => setValues((now) => ({ ...now, [name]: value })),
+  });
+  return { values, field, clear: () => setValues(start) };
+}
+
+/**
+ * Sends the target and the values it is given, and nothing that only stands in the page.
+ * The UUID of a request that got no answer stays, so that sending it again is safe. Any answer of the DB ends it.
+ */
+function EquipmentForm({ copy, locale, onAnswer, kind, submit, target = {}, values = {}, summary, children, makeId = false }: Common & {
+  kind: string; submit: string; target?: Values; values?: Values; summary?: ReactNode; children?: ReactNode; makeId?: boolean;
 }) {
   const request = useRef({ signature: "", id: "" });
-  const form = useRef<HTMLFormElement>(null);
-  const [, act, pending] = useActionState(async (_: null, data: FormData) => {
+  const [, act, pending] = useActionState(async () => {
+    const send = { ...target, ...values };
     if (makeId) {
-      const signature = JSON.stringify([...data.entries()]);
+      const signature = JSON.stringify(send);
       if (request.current.signature !== signature) request.current = { signature, id: crypto.randomUUID() };
-      data.set("id", request.current.id);
+      send.id = request.current.id;
     }
     let result = "unreachable";                                            // what stays when the answer gets lost on the way
     try {
-      ({ result } = await equipmentAction(data));
+      ({ result } = await equipmentAction(locale, kind, send));
     } catch (error) {
       unstable_rethrow(error);                                             // a redirect
     }
     onAnswer({ kind, result });
     if (result !== "unreachable") request.current = { signature: "", id: "" };
-    if (reset) form.current?.reset();
     return null;
   }, null);
   const button = <button type="submit" className={PRIMARY.has(kind) ? shared.smallPrimary : shared.smallButton}>
     {pending ? copy.pending : submit}
   </button>;
 
-  return <form ref={form} action={act} onReset={reset ? undefined : (event) => event.preventDefault()} data-equipment-action={kind}>
-    <Hidden name="locale" value={locale} />
-    <Hidden name="kind" value={kind} />
+  return <form action={act} autoComplete="off" onReset={(event) => event.preventDefault()} data-equipment-action={kind}>
+    {Object.entries(target).map(([name, value]) => <input key={name} type="hidden" name={name} value={value} />)}
     <fieldset disabled={pending} className={styles.fields}>
       {children}
       {summary ? <div className={styles.bar}><p role="status">{summary}</p>{button}</div> : button}
@@ -104,39 +118,30 @@ function EquipmentForm({ copy, locale, onAnswer, kind, submit, summary, children
   </form>;
 }
 
-const Hidden = ({ name, value }: { name: string; value: string | number }) => <input type="hidden" name={name} value={value} />;
-
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return <label className={shared.field}><span>{label}</span>{children}</label>;
 }
 
-/** Its value is an ID. When that one leaves the list, nothing is chosen, and never its neighbour. */
-function Choice({ copy, label, name, options, value, onChange }: {
-  copy: EquipmentCopy; label: string; name: string; options: { id: string | number; text: string; off?: boolean }[];
-  value: string | number; onChange: (value: string) => void;
+type Option = { id: string | number; text: string; off?: boolean };
+
+/** When the chosen one leaves the list, nothing is chosen, and never its neighbour. */
+function Choice({ copy, label, options, value, ...field }: {
+  copy: EquipmentCopy; label: string; options: Option[]; name: string; value: string | number;
+  onChange: (event: { target: { value: string } }) => void;
 }) {
   const listed = options.some((option) => String(option.id) === String(value) && !option.off);
   return <Field label={label}>
-    <select name={name} value={listed ? value : ""} onChange={(event) => onChange(event.target.value)} required>
+    <select {...field} value={listed ? value : ""} required>
       <option value="" disabled>{copy.choose}</option>
       {options.map((option) => <option key={option.id} value={option.id} disabled={option.off}>{option.text}</option>)}
     </select>
   </Field>;
 }
 
-const boardOptions = (items: Board[], copy: EquipmentCopy, fmt: Fmt) => items.map((board) => ({
+const yesNo = ([yes, no]: string[]): Option[] => [{ id: "true", text: yes }, { id: "false", text: no }];
+const boardOptions = (items: Board[], copy: EquipmentCopy, fmt: Fmt): Option[] => items.map((board) => ({
   id: board.id, off: Boolean(board.refusal), text: [fmt.board(board), ...boardNotes(board).map((note) => copy.notes[note])].join(" · "),
 }));
-
-function YesNo({ copy, label, name, choices, value }: { copy: EquipmentCopy; label: string; name: string; choices: string[]; value?: boolean }) {
-  return <Field label={label}>
-    <select name={name} defaultValue={value === undefined ? "" : String(value)} required>
-      <option value="" disabled>{copy.choose}</option>
-      <option value="true">{choices[0]}</option>
-      <option value="false">{choices[1]}</option>
-    </select>
-  </Field>;
-}
 
 function Status({ booking, copy, today }: { booking: Loan | Booking; copy: EquipmentCopy; today: string }) {
   return isLate(booking, today) ? <b className={styles.late}>{copy.overdue}</b> : <span>{copy.statuses[booking.status ?? ""]}</span>;
@@ -148,7 +153,6 @@ function Mine({ loan, data, version, ...common }: Common & { loan: Loan; data: E
   const { copy, fmt } = common;
   const board = data.items.find((b) => b.id === loan.item_id);
   const actions = equipmentActions(loan, data.refusal);
-  const nextEnd = defaultReturnDay(addDays(loan.ends_on, 1), board?.reservations ?? []);
 
   return <li className={styles.loan} data-loan={loan.id}>
     <div className={styles.head}>
@@ -161,30 +165,58 @@ function Mine({ loan, data, version, ...common }: Common & { loan: Loan; data: E
     </p>}
     {loan.locker_available && <LockerView key={version} loan={loan} copy={copy} />}
     {actions.includes("cancel") && <div className={styles.actions}>
-      {actions.includes("pickup") && <EquipmentForm {...common} kind="pickup" submit={copy.pickup}><Hidden name="id" value={loan.id} /></EquipmentForm>}
-      <EquipmentForm {...common} kind="cancel" submit={copy.cancel}><Hidden name="id" value={loan.id} /></EquipmentForm>
+      {actions.includes("pickup") && <EquipmentForm {...common} kind="pickup" submit={copy.pickup} target={{ id: loan.id }} />}
+      <Cancel {...common} loan={loan} />
     </div>}
     {actions.includes("return") && <details>
       <summary>{copy.return}</summary>
-      <EquipmentForm {...common} kind="return" submit={copy.return}>
-        <Hidden name="id" value={loan.id} />
-        <YesNo copy={copy} label={copy.cable} name="has_cable" choices={copy.cableChoices} />
-        <YesNo copy={copy} label={copy.usable} name="usable" choices={copy.usableChoices} />
-        <Field label={copy.returnNote}><textarea name="note" rows={1} maxLength={1000} /></Field>
-      </EquipmentForm>
+      <Return {...common} loan={loan} />
     </details>}
     {actions.includes("extend") && <details>
       <summary>{copy.extend}</summary>
       <p className={shared.muted}>{copy.extendHint}</p>
-      <EquipmentForm key={loan.ends_on} {...common} kind="extend" submit={copy.extend}>
-        <Hidden name="id" value={loan.id} />
-        <Field label={copy.newEnd}><input name="ends_on" type="date" defaultValue={nextEnd} required /></Field>
-      </EquipmentForm>
+      <Extend {...common} loan={loan} board={board} />
     </details>}
   </li>;
 }
 
-/** The only place that asks for the locker. It hides again when the page is refreshed, left or put in the background. */
+/** The question opens under the button, so a second press at the same place closes it again. */
+function Cancel({ loan, ...common }: Common & { loan: Loan }) {
+  const { copy } = common;
+  const [asks, setAsks] = useState(false);
+  return <>
+    <button type="button" className={shared.smallButton} aria-expanded={asks} onClick={() => setAsks(!asks)}>{copy.cancel}</button>
+    {asks && <div className={shared.confirm}>
+      <p>{copy.cancelAsk}</p>
+      <div className={shared.actions}>
+        <EquipmentForm {...common} kind="cancel" submit={copy.cancelNow} target={{ id: loan.id }} />
+        <button type="button" className={shared.smallButton} onClick={() => setAsks(false)}>{copy.close}</button>
+      </div>
+    </div>}
+  </>;
+}
+
+function Return({ loan, ...common }: Common & { loan: Loan }) {
+  const { copy } = common;
+  const { values, field } = useFields({ has_cable: "", usable: "", note: "" });
+  const isBroken = values.usable === "false";
+  return <EquipmentForm {...common} kind="return" submit={copy.return} target={{ id: loan.id }} values={{ ...values, note: isBroken ? values.note : "" }}>
+    <Choice copy={copy} label={copy.cable} options={yesNo(copy.cableChoices)} {...field("has_cable")} />
+    <Choice copy={copy} label={copy.usable} options={yesNo(copy.usableChoices)} {...field("usable")} />
+    {isBroken && <Field label={copy.returnNote}><textarea {...field("note")} rows={1} maxLength={NOTE} required /></Field>}
+  </EquipmentForm>;
+}
+
+/** The day that was sent stays in the field. The next suggestion there would extend twice on a second press. */
+function Extend({ loan, board, ...common }: Common & { loan: Loan; board?: Board }) {
+  const { copy } = common;
+  const { values, field } = useFields({ ends_on: defaultReturnDay(addDays(loan.ends_on, 1), board?.reservations ?? []) });
+  return <EquipmentForm {...common} kind="extend" submit={copy.extend} target={{ id: loan.id }} values={values}>
+    <Field label={copy.newEnd}><input type="date" {...field("ends_on")} required /></Field>
+  </EquipmentForm>;
+}
+
+/** The only place that asks for the locker. It hides again after a minute, and when the page is refreshed, left or put in the background. */
 function LockerView({ loan, copy }: { loan: Loan; copy: EquipmentCopy }) {
   const fetching = useRef<AbortController | null>(null);
   const [locker, setLocker] = useState<Locker | null>(null);
@@ -203,6 +235,11 @@ function LockerView({ loan, copy }: { loan: Loan; copy: EquipmentCopy }) {
       document.removeEventListener("visibilitychange", visibility);
     };
   }, []);
+  useEffect(() => {
+    if (!locker) return;
+    const timer = window.setTimeout(() => setLocker(null), 60_000);
+    return () => window.clearTimeout(timer);
+  }, [locker]);
   async function show() {
     const request = new AbortController();
     fetching.current = request;
@@ -213,9 +250,9 @@ function LockerView({ loan, copy }: { loan: Loan; copy: EquipmentCopy }) {
       const data = await response.json();
       if (request.signal.aborted) return;
       if (response.ok && data.locker) setLocker(data.locker);
-      else setMessage(copy.results[data.result] ?? copy.results.hidden);
+      else setMessage(answerText(copy, { kind: "show", result: data.result }));
     } catch {
-      if (!request.signal.aborted) setMessage(copy.results.unreachable);
+      if (!request.signal.aborted) setMessage(answerText(copy, { kind: "show", result: "unreachable" }));
     } finally {
       setPending(false);
     }
@@ -260,11 +297,11 @@ function Reserve({ data, ...common }: Common & { data: EquipmentAnswer }) {
 
   return <>
     <p className={shared.muted}>{copy.rules}</p>
-    <EquipmentForm {...common} onAnswer={onAnswer} kind="reserve" submit={copy.reserve} makeId summary={isWhole
+    <EquipmentForm {...common} onAnswer={onAnswer} kind="reserve" submit={copy.reserve} makeId values={{ item: period.item, starts_on, ends_on }} summary={isWhole
       ? <><span>{fmt.board(board)}</span> · <span>{fmt.period(starts_on, ends_on)} · {fill(copy.days[days === 1 ? 0 : 1], { n: days })}</span></>
       : copy.noChoice}>
       <Choice copy={copy} label={copy.board} name="item" options={boardOptions(data.items, copy, fmt)} value={period.item}
-        onChange={(id) => choose(startPeriod(data.items.find((b) => String(b.id) === id), readDay(starts_on) ?? data.today))} />
+        onChange={(e) => choose(startPeriod(data.items.find((b) => String(b.id) === e.target.value), readDay(starts_on) ?? data.today))} />
       <Field label={copy.from}><input type="date" name="starts_on" value={starts_on} onChange={(e) => setStart(e.target.value)} required /></Field>
       <Field label={copy.to}>
         <input type="date" name="ends_on" value={ends_on} onChange={(e) => choose({ ...period, ends_on: e.target.value, choosingEnd: false })} required />
@@ -290,7 +327,7 @@ function Calendar({ data, copy, fmt, period, onPick }: {
   function onKeyDown(event: KeyboardEvent<HTMLElement>) {
     const here = (event.target as HTMLElement).closest<HTMLElement>("[data-day]");
     const along = { ArrowLeft: -1, ArrowRight: 1 }[event.key], across = { ArrowUp: -1, ArrowDown: 1 }[event.key];
-    if (!here || !(along ?? across)) return;
+    if (!here || !(along ?? across) || event.altKey || event.ctrlKey || event.metaKey) return;     // Alt+Left is the browser's Back
     event.preventDefault();
     const line = [...event.currentTarget.querySelectorAll<HTMLElement>(along ? `[data-item="${here.dataset.item}"]` : `[data-day="${here.dataset.day}"]`)];
     line[line.indexOf(here) + (along ?? across ?? 0)]?.focus();
@@ -336,68 +373,84 @@ function Organizer({ data, admin, members, ...common }: Common & {
   data: EquipmentAnswer; admin: boolean; members: { id: string; name: string }[];
 }) {
   const { copy, fmt } = common;
-  const [member, setMember] = useState("");
-  const [item, setItem] = useState("");
   return <div className={styles.organizer}>
-    <details>
-      <summary>{copy.assign}</summary>
+    <Fold summary={copy.assign}>
       <p className={shared.muted}>{copy.assignHint}</p>
-      <EquipmentForm {...common} kind="assign" submit={copy.assign} makeId>
-        <Choice copy={copy} label={copy.member} name="member" options={members.map(({ id, name }) => ({ id, text: name }))} value={member} onChange={setMember} />
-        <Choice copy={copy} label={copy.board} name="item" options={boardOptions(data.items, copy, fmt)} value={item} onChange={setItem} />
-        <Field label={copy.from}><input type="date" name="starts_on" defaultValue={data.today} required /></Field>
-        <Field label={copy.to}><input type="date" name="ends_on" defaultValue={defaultReturnDay(data.today, [])} required /></Field>
-        <Field label={copy.reason}><input name="reason" maxLength={1000} required /></Field>
-      </EquipmentForm>
-    </details>
-    {data.items.map((board) => <details key={`${board.id}:${board.updated_at}`} data-board={board.id}>
-      <summary><span className={styles.line}>
-        <span>{fmt.board(board)}</span>
-        {boardNotes(board).filter((note) => note !== "item_overdue").map((note) => <small key={note}>{copy.notes[note]}</small>)}
-        {board.reservations.map((r) => <small key={r.id}>{r.name} · {fmt.period(r.starts_on, r.ends_on)} · <Status booking={r} copy={copy} today={data.today} /></small>)}
-      </span></summary>
+      <Assign {...common} data={data} members={members} />
+    </Fold>
+    {data.items.map((board) => <Fold key={`${board.id}:${board.updated_at}`} board={board.id} summary={<span className={styles.line}>
+      <span>{fmt.board(board)}</span>
+      {boardNotes(board).filter((note) => note !== "item_overdue").map((note) => <small key={note}>{copy.notes[note]}</small>)}
+      {board.reservations.map((r) => <small key={r.id}>{r.name} · {fmt.period(r.starts_on, r.ends_on)} · <Status booking={r} copy={copy} today={data.today} /></small>)}
+    </span>}>
       {board.reservations.map((r) => <Resolve key={`${r.id}:${r.status}`} {...common} booking={r} today={data.today} />)}
-      <EquipmentForm {...common} kind="update" submit={copy.save}>
-        <Hidden name="item" value={board.id} />
-        <Hidden name="updated_at" value={board.updated_at ?? ""} />
-        <Field label={copy.state}>
-          <select name="condition" defaultValue={board.condition}>
-            {Object.entries(copy.conditions).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-          </select>
-        </Field>
-        <YesNo copy={copy} label={copy.cable} name="has_cable" choices={copy.cableChoices} value={board.has_cable} />
-        <Field label={copy.asset}><input name="asset_code" defaultValue={board.asset_code ?? ""} maxLength={200} /></Field>
-        <Field label={copy.note}><textarea name="note" rows={1} defaultValue={board.note ?? ""} maxLength={1000} /></Field>
-      </EquipmentForm>
-    </details>)}
-    {admin && <details>
-      <summary>{copy.lockerSet}</summary>
+      <Correct {...common} board={board} />
+    </Fold>)}
+    {admin && <Fold summary={copy.lockerSet}>
       <p className={shared.muted}>{copy.lockerSetHint}</p>
-      <EquipmentForm {...common} kind="locker" submit={copy.lockerSave} reset>
-        <Field label={copy.location}><input name="location" maxLength={200} autoComplete="off" required /></Field>
-        <Field label={copy.passcode}><input name="passcode" type="password" maxLength={200} autoComplete="new-password" required /></Field>
-      </EquipmentForm>
-    </details>}
+      <SetLocker {...common} />
+    </Fold>}
   </div>;
+}
+
+/** Its forms are made when it is first opened. All of them at once would double the page of an owner. */
+function Fold({ summary, board, children }: { summary: ReactNode; board?: number; children: ReactNode }) {
+  const details = useRef<HTMLDetailsElement>(null);
+  const [wasOpen, setWasOpen] = useState(false);
+  const look = () => setWasOpen((before) => before || Boolean(details.current?.open));
+  useEffect(look, []);                                                     // opened before the script was there
+  return <details ref={details} onToggle={look} data-board={board}>
+    <summary>{summary}</summary>
+    {wasOpen && children}
+  </details>;
+}
+
+function Assign({ data, members, ...common }: Common & { data: EquipmentAnswer; members: { id: string; name: string }[] }) {
+  const { copy, fmt } = common;
+  const { values, field } = useFields({ member: "", item: "", starts_on: data.today, ends_on: defaultReturnDay(data.today, []), reason: "" });
+  return <EquipmentForm {...common} kind="assign" submit={copy.assign} makeId values={values}>
+    <Choice copy={copy} label={copy.member} options={members.map(({ id, name }) => ({ id, text: name }))} {...field("member")} />
+    <Choice copy={copy} label={copy.board} options={boardOptions(data.items, copy, fmt)} {...field("item")} />
+    <Field label={copy.from}><input type="date" {...field("starts_on")} required /></Field>
+    <Field label={copy.to}><input type="date" {...field("ends_on")} required /></Field>
+    <Field label={copy.reason}><input {...field("reason")} maxLength={NOTE} required /></Field>
+  </EquipmentForm>;
+}
+
+function Correct({ board, ...common }: Common & { board: Board }) {
+  const { copy } = common;
+  const { values, field } = useFields({
+    condition: board.condition, has_cable: String(board.has_cable), asset_code: board.asset_code ?? "", note: board.note ?? "",
+  });
+  return <EquipmentForm {...common} kind="update" submit={copy.save} target={{ item: board.id, updated_at: board.updated_at ?? "" }} values={values}>
+    <Choice copy={copy} label={copy.state} options={Object.entries(copy.conditions).map(([id, text]) => ({ id, text }))} {...field("condition")} />
+    <Choice copy={copy} label={copy.cable} options={yesNo(copy.cableChoices)} {...field("has_cable")} />
+    <Field label={copy.asset}><input {...field("asset_code")} maxLength={200} /></Field>
+    <Field label={copy.note}><textarea {...field("note")} rows={1} maxLength={NOTE} /></Field>
+  </EquipmentForm>;
+}
+
+/** Never shows the present values, and empties itself after every answer. No password field: a browser would offer to save the number. */
+function SetLocker(common: Common) {
+  const { copy } = common;
+  const { values, field, clear } = useFields({ location: "", passcode: "" });
+  return <EquipmentForm {...common} onAnswer={(answer) => { clear(); common.onAnswer(answer); }} kind="locker" submit={copy.lockerSave} values={values}>
+    <Field label={copy.location}><input {...field("location")} maxLength={200} spellCheck={false} required /></Field>
+    <Field label={copy.passcode}><input {...field("passcode")} className={styles.masked} maxLength={200} spellCheck={false} required /></Field>
+  </EquipmentForm>;
 }
 
 /** Ends somebody's reservation: cancelled before the pickup, returned or lost after it. */
 function Resolve({ booking, today, ...common }: Common & { booking: Booking; today: string }) {
   const { copy, fmt } = common;
   const isWaiting = booking.status === "reserved";
-  const [action, setAction] = useState(isWaiting ? "cancel" : "return");
+  const { values, field } = useFields({ action: isWaiting ? "cancel" : "return", has_cable: "", reason: "" });
   return <div className={styles.resolve}>
     <p><strong>{booking.name}</strong> · {fmt.period(booking.starts_on, booking.ends_on)} · <Status booking={booking} copy={copy} today={today} /></p>
-    <EquipmentForm {...common} kind="resolve" submit={isWaiting ? copy.cancel : copy.action}>
-      <Hidden name="id" value={booking.id ?? ""} />
-      {isWaiting ? <Hidden name="action" value="cancel" /> : <Field label={copy.action}>
-        <select name="action" value={action} onChange={(event) => setAction(event.target.value)}>
-          <option value="return">{copy.takeBack}</option>
-          <option value="lost">{copy.lost}</option>
-        </select>
-      </Field>}
-      {action === "return" && <YesNo copy={copy} label={copy.cable} name="has_cable" choices={copy.cableChoices} />}
-      <Field label={copy.reason}><input name="reason" maxLength={1000} required /></Field>
+    <EquipmentForm {...common} kind="resolve" submit={isWaiting ? copy.cancel : copy.action} target={{ id: booking.id ?? "" }} values={values}>
+      {!isWaiting && <Choice copy={copy} label={copy.action} options={[{ id: "return", text: copy.takeBack }, { id: "lost", text: copy.lost }]} {...field("action")} />}
+      {values.action === "return" && <Choice copy={copy} label={copy.cable} options={yesNo(copy.cableChoices)} {...field("has_cable")} />}
+      <Field label={copy.reason}><input {...field("reason")} maxLength={NOTE} required /></Field>
     </EquipmentForm>
   </div>;
 }
