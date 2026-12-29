@@ -1,13 +1,14 @@
 "use client";
 
-import { useActionState, useEffect, useMemo, useState, type ReactNode } from "react";
+import { unstable_rethrow, useRouter } from "next/navigation";
+import { useActionState, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import type { ActionState } from "@/app/[locale]/server/reserve/actions";
 import { fill, type ReserveCopy } from "@/lib/reserve-copy";
 import {
   DAY, HOUR, MIN, amountsFor, bundlesFor, ceilSlot, dateToKst, dayStatus, daySlots, earliestStarts, isStale,
-  kstMidnight, kstToDate, minutesBetween, nextFit, phaseOf, scheduleBounds, scheduleRows, slotTimes, splitDuration, startFit,
+  kstMidnight, kstToDate, minutesBetween, nextFit, phaseOf, scheduleBounds, scheduleRows, slotTimes, splitDuration, startFit, waitingAt,
 } from "@/lib/reserve-model.mjs";
-import type { Machine, MachinesAnswer, MyReservation, Reservation, Seat } from "@/lib/server/reserve-db";
+import type { ActionAnswer, Machine, MachinesAnswer, MyReservation, Reservation, Seat } from "@/lib/server/reserve-db";
 import styles from "@/app/[locale]/server/reserve/reserve.module.css";
 
 type Action = (prev: ActionState, data: FormData) => Promise<ActionState>;
@@ -31,6 +32,24 @@ type Props = {
 const SLOTS = slotTimes();
 const QUICK: Record<string, number> = { "2h": 2 * HOUR, "4h": 4 * HOUR, "8h": 8 * HOUR, "1d": DAY, "3d": 3 * DAY, "7d": 7 * DAY };
 const TAKEOVER_QUICK = ["2h", "4h", "8h", "1d"];
+/** The answers of the DB that this tab has shown. */
+const shownAnswers = new Set<string>();
+
+/** An action whose answer may get lost on the way. The page stays then, and can send the same request again. */
+function useAnswer(send: Action) {
+  return useActionState(async (prev: ActionState, data: FormData): Promise<ActionState> => {
+    let answer: ActionAnswer = { result: "unreachable" };
+    try {
+      answer = (await send(prev, data))?.answer ?? answer;
+    } catch (error) {
+      unstable_rethrow(error); // a redirect
+    }
+    return { answer, at: Date.now() }; // always by the clock of the browser, because the newer of two answers counts
+  }, null);
+}
+
+/** For onReset: React empties a form after its action, and a select would show another time than the one it sends. */
+const keepFields = (event: FormEvent) => event.preventDefault();
 
 /** The member's reservation screen: rules, new reservation with schedule, live state with takeovers, and own list. */
 export function ServerReservation({
@@ -41,9 +60,17 @@ export function ServerReservation({
   const [passed, setPassed] = useState({ since: answeredAt, ms: 0 });
   useEffect(() => {
     const start = Date.now();
-    const timer = window.setInterval(() => setPassed({ since: answeredAt, ms: Math.max(0, Date.now() - start) }), MIN);
-    return () => window.clearInterval(timer);
+    const tick = () => setPassed({ since: answeredAt, ms: Math.max(0, Date.now() - start) });
+    const timer = window.setInterval(tick, MIN);
+    document.addEventListener("visibilitychange", tick); // a tab in the background may have stood still
+    return () => { window.clearInterval(timer); document.removeEventListener("visibilitychange", tick); };
   }, [answeredAt]);
+  // Back inside the site shows an old answer again, with the time and the reservations of then
+  const router = useRouter();
+  useEffect(() => {
+    if (shownAnswers.has(data.now)) router.refresh();
+    shownAnswers.add(data.now);
+  }, [data.now, router]);
   const now = new Date(answeredAt + (passed.since === answeredAt ? passed.ms : 0));
   const fmt = useFormatters(copy, machine.resources);
   const rulesLabel = isOperator ? "5 / RULES" : "4 / RULES";
@@ -130,7 +157,6 @@ function answerText(
 ): string | null {
   if (!state) return null;
   const a = state.answer;
-  if (a.result === "unreachable") return copy.dbDown;
   let key = a.result;
   if (context === "stop" && (key === "asked" || key === "already_asked")) {
     key = `stop_${key}`;
@@ -189,14 +215,17 @@ function Planner({ locale, copy, data, machine, now, fmt, reserve }: {
   // undefined: not picked yet; null: start now; Date: a half-hour start
   const [start, setStart] = useState<Date | null | undefined>(undefined);
   const [explain, setExplain] = useState<Date | null>(null);
+  const [answered, setAnswered] = useState(false); // false again once another choice is made
   const [id, setId] = useState(() => crypto.randomUUID());
+  const [sent, setSent] = useState(""); // what the summary said when it was sent: a start from now moves with the clock
   const [done, setDone] = useState<string | null>(null);
-  const [state, action, pending] = useActionState(reserve, null);
+  const [state, action, pending] = useAnswer(reserve);
 
   const durationMin = lengthKey === "custom" ? custom.days * 1440 + custom.hours * 60 : LENGTH_MIN[lengthKey];
+  const waiting = waitingAt(data.my_reservations, now);
   const ctxFor = (amounts: Record<string, number>) => ({
     resources: machine.resources, reservations: machine.reservations, amounts, now,
-    waiting: data.my_waiting, waitingMax: data.my_waiting_max, open: machine.open,
+    waiting, waitingMax: data.my_waiting_max, open: machine.open,
   });
   const amounts = bundle ? amountsFor(bundle, ram) : {};
   const ctx = ctxFor(amounts);
@@ -210,9 +239,10 @@ function Planner({ locale, copy, data, machine, now, fmt, reserve }: {
   const [handled, setHandled] = useState(0);
   if (state && state.at !== handled) {
     setHandled(state.at);
+    setAnswered(true);
     if (["booked", "unchanged", "id_taken"].includes(state.answer.result)) setId(crypto.randomUUID());
     if (["booked", "unchanged"].includes(state.answer.result)) {
-      setDone(summaryText());
+      setDone(sent);
       setStart(undefined);
     }
   }
@@ -223,11 +253,13 @@ function Planner({ locale, copy, data, machine, now, fmt, reserve }: {
     setBundleKey(key);
     setRam(next.ram);
     setDone(null);
+    setAnswered(false);
   }
   function pickStart(at: Date | null) {
     setStart(at);
     setExplain(null);
     setDone(null);
+    setAnswered(false);
     if (at) setDay(dateToKst(at).day);
   }
   function summaryText() {
@@ -250,9 +282,11 @@ function Planner({ locale, copy, data, machine, now, fmt, reserve }: {
   const stripDays = Array.from({ length: STRIP_DAYS }, (_, i) => dateToKst(new Date(today.getTime() + i * DAY + 12 * HOUR)).day);
   const earliest = bundle ? earliestStarts(ctx, durationMin, 3) : [];
   const slots = bundle ? daySlots(ctx, day, durationMin) : [];
-  const explainFit = explain && bundle ? startFit(ctx, explain, durationMin) : null;
+  // the start that needs a reason: one that was pressed though it does not fit, or the chosen one when it fits no more
+  const refused = explain ?? (startFitNow && !startFitNow.ok ? startAt : null);
+  const explainFit = refused && bundle ? startFit(ctx, refused, durationMin) : null;
   const explainNext = explainFit && !explainFit.ok && explainFit.reason !== "limit" && explainFit.reason !== "closed"
-    ? nextFit(ctx, explain!, durationMin) : null;
+    ? nextFit(ctx, refused!, durationMin) : null;
   const dayLabel = (d: string) => {
     const at = kstToDate(d, "12:00")!;
     return fill(copy.dayFormat, { m: Number(d.slice(5, 7)), d: Number(d.slice(8, 10)), w: copy.weekdays[dateToKst(at).weekday] });
@@ -265,7 +299,7 @@ function Planner({ locale, copy, data, machine, now, fmt, reserve }: {
   };
 
   return <div className={styles.planner}>
-    <div className={styles.steps}>
+    <div className={styles.steps} inert={pending}>
       {/* ---------- 1. what */}
       <section className={styles.card} aria-labelledby="plan-what" data-state={step1}>
         <StepHead no={1} id="plan-what" title={p.what} state={step1} />
@@ -296,7 +330,7 @@ function Planner({ locale, copy, data, machine, now, fmt, reserve }: {
           })}
         </div>
         {bundle && ramRes && <details className={styles.memoryBox}>
-          <summary><span>{fill(p.memory, { n: ram })} · {p.memoryDefault}</span><span className={styles.linkLike}>{p.memoryChange}</span></summary>
+          <summary><span>{fill(p.memory, { n: ram })}{ram === bundle.ram && ` · ${p.memoryDefault}`}</span><span className={styles.linkLike}>{p.memoryChange}</span></summary>
           <div className={styles.memory}>
             <input type="range" min={1} max={ramRes.per_reservation} step={1} value={ram} onChange={(e) => setRam(Number(e.target.value))}
                    aria-label={copy.stepMemory} />
@@ -318,7 +352,8 @@ function Planner({ locale, copy, data, machine, now, fmt, reserve }: {
         <div className={styles.lockable} inert={step2 === "locked"} aria-disabled={step2 === "locked" || undefined}>
           <div className={styles.earliest}>
             <div className={styles.rowHead}><h4>{p.earliest}</h4><span className={styles.hint}>{fill(p.earliestHint, { dur: durLabel })}</span></div>
-            {bundle && earliest.length === 0 ? <p className={styles.muted}>{fill(p.earliestNone, { dur: durLabel })}</p>
+            {bundle && earliest.length === 0 ? <p className={styles.muted}>{!machine.open ? fill(copy.results.closed, { reason: machine.closed_reason ?? "" })
+                : waiting >= data.my_waiting_max ? fill(p.why.limit, { max: data.my_waiting_max }) : fill(p.earliestNone, { dur: durLabel })}</p>
               : <div className={styles.reco}>
                 {(bundle ? earliest : [undefined, undefined, undefined]).map((at, k) => {
                   const on = at !== undefined && start !== undefined && (at === null ? start === null : start?.getTime() === at.getTime());
@@ -351,7 +386,7 @@ function Planner({ locale, copy, data, machine, now, fmt, reserve }: {
               })}
               <label className={styles.otherDate}>
                 <span>{p.otherDate}</span>
-                <input type="date" min={stripDays[0]} value={day}
+                <input type="date" min={stripDays[0]} max="9999-12-31" value={day} autoComplete="off"
                        onChange={(e) => { if (e.target.value) { setDay(e.target.value); setStart(undefined); setExplain(null); } }} />
               </label>
             </div>
@@ -364,11 +399,11 @@ function Planner({ locale, copy, data, machine, now, fmt, reserve }: {
                 onClick={() => { setLengthKey(key); setExplain(null); }}>{label}</button>)}
             </div>
             {lengthKey === "custom" && <div className={styles.custom}>
-              <label><select value={custom.days} onChange={(e) => setCustom({ ...custom, days: Number(e.target.value) })}>
+              <label><select value={custom.days} onChange={(e) => setCustom({ days: Number(e.target.value), hours: custom.hours || (e.target.value === "0" ? 1 : 0) })}>
                 {Array.from({ length: 31 }, (_, n) => <option key={n} value={n}>{n}</option>)}
               </select>{p.customDays}</label>
               <label><select value={custom.hours} onChange={(e) => setCustom({ ...custom, hours: Number(e.target.value) })}>
-                {Array.from({ length: 48 }, (_, n) => n / 2).map((h) => <option key={h} value={h}>{h}</option>)}
+                {Array.from({ length: 48 }, (_, n) => n / 2).filter((h) => h > 0 || custom.days > 0).map((h) => <option key={h} value={h}>{h}</option>)}
               </select>{p.customHours}</label>
             </div>}
           </div>
@@ -376,8 +411,9 @@ function Planner({ locale, copy, data, machine, now, fmt, reserve }: {
           <div className={styles.field}>
             <h4>{p.start}</h4>
             <p className={styles.hint}>{fill(p.startHint, { day: dayLabel(day), dur: durLabel })}</p>
-            {explain && explainFit && !explainFit.ok && <div className={styles.why} role="status">
-              <span>{fill(p.why[explainFit.reason], { max: data.my_waiting_max })}{" "}
+            {explainFit && !explainFit.ok && <div className={styles.why} role="status">
+              <span>{fill(p.why[explainFit.reason], { max: data.my_waiting_max, at: fmt.at(explainFit.at ?? now),
+                resource: fmt.resource(explainFit.resource ?? ""), missing: fmt.amount(explainFit.resource ?? "", explainFit.missing ?? 0) })}{" "}
                 {explainFit.reason === "taken" || explainFit.reason === "mine"
                   ? explainNext ? fill(p.nextFrom, { at: fmt.at(explainNext) }) : p.nextNone : ""}</span>
               {explainNext && (explainFit.reason === "taken" || explainFit.reason === "mine") &&
@@ -427,7 +463,7 @@ function Planner({ locale, copy, data, machine, now, fmt, reserve }: {
 
     {/* ---------- 3. confirm (locked until a task and a start fit) */}
     <aside className={styles.summaryCard} aria-labelledby="plan-confirm" data-state={step3}>
-      <form action={action} className={styles.summaryForm}>
+      <form action={action} onSubmit={() => setSent(summaryText())} className={styles.summaryForm}>
         <input type="hidden" name="locale" value={locale} />
         <input type="hidden" name="id" value={id} />
         <input type="hidden" name="machine" value={machine.id} />
@@ -448,11 +484,11 @@ function Planner({ locale, copy, data, machine, now, fmt, reserve }: {
           : <p className={styles.sentence} aria-live="polite">{summaryText()}</p>}
         <dl className={styles.facts}>
           {step3 !== "locked" && !done && <div><dt>{p.dur}</dt><dd className={styles.mono}>{durLabel}</dd></div>}
-          <div><dt>{p.upcoming}</dt><dd className={styles.mono}>{fill(p.upcomingValue, { n: data.my_waiting, max: data.my_waiting_max })}</dd></div>
+          <div><dt>{p.upcoming}</dt><dd className={styles.mono}>{fill(p.upcomingValue, { n: waiting, max: data.my_waiting_max })}</dd></div>
         </dl>
-        <Notice text={done ? null : message} state={state} />
+        <Notice text={done || !answered ? null : message} state={state} />
         <button className={styles.submit} type="submit" disabled={pending || step3 === "locked" || !machine.open}>
-          {pending ? copy.submitting : !bundle ? p.needWhat : !startOk ? p.needStart : copy.submit}
+          {pending ? copy.submitting : !machine.open ? copy.machineClosed : !bundle ? p.needWhat : !startOk ? p.needStart : copy.submit}
         </button>
         <small className={styles.hint}>{copy.previewNote}</small>
       </form>
@@ -603,8 +639,8 @@ function Status({ locale, copy, data, machine, isOperator, now, fmt, takeOver, o
               <span className={styles.mono}>{res.capacity - held.length} / {res.capacity}</span>
             </div>
             {held.length === 0 ? <span className={styles.muted}>{copy.seatFree}</span>
-              : held.map((seat, i) => <SeatLine key={`${seat.resource}-${seat.linux_account ?? i}`} locale={locale} copy={copy}
-                  fmt={fmt} machine={machine.id} seat={seat} isOperator={isOperator} opStopCalculation={opStopCalculation} />)}
+              : held.map((seat, i) => <SeatLine key={`${seat.linux_account}-${i - held.findIndex((s) => s.linux_account === seat.linux_account)}`}
+                  locale={locale} copy={copy} fmt={fmt} machine={machine.id} seat={seat} isOperator={isOperator} opStopCalculation={opStopCalculation} />)}
           </li>;
         })}
       </ul>
@@ -632,7 +668,7 @@ function RunningRow({ locale, copy, data, machine, reservation, now, fmt, takeOv
   const [ram, setRam] = useState(initialBundle?.ram ?? 0);
   const [end, setEnd] = useState(() => dateToKst(ceilSlot(new Date(new Date(data.now).getTime() + 2 * HOUR))));
   const [reqId, setReqId] = useState(() => crypto.randomUUID());
-  const [state, action, pending] = useActionState(takeOver, null);
+  const [state, action, pending] = useAnswer(takeOver);
 
   const [handled, setHandled] = useState(0);
   if (state && state.at !== handled) {
@@ -688,9 +724,9 @@ function RunningRow({ locale, copy, data, machine, reservation, now, fmt, takeOv
         {copy.takeOver}
       </button>}
     </div>
-    {reservation.takeover_closes_at && <p className={styles.muted}>{copy.takeOverWaitingNote}</p>}
+    {reservation.takeover_closes_at && <p className={styles.muted}>{reservation.mine ? copy.takeOverAskedNote : copy.takeOverWaitingNote}</p>}
 
-    {reservation.can_take_over && open && bundle && <form action={action} className={styles.confirm}>
+    {reservation.can_take_over && open && bundle && <form action={action} onReset={keepFields} className={styles.confirm}>
       <p>{copy.takeOverExplain}</p>
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="target" value={reservation.id} />
@@ -744,7 +780,7 @@ function SeatLine({ locale, copy, fmt, machine, seat, isOperator, opStopCalculat
 }) {
   const [confirming, setConfirming] = useState(false);
   const [reason, setReason] = useState("");
-  const [state, action, pending] = useActionState(opStopCalculation, null);
+  const [state, action, pending] = useAnswer(opStopCalculation);
   const [handled, setHandled] = useState(0);
   if (state && state.at !== handled) {
     setHandled(state.at);
@@ -816,8 +852,8 @@ function MineRow({ locale, copy, item, now, fmt, changeEnd, cancel }: {
   const phase = phaseOf(item, now);
   const [mode, setMode] = useState<"idle" | "edit" | "cancel" | "end">("idle");
   const [end, setEnd] = useState(() => dateToKst(new Date(item.ends_at)));
-  const [endState, endAction, endPending] = useActionState(changeEnd, null);
-  const [cancelState, cancelAction, cancelPending] = useActionState(cancel, null);
+  const [endState, endAction, endPending] = useAnswer(changeEnd);
+  const [cancelState, cancelAction, cancelPending] = useAnswer(cancel);
   const last = [endState, cancelState].filter(Boolean).sort((a, b) => b!.at - a!.at)[0] ?? null;
   const [handled, setHandled] = useState(0);
   if (last && last.at !== handled) {
@@ -825,6 +861,7 @@ function MineRow({ locale, copy, item, now, fmt, changeEnd, cancel }: {
     if (OK.has(last.answer.result)) setMode("idle");
   }
   const newEnd = kstToDate(end.day, end.time);
+  const isPast = newEnd !== null && newEnd <= now; // the DB would end a running reservation at once
 
   return <li className={styles.mineRow}>
     <div className={styles.mineHead}>
@@ -840,7 +877,7 @@ function MineRow({ locale, copy, item, now, fmt, changeEnd, cancel }: {
         : <button type="button" className={styles.smallButton} onClick={() => setMode("cancel")}>{copy.cancel}</button>}
     </div>}
 
-    {mode === "edit" && <form action={endAction} className={styles.inlineForm}>
+    {mode === "edit" && <form action={endAction} onReset={keepFields} className={styles.inlineForm}>
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="id" value={item.id} />
       <input type="hidden" name="ends_at" value={newEnd?.toISOString() ?? ""} />
@@ -853,8 +890,9 @@ function MineRow({ locale, copy, item, now, fmt, changeEnd, cancel }: {
           {SLOTS.map((t) => <option key={t} value={t}>{t}</option>)}
         </select>
       </label>
-      <button type="submit" className={styles.smallPrimary} disabled={endPending || !newEnd}>{copy.save}</button>
+      <button type="submit" className={styles.smallPrimary} disabled={endPending || !newEnd || isPast}>{copy.save}</button>
       <button type="button" className={styles.smallButton} onClick={() => setMode("idle")}>{copy.no}</button>
+      {isPast && <small className={styles.hint} role="status">{copy.plan.why.past}</small>}
     </form>}
 
     {mode === "end" && <form action={endAction} className={styles.confirm}>
@@ -904,7 +942,7 @@ function OperatorRow({ locale, copy, reservation, now, fmt, opCancel }: {
   const phase = phaseOf(reservation, now);
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
-  const [state, action, pending] = useActionState(opCancel, null);
+  const [state, action, pending] = useAnswer(opCancel);
   const [handled, setHandled] = useState(0);
   if (state && state.at !== handled) {
     setHandled(state.at);

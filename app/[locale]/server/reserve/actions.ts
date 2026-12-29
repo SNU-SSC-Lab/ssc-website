@@ -31,7 +31,7 @@ async function run(formData: FormData, act: (hash: Buffer) => Promise<ActionAnsw
       redirect(`/${locale}/server`);
     }
     console.error("reservation action failed", (error as { code?: string }).code ?? error);
-    answer = { result: "unreachable" };
+    return { answer: { result: "unreachable" }, at: Date.now() }; // no refresh: the choice stays, and the same request can go again
   }
   refresh();
   return { answer, at: Date.now() };

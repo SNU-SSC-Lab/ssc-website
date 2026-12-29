@@ -150,7 +150,7 @@
 .part h5 { margin: 0 0 var(--sp-2); color: var(--muted); font-size: var(--fs-sm); font-weight: 650; }
 .slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: var(--sp-2); }
 .slot { position: relative; min-height: 44px; border: 0; border-radius: var(--r-sm); background: var(--fill); color: var(--ink); font-family: var(--font-label); font-size: var(--fs-sm); font-weight: 600; cursor: pointer; }
-.slot sup { position: absolute; top: 2px; right: 5px; }
+.slot sup { position: absolute; top: 2px; right: 5px; line-height: 1; }
 .slot[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
 .slot[aria-disabled] { background: transparent; color: var(--muted); text-decoration: line-through; outline: 1px dashed var(--line); outline-offset: -1px; cursor: help; }
 .slotLegend { display: flex; flex-wrap: wrap; gap: var(--sp-4); font-size: var(--fs-label); color: var(--muted); }
@@ -285,6 +285,10 @@
   .summaryForm > .sentence, .summaryForm > .lockNote, .summaryForm > .done { grid-column: 1; font-size: var(--fs-sm); }
   .summaryForm > .lockNote { padding: var(--sp-2) var(--sp-3); }
   .summaryForm > .submit { grid-column: 2; grid-row: 1; min-height: 48px; padding: 0 var(--sp-5); font-size: var(--fs-body); }
+  /* after a reservation the bar has the whole width for it, and no button until another start is chosen */
+  .summaryForm > .done { grid-column: 1 / -1; }
+  .done .sentence { font-size: var(--fs-sm); }
+  .done ~ .submit { display: none; }
 }
 
 /* ---- phone */

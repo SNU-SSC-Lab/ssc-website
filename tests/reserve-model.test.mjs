@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import {
   amountsFor, bundlesFor, ceilSlot, dateToKst, dayStatus, daySlots, earliestStarts, firstShortage, isStale, kstToDate,
-  nextFit, ownOverlap, phaseOf, scheduleBounds, scheduleRows, slotTimes, startFit,
+  nextFit, ownOverlap, phaseOf, scheduleBounds, scheduleRows, slotTimes, startFit, waitingAt,
 } from "../lib/reserve-model.mjs";
 
 const resources = [
@@ -136,6 +136,18 @@ describe("start-time picker", () => {
     assert.equal(fit.ok, false);
     assert.equal(fit.reason, "taken");
     assert.equal(nextFit(ctx(), kstToDate("2026-12-29", "14:00"), 4 * H).toISOString(), kstToDate("2026-12-29", "15:30").toISOString());
+  });
+  test("a taken start says what is short, by how much and from when, and of several the first by name like the DB", () => {
+    const fit = startFit(ctx(), kstToDate("2026-12-29", "14:00"), 4 * H);
+    assert.deepEqual({ ...fit, at: fit.at.toISOString() }, { ok: false, reason: "taken", resource: "sdevice", missing: 1, at: kstToDate("2026-12-29", "14:00").toISOString() });
+    const later = startFit(ctx({ now: kstToDate("2026-12-29", "08:00"), amounts: { sde: 1, ram_gib: 30 } }), kstToDate("2026-12-29", "08:30"), 4 * H);
+    assert.deepEqual([later.resource, later.missing, dateToKst(later.at).time], ["ram_gib", 10, "09:00"]);
+  });
+  test("a reservation stops counting against the limit when it starts, also on a page that stays open", () => {
+    const own = ["14:00", "18:00"].map((time) => ({ starts_at: kstToDate("2026-12-29", time).toISOString(), ends_at: kstToDate("2026-12-29", "20:00").toISOString() }));
+    assert.equal(waitingAt(own, kstToDate("2026-12-29", "13:59")), 2);
+    assert.equal(waitingAt(own, kstToDate("2026-12-29", "14:00")), 1);
+    assert.equal(waitingAt(own, kstToDate("2026-12-29", "21:00")), 0);
   });
   test("structure editing fits next to the whole set, so it can start now", () => {
     assert.deepEqual(startFit(ctx({ amounts: edit }), null, 4 * H), { ok: true });
