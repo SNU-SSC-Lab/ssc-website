@@ -25,12 +25,13 @@ TCAD PC의 프로그램 자리와 메모리를 부원이 직접 예약하고, �
 | `lib/reserve-copy.ts` | 한국어·영어 문구, `result`마다 안내문 |
 | `lib/server/reserve-db.ts` | `lib/server/db.ts`의 `rpc()`로 `web_*`/`op_*` 호출 및 `isReserveOperator()` |
 | `tests/reserve-model.test.mjs` | `reserve-model.mjs` 단위 테스트 |
+| `tests/reserve-copy.test.mjs` | 한국어 문구가 명사형인지, 두 언어의 문구와 빈칸이 같은지 |
 
 ## 새 예약 화면 (시안 B, 2026-12-29)
 
-한 화면에서 1 무엇을 하나요 → 2 언제 쓰나요 → 3 내 예약 순서로 고릅니다.
+한 화면에서 1 작업 선택 → 2 시간 선택 → 3 내 예약 순서로 고릅니다. 한국어 문구는 모두 명사형입니다.
 
-- 앞 단계를 고르지 않으면 다음 단계는 잠깁니다. 작업을 고르기 전에는 2단계가 `inert`라 누를 수도, 키보드로 갈 수도 없고, 3단계의 버튼은 "작업을 먼저 고르세요" / "시작 시각을 고르세요"로 바뀐 채 꺼져 있습니다. 잠긴 단계는 흐린 화면, 점선 번호, 안내 문장으로 표시합니다.
+- 앞 단계를 고르지 않으면 다음 단계는 잠깁니다. 작업을 고르기 전에는 2단계가 `inert`라 누를 수도, 키보드로 갈 수도 없고, 3단계의 버튼은 "작업 선택 필요" / "시작 시각 선택 필요"로 바뀐 채 꺼져 있습니다. 잠긴 단계는 흐린 화면, 점선 번호, 안내 문장으로 표시합니다.
 - 고를 수 있는 시각, 날짜의 여유/일부 가능/마감, 가장 빠른 시간은 `lib/reserve-model.mjs`의 `startFit`, `daySlots`, `dayStatus`, `nextFit`, `earliestStarts`가 정합니다. 모두 기존 `firstShortage`, `ownOverlap` 위에 있는 미리보기이며, 최종 판단은 여전히 `web_reserve`입니다.
 - "지금 시작"은 시작 전 예약 한도에 세지 않으므로, 한도를 다 써도 남습니다(DB `_reserve`와 같은 규칙).
 - 안 되는 시각은 줄을 긋고 점선으로 두되 누를 수 있게 남겨, 누르면 이유와 다음 가능한 시각을 보여 줍니다.
@@ -48,7 +49,7 @@ DB 규칙을 흉내 내는 메모리용 가짜 저장소는 두지 않습니다.
 검사:
 
 ```bash
-node --test tests/reserve-model.test.mjs tests/db-postgrest.test.mjs
+node --test tests/reserve-model.test.mjs tests/reserve-copy.test.mjs tests/db-postgrest.test.mjs
 npx tsc --noEmit
 npm run lint
 npm run check:design

@@ -4,7 +4,7 @@ import styles from "./reserve.module.css";
 export default function ReserveLoading() {
   return <section className={`section-v2 ${styles.page}`}>
     <div className="container">
-      <p className="empty-state" role="status" aria-live="polite">예약 정보를 불러오는 중이에요 · Loading reservations…</p>
+      <p className="empty-state" role="status" aria-live="polite">예약 정보 불러오는 중 · Loading reservations…</p>
     </div>
   </section>;
 }
