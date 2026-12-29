@@ -1,46 +1,46 @@
-# Server Portal database (members & login)
+# Server Portal database client
 
-Postgres (Supabase Free for the PoC). Schema `ssc`, created by `db/migrations/*.sql`.
+The `ssc` schema, migrations, and SQL function contracts live in
+[SNU-SSC-Lab/ssc-db](https://github.com/SNU-SSC-Lab/ssc-db). This repository does not open a direct
+PostgreSQL TCP connection or hold a database password.
 
-> **This migration list is frozen.** The `ssc` schema now lives in
-> [SNU-SSC-Lab/ssc-db](https://github.com/SNU-SSC-Lab/ssc-db). Add new migrations to its `migrations/` directory,
-> not here. `scripts/db-migrate.mjs` and `db/migrations/` stay because `tests/db-members.test.mjs` imports them.
+## How the website connects
 
-## Model
+`lib/server/db.ts` (backed by `lib/server/postgrest-client.mjs`) calls `ssc-db`'s PostgREST HTTP RPCs
+(`POST /rpc/<name>`) signed with a 60-second HS256 JWT carrying role `ssc_web`.
 
-| Who | Connects as | May do |
+- **Shared helper for other server modules:** `rpc(name, args)` and `byteaHex(hash)` are exported from
+  `lib/server/db.ts` so separate server modules (such as `lib/server/reserve-db.ts`) can call `web_*`
+  and `op_*` RPCs without modifying `lib/server/db.ts`.
+- **Errors:** Expired sessions and non-operator calls throw `DbAuthError` (`code === "42501"`). Network,
+  timeout (5 s), `401`, `429`, and `5xx` failures throw `DbUnavailableError` without logging secrets so
+  portal pages and actions render a localized outage banner instead of HTTP 500.
+- **Member tiers:** Organizers are `owner`, `admin`, or `superadmin`. The member table offers edits
+  only below the caller's tier; `superadmin` may edit all tiers. PostgreSQL enforces this again.
+- **Member updates:** `op_update_member` sends role, Linux account, active status, division, and generation
+  together. Blank account/division/generation inputs send `null` and clear the corresponding field.
+
+## Environment variables
+
+| Variable | Required | Purpose |
 | --- | --- | --- |
-| Website (Vercel / `npm run dev`) | `ssc_web_app` ∈ `ssc_web` | `ssc.web_login`, `web_session`, `web_logout`, `op_members`, `op_update_member` |
-| AX server | `ssc_ax_app` ∈ `ssc_ax` | `ssc.ax_register_member`, `ax_set_active`, `ax_members` |
-| Migrations, first organizer | owner (`postgres`) | everything |
+| `SSC_DB_REST_URL` | Yes | Base URL of the `ssc-db` PostgREST boundary (`https://` required; `http://` allowed only for `localhost` or `127.0.0.1`) |
+| `SSC_DB_JWT_SECRET` | Yes | Base64url-encoded HS256 signing key (>= 32 decoded bytes, matching JWK `k` from `deploy/rotate-jwt.sh` / `/etc/ssc-db/jwt.jwks`) |
+| `SSC_DB_JWT_KID` | No | JWT `kid` header for JWKS key rotation (e.g. `k1`, `k2`; omit when talking to plain-secret `dev/run.sh`) |
+| `SSC_DB_SITE_KEY` | In prod | Sent as `X-SSC-Site-Key` to pass the `nginx` front-door check (omit for local `dev/run.sh`) |
+| `SSC_DB_FILES_URL` | For files | The outer address of the same `nginx`, without a path. Browsers get the files of the records from it (`https://`, or `http://` for `localhost`) |
+| `SSC_DB_FILES_KEY` | For files | The 64 letters of `/etc/ssc-db/nginx-files-key.map`. They sign the addresses of the files |
 
-- No role has table privileges; every read/write is a `SECURITY DEFINER` function. RLS is on with no policies.
-- Organizer rights = `members.role = 'operator'`, checked inside `op_*` from the session.
-- Login: Google account whose email equals the member's registered **Slack profile email**; the first login
-  links the Google account (`google_sub`), later logins must use the same one. Unknown/inactive → no session.
-- Sessions: random token in an httpOnly cookie, only its SHA-256 is stored; 7 days; deleted on logout and when
-  the member is deactivated.
-- `ssc` is not in Supabase's exposed schemas, and `anon`/`authenticated` have no grants in it.
+Without the two `FILES` variables the records screen shows its texts, and no file can be opened.
 
-## Setup (once per database)
-
-`.env.local` (gitignored) needs `DATABASE_URL` = the owner connection (Supabase → Connect → **Session pooler**).
-
-```bash
-node --env-file=.env.local scripts/db-migrate.mjs             # schema, functions, grants
-node --env-file=.env.local scripts/db-roles.mjs               # login roles; writes SSC_WEB_DATABASE_URL to .env.local
-                                                              #   and SSC_RESERVE_DB_URL to .env.ax.local (for AX)
-node --env-file=.env.local scripts/db-bootstrap-operator.mjs <SlackUserID> <slack-email> "<name>"
-```
-
-Then add `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` to `.env.local` and run `npm run dev` → `/ko/server`.
-Running `db-roles.mjs` again rotates both passwords (update Vercel and the AX secret afterwards).
+Google OAuth also requires `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
 
 ## Tests
 
 ```bash
-docker run -d --name ssc-pg-test -e POSTGRES_PASSWORD=test -p 55432:5432 postgres:17-alpine
-SSC_TEST_DATABASE_URL=postgres://postgres:test@localhost:55432/postgres node --test tests/db-members.test.mjs
-```
+# Pure unit + local mock HTTP server tests (no Docker required)
+node --test tests/db-postgrest.test.mjs
 
-Without `SSC_TEST_DATABASE_URL` the DB test is skipped.
+# Live integration against a disposable ssc-db stack (from an ssc-db clone)
+bash /path/to/ssc-db/dev/run.sh node --test /path/to/ssc_website/tests/db-postgrest.test.mjs
+```

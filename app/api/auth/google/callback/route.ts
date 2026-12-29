@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import {
   FLOW_COOKIE, GOOGLE, SESSION_COOKIE, SESSION_TTL_SECONDS, checkClaims, decodeFlow, portalPath, randomToken, tokenHash,
 } from "@/lib/auth/oidc.mjs";
-import { login } from "@/lib/server/db";
+import { DbUnavailableError, isDbConfigured, login } from "@/lib/server/db";
 import { sessionCookieOptions } from "@/lib/server/session";
 
 export const dynamic = "force-dynamic";
@@ -26,7 +26,7 @@ export async function GET(request: NextRequest) {
 
   const clientId = process.env.GOOGLE_CLIENT_ID;
   const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
-  if (!clientId || !clientSecret) return new NextResponse("Sign-in is not configured", { status: 503 });
+  if (!clientId || !clientSecret || !isDbConfigured()) return new NextResponse("Sign-in is not configured", { status: 503 });
   if (!flow || !params.get("state") || params.get("state") !== flow.state) return done("expired");
   if (params.get("error")) return done("cancelled");
   const code = params.get("code");
@@ -59,7 +59,13 @@ export async function GET(request: NextRequest) {
   if ("error" in identity) return done(identity.error ?? "failed");
 
   const token = randomToken();
-  const result = await login(identity.email, identity.sub, tokenHash(token), SESSION_TTL_SECONDS);
+  let result: string;
+  try {
+    result = await login(identity.email, identity.sub, tokenHash(token), SESSION_TTL_SECONDS);
+  } catch (error) {
+    if (error instanceof DbUnavailableError) return done("unavailable");
+    throw error;
+  }
   if (result !== "ok") return done(result);
   const response = done(null);
   response.cookies.set(SESSION_COOKIE, token, sessionCookieOptions(SESSION_TTL_SECONDS));

@@ -1,0 +1,87 @@
+/* The board screen (Sheet). Tokens only (DESIGN_SYSTEM.md §3-5). Sections, fields, buttons and messages are the ones of
+   the records screens, and the hatching and the --signal of a choice are the ones of the TCAD reservations. */
+
+.screen { display: flex; flex-direction: column; gap: var(--sp-7); color-scheme: light; }
+.screen > *, .fields > * { min-width: 0; }
+:global(:root[data-theme="dark"]) .screen { color-scheme: dark; }
+.head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2) var(--sp-3); }
+.head p, .loan p, .resolve p { margin: 0; }
+.notice { position: sticky; top: 92px; z-index: 3; }                     /* under the menu, in sight of every form */
+.late { color: var(--signal); font-weight: 600; }
+
+/* ---- forms */
+.fields { display: flex; flex-wrap: wrap; align-items: end; gap: var(--sp-3); min-width: 0; margin: 0; padding: 0; border: 0; }
+.fields label { flex: 1 1 136px; }
+.fields :is(input, select, textarea) { width: 100%; }
+.fields :is(select, textarea) { min-height: 40px; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--line-strong); border-radius: 0; background: var(--paper); color: var(--ink); font-size: var(--fs-sm); }
+.fields textarea { display: block; resize: vertical; }
+.fields :is(select, textarea):focus { outline: 2px solid var(--signal); outline-offset: 1px; }
+.fields[aria-busy="true"] :disabled { opacity: 1; }                      /* no flash when the script takes over the page */
+.masked { -webkit-text-security: disc; }
+.hint, .table { flex: 1 0 100%; }
+.hint { margin: var(--sp-3) 0 0; font-size: var(--fs-sm); }
+.bar { position: sticky; bottom: 0; z-index: 2; flex: 1 0 100%; display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); border: 1px solid var(--line-strong); border-left: 3px solid var(--signal); background: var(--surface); }
+.bar p { margin: 0; font-size: var(--fs-sm); font-weight: 600; }
+.bar p span { display: inline-block; }
+
+/* ---- my reservations */
+.screen .loan { display: grid; }
+.actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.locker { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-4); padding: var(--sp-3) var(--sp-4); border: 1px solid var(--line); background: var(--paper); }
+.locker small, .locker p { flex-basis: 100%; color: var(--muted); font-size: var(--fs-label); }
+.locker dl { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-5); margin: 0; overflow-wrap: anywhere; }
+.locker dl > div { display: flex; gap: var(--sp-2); }
+.locker dt { color: var(--muted); }
+.locker dd { margin: 0; font-weight: 600; }
+
+.screen details { min-width: 0; padding: 0 var(--sp-4); border: 1px solid var(--line); background: var(--surface); }
+.screen details + details { border-top: 0; }
+.loan details + details { margin-top: calc(-1 * var(--sp-3)); }
+.screen summary { min-height: 44px; align-content: center; font-size: var(--fs-sm); font-weight: 600; cursor: pointer; }
+.screen details[open] { padding-bottom: var(--sp-4); }
+.screen details > p { margin-bottom: var(--sp-3); }
+
+/* ---- the table: 28 days fit into the page, and a phone scrolls them */
+.table { display: grid; gap: var(--sp-3); min-width: 0; }
+.calendar { --name: 124px; --day: 38px; position: relative; overflow-x: auto; scroll-padding-left: var(--name); border: 1px solid var(--line-strong); background: var(--surface); }
+.calendar table { width: 100%; min-width: calc(var(--name) + 28 * var(--day)); border-collapse: separate; border-spacing: 0; table-layout: fixed; font-size: var(--fs-label); }
+.calendar :is(th, td) { padding: 0; border: 0 solid var(--line); border-width: 0 0 1px 1px; }
+.calendar tbody:last-child tr:last-child > * { border-bottom-width: 0; }
+.calendar thead th { height: 44px; color: var(--muted); font-family: var(--font-label); font-size: var(--fs-micro); font-weight: 500; line-height: 1.4; text-align: center; }
+:global(html[lang="ko"]) .calendar thead th { font-family: var(--font-sans); font-variant-numeric: tabular-nums; }
+.calendar tr > th:first-child { position: sticky; left: 0; z-index: 1; width: var(--name); padding: var(--sp-1) var(--sp-3); border-left-width: 0; background: var(--surface); text-align: left; line-height: 1.3; }
+.calendar th small { display: block; color: var(--signal); font-size: var(--fs-micro); font-weight: 500; }
+.calendar tr > th[scope="rowgroup"] { height: 32px; background: color-mix(in srgb, var(--ink) 6%, var(--surface)); }
+.calendar th[scope="rowgroup"] span { position: sticky; left: var(--sp-3); }
+.calendar td { height: var(--day); }
+.calendar button { display: block; width: 100%; height: 100%; min-height: var(--day); padding: 0; border: 0; background: transparent; color: var(--ink); font-size: var(--fs-micro); font-weight: 600; }
+.calendar [data-chosen] button { border-block: 2px solid var(--signal); }
+.calendar button:focus-visible { outline-offset: -2px; }
+.calendar:focus-visible { outline-offset: 2px; }
+
+.screen [data-state="other"] { background-image: repeating-linear-gradient(135deg, color-mix(in srgb, var(--ink) 34%, transparent) 0 1px, transparent 1px 5px); /* design-ok: hatching */ }
+.screen [data-state="mine"] { background-color: var(--ink); }
+.screen [data-state="blocked"] { background-color: color-mix(in srgb, var(--ink) 12%, var(--surface)); }
+.screen [data-chosen] { background-color: color-mix(in srgb, var(--signal) 24%, var(--surface)); }
+
+.legend { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-4); margin: 0; padding: 0; color: var(--muted); font-size: var(--fs-label); list-style: none; }
+.legend li { display: inline-flex; align-items: center; gap: var(--sp-2); }
+.legend i { width: 18px; height: 14px; border: 1px solid var(--line-strong); }
+.legend [data-chosen] { border: 2px solid var(--signal); }
+
+/* ---- the owners' part */
+.organizer { min-width: 0; }
+.line { display: inline-flex; flex-wrap: wrap; gap: 0 var(--sp-4); width: calc(100% - 2em); padding: var(--sp-2) 0; vertical-align: middle; }
+.line small { color: var(--muted); font-size: var(--fs-sm); font-weight: 400; }
+.resolve { display: grid; gap: var(--sp-2); margin-bottom: var(--sp-4); padding-bottom: var(--sp-4); border-bottom: 1px solid var(--line); font-size: var(--fs-sm); }
+
+@media (hover: hover) {
+  .calendar button:hover { background: color-mix(in srgb, var(--ink) 10%, transparent); }
+}
+@media (hover: none) {
+  .hint span { display: none; }
+}
+@media (max-width: 560px) {
+  .calendar { --name: 92px; --day: 44px; }
+  .fields label:has(select[name="item"]) { flex-basis: 100%; }
+}

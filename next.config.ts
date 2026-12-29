@@ -1,6 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  async headers() {
+    // what the board screen shows of the locker changes by the day, so no cache keeps a copy
+    return [{ source: "/:locale/server/equipment/:path*", headers: [{ key: "Cache-Control", value: "private, no-store, max-age=0" }] }];
+  },
   async redirects() {
     return [
       // the old production address; preview deployments have other hosts and stay reachable

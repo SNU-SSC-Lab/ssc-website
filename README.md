@@ -64,3 +64,4 @@ node --test tests/*.test.mjs
 - [아키텍처 개요](docs/design/ARCHITECTURE_OVERVIEW.md)
 - [구현 로드맵](docs/design/IMPLEMENTATION_ROADMAP.md)
 - [서버 예약 화면: 개발자용 안내](app/[locale]/server/reserve/README.md)
+- [활동 기록 화면: 개발자용 안내](app/[locale]/server/records/README.md)

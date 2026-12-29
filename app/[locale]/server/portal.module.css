@@ -22,7 +22,7 @@
 :global(:root[data-theme="dark"]) .google:hover { background: #1c1c1e; }
 
 /* ---- dashboard cards */
-.grid { display: grid; grid-template-columns: 1.15fr 1fr 1fr; gap: 16px; }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .card { position: relative; display: flex; flex-direction: column; gap: 12px; min-height: 280px; padding: 26px; border: 1px solid var(--line); background: var(--surface); }
 .accountCard { border-color: var(--line-strong); }
 .cardHead { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
@@ -73,7 +73,7 @@
 .filters .filterOn { border-color: var(--ink); background: var(--ink); color: var(--paper); }
 .filters .filterOn span { background: color-mix(in srgb, var(--paper) 22%, transparent); }
 
-.tableWrap { border: 1px solid var(--line); background: var(--surface); }
+.tableWrap { border: 1px solid var(--line); background: var(--surface); overflow-x: auto; }
 .table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
 .table th, .table td { padding: 12px 14px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
 .table tbody tr:last-child td { border-bottom: 0; }
@@ -81,6 +81,7 @@
 .table tbody tr:hover td { background: color-mix(in srgb, var(--ink) 4%, transparent); }
 .table select, .table input:not([type="checkbox"]) { padding: 7px 10px; border: 1px solid var(--line-strong); border-radius: 0; background: var(--paper); color: var(--ink); font-size: var(--fs-sm); }
 .table input::placeholder { color: color-mix(in srgb, var(--muted) 70%, transparent); }
+.table input[type="number"] { width: 7ch; }
 .table select:focus, .table input:focus { outline: 2px solid color-mix(in srgb, var(--ink) 45%, transparent); outline-offset: 1px; }
 .table td[data-label] .badge { margin-left: 8px; }
 .who { display: grid; gap: 2px; }
@@ -103,12 +104,6 @@
 .switch input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 2px; }
 
 .srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-
-/* ---- tablet */
-@media (max-width: 900px) {
-  .grid { grid-template-columns: 1fr 1fr; }
-  .accountCard { grid-column: 1 / -1; }
-}
 
 /* ---- phone: one column, the member table becomes cards */
 @media (max-width: 900px) {
