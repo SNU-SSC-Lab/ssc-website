@@ -2,8 +2,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import {
-  amountsFor, bundlesFor, ceilSlot, dateToKst, firstShortage, isStale, kstToDate, ownOverlap, phaseOf,
-  scheduleBounds, scheduleRows, slotTimes,
+  amountsFor, bundlesFor, ceilSlot, dateToKst, dayStatus, daySlots, earliestStarts, firstShortage, isStale, kstToDate,
+  nextFit, ownOverlap, phaseOf, scheduleBounds, scheduleRows, slotTimes, startFit,
 } from "../lib/reserve-model.mjs";
 
 const resources = [
@@ -118,5 +118,51 @@ describe("state and phase", () => {
   test("phase follows the clock", () => {
     assert.equal(phaseOf({ starts_at: "2026-12-28T06:00:00Z", ends_at: "2026-12-28T07:00:00Z" }, now), "waiting");
     assert.equal(phaseOf({ starts_at: "2026-12-28T05:00:00Z", ends_at: "2026-12-28T07:00:00Z" }, now), "running");
+  });
+});
+
+describe("start-time picker", () => {
+  const all = { swb: 1, sdevice: 1, sprocess: 1, svisual: 1, sparallel: 1, sde: 1, ram_gib: 16 };
+  const edit = { sde: 1, ram_gib: 8 };
+  const now = kstToDate("2026-12-29", "13:12");
+  // another member runs the whole set until 15:30 today
+  const other = { id: "o1", mine: false, amounts: all,
+                  starts_at: kstToDate("2026-12-29", "09:00").toISOString(), ends_at: kstToDate("2026-12-29", "15:30").toISOString() };
+  const ctx = (extra = {}) => ({ resources, reservations: [other], amounts: all, now, waiting: 0, waitingMax: 2, open: true, ...extra });
+  const H = 60;
+
+  test("a start inside someone else's reservation is taken; the next fitting start is when it ends", () => {
+    const fit = startFit(ctx(), kstToDate("2026-12-29", "14:00"), 4 * H);
+    assert.equal(fit.ok, false);
+    assert.equal(fit.reason, "taken");
+    assert.equal(nextFit(ctx(), kstToDate("2026-12-29", "14:00"), 4 * H).toISOString(), kstToDate("2026-12-29", "15:30").toISOString());
+  });
+  test("structure editing fits next to the whole set, so it can start now", () => {
+    assert.deepEqual(startFit(ctx({ amounts: edit }), null, 4 * H), { ok: true });
+    assert.equal(earliestStarts(ctx({ amounts: edit }), 4 * H)[0], null);
+  });
+  test("earliest starts skip now when taken and do not overlap one another", () => {
+    const starts = earliestStarts(ctx(), 4 * H).map((d) => dateToKst(d).time);
+    assert.deepEqual(starts, ["15:30", "19:30", "23:30"]);
+  });
+  test("a start that crosses midnight and a reservation of several days both fit", () => {
+    assert.ok(startFit(ctx(), kstToDate("2026-12-29", "22:00"), 4 * H).ok);
+    assert.ok(startFit(ctx(), kstToDate("2026-12-29", "16:00"), 3 * 24 * H).ok);
+  });
+  test("past starts, the waiting limit, own overlaps and a closed machine are told apart", () => {
+    assert.equal(startFit(ctx(), kstToDate("2026-12-29", "12:00"), H).reason, "past");
+    assert.equal(startFit(ctx({ waiting: 2 }), kstToDate("2026-12-29", "16:00"), H).reason, "limit");
+    assert.ok(startFit(ctx({ waiting: 2, amounts: edit }), null, H).ok, "starting now does not count against the limit");
+    const mine = { id: "m1", mine: true, amounts: edit, starts_at: kstToDate("2026-12-29", "18:00").toISOString(),
+                   ends_at: kstToDate("2026-12-29", "20:00").toISOString() };
+    assert.equal(startFit(ctx({ reservations: [other, mine], amounts: edit }), kstToDate("2026-12-29", "17:00"), 2 * H).reason, "mine");
+    assert.equal(startFit(ctx({ open: false }), kstToDate("2026-12-29", "16:00"), H).reason, "closed");
+  });
+  test("day status: some today, free tomorrow, past yesterday, full when the limit is reached", () => {
+    assert.equal(dayStatus(ctx(), "2026-12-29", 4 * H), "some");
+    assert.equal(dayStatus(ctx(), "2026-12-30", 4 * H), "free");
+    assert.equal(dayStatus(ctx(), "2026-12-28", 4 * H), "past");
+    assert.equal(dayStatus(ctx({ waiting: 2 }), "2026-12-30", 4 * H), "full");
+    assert.equal(daySlots(ctx(), "2026-12-30", H).length, 48);
   });
 });

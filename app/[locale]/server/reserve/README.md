@@ -18,12 +18,24 @@ TCAD PC의 프로그램 자리와 메모리를 부원이 직접 예약하고, �
 | --- | --- |
 | `app/[locale]/server/reserve/page.tsx` | 서버 컴포넌트. 로그인 확인, `web_machines` 호출, 실패 시 안내 |
 | `app/[locale]/server/reserve/actions.ts` | Server Action 6개(`reserve`, `changeEnd`, `cancel`, `takeOver`, `opCancel`, `opStopCalculation`) |
-| `app/[locale]/server/reserve/reserve.module.css` | 이 화면의 스타일. 디자인 토큰만 사용 |
+| `app/[locale]/server/reserve/loading.tsx` | `web_machines`를 기다리는 동안의 안내 |
+| `app/[locale]/server/reserve/reserve.module.css` | 이 화면의 스타일. 디자인 토큰 사용, 플래너만 둥근 모서리 예외 |
 | `components/server-reservation.tsx` | 클라이언트 컴포넌트. 새 예약, 시간표, 사용 현황·이어받기, 내 예약, 예약 관리, 이용 규칙 |
 | `lib/reserve-model.mjs` | 순수 함수. 한국 시각 변환, DB 묶음 변환, 겹침·부족 미리보기, 시간표 배치 |
 | `lib/reserve-copy.ts` | 한국어·영어 문구, `result`마다 안내문 |
 | `lib/server/reserve-db.ts` | `lib/server/db.ts`의 `rpc()`로 `web_*`/`op_*` 호출 및 `isReserveOperator()` |
 | `tests/reserve-model.test.mjs` | `reserve-model.mjs` 단위 테스트 |
+
+## 새 예약 화면 (시안 B, 2026-12-29)
+
+한 화면에서 1 무엇을 하나요 → 2 언제 쓰나요 → 3 내 예약 순서로 고릅니다.
+
+- 앞 단계를 고르지 않으면 다음 단계는 잠깁니다. 작업을 고르기 전에는 2단계가 `inert`라 누를 수도, 키보드로 갈 수도 없고, 3단계의 버튼은 "작업을 먼저 고르세요" / "시작 시각을 고르세요"로 바뀐 채 꺼져 있습니다. 잠긴 단계는 흐린 화면, 점선 번호, 안내 문장으로 표시합니다.
+- 고를 수 있는 시각, 날짜의 여유/일부 가능/마감, 가장 빠른 시간은 `lib/reserve-model.mjs`의 `startFit`, `daySlots`, `dayStatus`, `nextFit`, `earliestStarts`가 정합니다. 모두 기존 `firstShortage`, `ownOverlap` 위에 있는 미리보기이며, 최종 판단은 여전히 `web_reserve`입니다.
+- "지금 시작"은 시작 전 예약 한도에 세지 않으므로, 한도를 다 써도 남습니다(DB `_reserve`와 같은 규칙).
+- 안 되는 시각은 줄을 긋고 점선으로 두되 누를 수 있게 남겨, 누르면 이유와 다음 가능한 시각을 보여 줍니다.
+- 전체 시간표는 "전체 시간표 보기" 안에 접어 둡니다.
+- 디자인 예외: 이 플래너만 둥근 모서리(`--r-sm`, `--r-md`)와 옅은 면을 씁니다. `scripts/design-baseline.json`에 기록돼 있습니다. 다른 섹션은 그대로 각진 모양입니다.
 
 ## 로컬에서 실제 DB로 보기
 
