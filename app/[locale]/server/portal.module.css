@@ -8,6 +8,11 @@
 .alert { border-color: color-mix(in srgb, var(--signal) 45%, var(--line)); border-left-color: var(--signal); background: color-mix(in srgb, var(--signal) 7%, var(--surface)); }
 .ok { border-color: color-mix(in srgb, var(--ink) 35%, var(--line)); border-left-color: var(--ink); background: color-mix(in srgb, var(--ink) 7%, var(--surface)); }
 
+/* ---- pinned guides, above everything else */
+.guides { margin-bottom: var(--sp-6); }
+.guides h2 { margin: 0 0 var(--sp-3); font-size: var(--fs-h3); }
+.guides time { color: var(--muted); font-size: var(--fs-sm); }
+
 /* ---- signed out */
 .signIn { display: grid; justify-items: start; gap: 14px; max-width: 520px; padding: 34px; border: 1px solid var(--line-strong); background: var(--surface); }
 .signIn h2 { margin: 0; font-size: var(--fs-h3); letter-spacing: -.02em; }

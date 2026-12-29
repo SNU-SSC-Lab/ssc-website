@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { GoogleMark } from "@/components/google-mark";
 import { PageHead } from "@/components/page-head";
 import { SectionPage } from "@/components/section-pages";
+import { guides } from "@/content/guides";
 import { memberStats, portalCopy } from "@/lib/portal-copy";
 import { DbAuthError, DbUnavailableError, isDbConfigured, isOwnerOrAbove, listMembers } from "@/lib/server/db";
 import { currentMember, sessionHash } from "@/lib/server/session";
@@ -61,6 +62,7 @@ export default async function ServerPortal({ params, searchParams }: RouteProps)
       }
     }
   }
+  const pinned = guides.filter((guide) => guide.pinned);
   const banner = dbUnavailable ? copy.login.unavailable : message;
 
   return <SectionPage locale={locale} path="/server">
@@ -68,6 +70,14 @@ export default async function ServerPortal({ params, searchParams }: RouteProps)
     <section className={`section-v2 ${styles.portal}`}>
       <div className="container">
         {banner && <p className={styles.alert} role="alert">{banner}</p>}
+
+        {pinned.length > 0 && <section className={styles.guides} aria-labelledby="portal-guides">
+          <h2 id="portal-guides">{copy.guides}</h2>
+          <ul className="ds-pins">{pinned.map((guide) => <li key={guide.slug}>
+            <Link href={`/${locale}/server/guides/${guide.slug}`} lang="ko">{guide.title}</Link>
+            <time className={styles.mono} dateTime={guide.date}>{guide.date}</time>
+          </li>)}</ul>
+        </section>}
 
         {!member && <div className={styles.signIn}>
           <h2>{copy.signInTitle}</h2>

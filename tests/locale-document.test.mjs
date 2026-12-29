@@ -321,7 +321,16 @@ async function verifySeo(baseUrl) {
   assert.equal(ico.readUInt16LE(2), 1);
   assert.equal(ico.readUInt16LE(4), 5);
   assert.equal((await fetch(`${baseUrl}/images/brand/logo-letter-alpha.png`)).status, 200);
-  for (const path of ["/fr", "/ko/programs/missing", "/en/programs/missing"]) {
+  // a guide of the server portal: open without signing in, but not for search engines
+  for (const locale of ["ko", "en"]) {
+    const response = await fetch(`${baseUrl}/${locale}/server/guides/tcad`);
+    assert.equal(response.status, 200);
+    const html = await response.text();
+    assert.match(html, /<meta name="robots" content="noindex, nofollow"\/>/);
+    assert.equal((html.match(/<h1\b/g) ?? []).length, 1);
+    assert.equal(html.includes("This guide is written in Korean."), locale === "en");
+  }
+  for (const path of ["/fr", "/ko/programs/missing", "/en/programs/missing", "/ko/server/guides/missing"]) {
     assert.equal((await fetch(`${baseUrl}${path}`)).status, 404, `${path}: invalid routes stay 404`);
   }
 }
