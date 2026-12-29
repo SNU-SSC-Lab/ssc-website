@@ -8,7 +8,7 @@ import { redirect } from "next/navigation";
 import { safeLocale } from "@/lib/auth/oidc.mjs";
 import { bareLine, listHref, readDay, readQuery, readRecordId } from "@/lib/records-model.mjs";
 import { DbAuthError } from "@/lib/server/db";
-import { opEndTeam, opWithdraw, type OwnerAnswer } from "@/lib/server/records-db";
+import { opDaysAfter, opEndTeam, opWithdraw, type OwnerAnswer } from "@/lib/server/records-db";
 import { sessionHash } from "@/lib/server/session";
 
 export type ActionState = { answer: OwnerAnswer; at: number } | null;
@@ -52,6 +52,18 @@ export async function withdrawAction(_prev: ActionState, formData: FormData): Pr
   }
   refresh();
   return answered(answer);
+}
+
+/** How many days of the chat leave when this day becomes the last one. Null when nobody can tell. */
+export async function daysAfterAction(team: string, day: string): Promise<number | null> {
+  const lastDay = readDay(String(day)), hash = await sessionHash();
+  if (!lastDay || !hash) return null;
+  try {
+    return (await opDaysAfter(hash, String(team), lastDay)).days ?? null;
+  } catch (error) {
+    console.error("records count failed", (error as { code?: string }).code ?? error);
+    return null;
+  }
 }
 
 /** Without a day the team is closed again. */

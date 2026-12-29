@@ -106,6 +106,11 @@ export async function opWithdraw(
   return rpc("op_withdraw", { p_token_hash: byteaHex(hash), p_record: id, p_sha256: sha256, p_line: line, p_reason: reason });
 }
 
+/** How many days of the chat opEndTeam would delete with this day. */
+export async function opDaysAfter(hash: Buffer, team: string, day: string): Promise<{ result: string; days?: number }> {
+  return rpc("op_days_after", { p_token_hash: byteaHex(hash), p_team: team, p_day: day });
+}
+
 /** Opens what a team has to every member, or closes it again without a day. */
 export async function opEndTeam(hash: Buffer, team: string, endedOn: string | null): Promise<OwnerAnswer> {
   return rpc("op_end_team", { p_token_hash: byteaHex(hash), p_team: team, p_ended_on: endedOn });

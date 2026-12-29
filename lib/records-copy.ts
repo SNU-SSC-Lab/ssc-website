@@ -68,7 +68,10 @@ export const recordsCopy = {
     closeTeam: "다시 닫기",
     confirmOpen: "‘{team}’의 기록을 부원 모두에게 바로 공개. 대화를 먼저 읽었는지 확인 필요.",
     confirmChange: "마지막 날을 {day}로 변경.",
-    confirmPast: "{day} 다음 날부터의 대화는 바로 영구 삭제. 되돌리기 불가.",
+    counting: "지워질 대화 확인 중",
+    confirmPast: "{day} 다음 날부터의 대화 {n}일치 바로 영구 삭제. 되돌리기 불가.",
+    confirmNone: "{day} 다음 날부터의 대화 없음. 지워지는 것 없음.",
+    cannotCount: "지워질 대화 확인 실패. 새로 고침 뒤 다시 시도 필요.",
     confirmClose: "‘{team}’의 기록을 그 팀과 운영진만 볼 수 있게 변경.",
     results: {
       withdrawn: "내리기 완료",
@@ -147,7 +150,10 @@ export const recordsCopy = {
     closeTeam: "Close again",
     confirmOpen: "The records of “{team}” open to every member at once. Make sure that you have read the chat first.",
     confirmChange: "The last day becomes {day}.",
-    confirmPast: "The chat from the day after {day} on is deleted for good at once. This cannot be undone.",
+    counting: "Checking what would be deleted.",
+    confirmPast: "Days of chat after {day} that are deleted for good at once: {n}. This cannot be undone.",
+    confirmNone: "There is no chat after {day}, so nothing is deleted.",
+    cannotCount: "Cannot tell what would be deleted. Refresh the page and try again.",
     confirmClose: "Only the team and organizers will see the records of “{team}”.",
     results: {
       withdrawn: "Withdrawn.",
