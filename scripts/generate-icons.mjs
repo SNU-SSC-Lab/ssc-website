@@ -23,25 +23,25 @@ if (![background, ink].every((colour) => /^#[0-9a-f]{6}$/i.test(colour))) throw 
 const corner = Number(/^(\d+(?:\.\d+)?)%$/.exec(token("--icon-corner"))?.[1] ?? NaN) / 100;
 if (!(corner <= .5)) throw new Error("--icon-corner must be a share of the icon's side, 0% to 50%");
 
-// Centre lines of the strokes: left, right, top, middle, bottom; `bend` rounds the turns.
-const S = (l, r, t, m, b, bend) => `M${r} ${t}H${l + bend}A${bend} ${bend} 0 0 0 ${l} ${t + bend}V${m - bend}A${bend} ${bend} 0 0 0 ${l + bend} ${m}` +
-  `H${r - bend}A${bend} ${bend} 0 0 1 ${r} ${m + bend}V${b - bend}A${bend} ${bend} 0 0 1 ${r - bend} ${b}H${l}`;
-const C = (l, r, t, b, bend, end = r) => `M${end} ${t}H${l + bend}A${bend} ${bend} 0 0 0 ${l} ${t + bend}V${b - bend}A${bend} ${bend} 0 0 0 ${l + bend} ${b}H${r}`;
+// Centre lines of the strokes: left, right, top, middle, bottom; `bend` rounds the turns, `end` stops at a ring.
+const S = (l, r, t, m, b, bend, end = l) => `M${r} ${t}H${l + bend}A${bend} ${bend} 0 0 0 ${l} ${t + bend}V${m - bend}A${bend} ${bend} 0 0 0 ${l + bend} ${m}` +
+  `H${r - bend}A${bend} ${bend} 0 0 1 ${r} ${m + bend}V${b - bend}A${bend} ${bend} 0 0 1 ${r - bend} ${b}H${end}`;
+const C = (l, r, t, b, bend, end) => `M${end} ${t}H${l + bend}A${bend} ${bend} 0 0 0 ${l} ${t + bend}V${b - bend}A${bend} ${bend} 0 0 0 ${l + bend} ${b}H${r}`;
+// The uniform has a ring at the first S's tail and at the end of the C. Below 48 px only the C's fits.
+// rings: x, y, radius, stroke
 const CUTS = {
-  // 16 px: square turns, one pixel per stroke
-  16: { stroke: 1, cap: "butt", paths: ["M5 3.5H1.5V7.5H4.5V11.5H1", "M10 3.5H6.5V7.5H9.5V11.5H6", "M15 3.5H11.5V11.5H15"] },
-  32: { stroke: 3, cap: "square", paths: [S(3.5, 8.5, 7.5, 15.5, 23.5, 2), S(13.5, 18.5, 7.5, 15.5, 23.5, 2), C(23.5, 28.5, 7.5, 23.5, 2)] },
-  // from 48 px on there is room for the via ring at the end of the C
-  48: { stroke: 3, cap: "round", paths: [S(6.5, 15.5, 14.5, 23.5, 32.5, 4.5), S(19.5, 28.5, 14.5, 23.5, 32.5, 4.5), C(32.5, 41.5, 14.5, 32.5, 4.5, 38)], via: [41.5, 14.5, 2.5, 2] },
-  96: { stroke: 6, cap: "round", paths: [S(13, 32, 29, 48, 67, 9.5), S(39.5, 58.5, 29, 48, 67, 9.5), C(66, 84, 29, 67, 9.5, 76)], via: [82, 29, 4.6, 3.6] },
+  16: { stroke: 1, cap: "butt", paths: ["M5 3.5H1.5V7.5H4.5V11.5H1", "M10 3.5H6.5V7.5H9.5V11.5H6", "M12 3.5H11.5V11.5H15", "M12.5 2.5H14.5V4.5H12.5Z"], rings: [] },
+  32: { stroke: 3, cap: "square", paths: [S(3.5, 8.5, 8.5, 16.5, 24.5, 2), S(13.5, 18.5, 8.5, 16.5, 24.5, 2), C(23.5, 28.5, 8.5, 24.5, 2, 24)], rings: [[27.4, 7, 2.6, 2]] },
+  48: { stroke: 3, cap: "round", paths: [S(8.5, 16.5, 15.5, 24.5, 33.5, 4.5, 10.5), S(21.5, 29.5, 15.5, 24.5, 33.5, 4.5), C(34.5, 42.5, 15.5, 33.5, 4.5, 38)], rings: [[7.5, 33.5, 2.6, 2], [41, 15.5, 2.6, 2]] },
+  96: { stroke: 5.6, cap: "round", paths: [S(17, 33, 30, 48, 66, 9, 20.6), S(42, 58, 30, 48, 66, 9), C(67, 83, 30, 66, 9, 74)], rings: [[14.6, 66, 5, 3.6], [80, 30, 5, 3.6]] },
 };
 function svg(side, radius = side * corner) {
-  const { stroke, cap, paths, via } = CUTS[side];
+  const { stroke, cap, paths, rings } = CUTS[side];
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${side}" height="${side}" viewBox="0 0 ${side} ${side}">
   <title>SSC</title>
   <rect width="${side}" height="${side}" rx="${radius}" fill="${background}"/>
   <g fill="none" stroke="${ink}" stroke-width="${stroke}" stroke-linecap="${cap}">
-${paths.map((d) => `    <path d="${d}"/>`).join("\n")}${via ? `\n    <circle cx="${via[0]}" cy="${via[1]}" r="${via[2]}" stroke-width="${via[3]}"/>` : ""}
+${[...paths.map((d) => `    <path d="${d}"/>`), ...rings.map(([x, y, r, width]) => `    <circle cx="${x}" cy="${y}" r="${r}" stroke-width="${width}"/>`)].join("\n")}
   </g>
 </svg>
 `;

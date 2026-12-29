@@ -1,10 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">
   <title>SSC</title>
   <rect width="96" height="96" rx="0" fill="#1b2d52"/>
-  <g fill="none" stroke="#f3f4f2" stroke-width="6" stroke-linecap="round">
-    <path d="M32 29H22.5A9.5 9.5 0 0 0 13 38.5V38.5A9.5 9.5 0 0 0 22.5 48H22.5A9.5 9.5 0 0 1 32 57.5V57.5A9.5 9.5 0 0 1 22.5 67H13"/>
-    <path d="M58.5 29H49A9.5 9.5 0 0 0 39.5 38.5V38.5A9.5 9.5 0 0 0 49 48H49A9.5 9.5 0 0 1 58.5 57.5V57.5A9.5 9.5 0 0 1 49 67H39.5"/>
-    <path d="M76 29H75.5A9.5 9.5 0 0 0 66 38.5V57.5A9.5 9.5 0 0 0 75.5 67H84"/>
-    <circle cx="82" cy="29" r="4.6" stroke-width="3.6"/>
+  <g fill="none" stroke="#f3f4f2" stroke-width="5.6" stroke-linecap="round">
+    <path d="M33 30H26A9 9 0 0 0 17 39V39A9 9 0 0 0 26 48H24A9 9 0 0 1 33 57V57A9 9 0 0 1 24 66H20.6"/>
+    <path d="M58 30H51A9 9 0 0 0 42 39V39A9 9 0 0 0 51 48H49A9 9 0 0 1 58 57V57A9 9 0 0 1 49 66H42"/>
+    <path d="M74 30H76A9 9 0 0 0 67 39V57A9 9 0 0 0 76 66H83"/>
+    <circle cx="14.6" cy="66" r="5" stroke-width="3.6"/>
+    <circle cx="80" cy="30" r="5" stroke-width="3.6"/>
   </g>
 </svg>
