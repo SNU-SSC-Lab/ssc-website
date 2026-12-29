@@ -48,7 +48,9 @@
 .choices a[aria-current] { border-color: var(--ink); background: var(--ink); color: var(--paper); }
 .search { display: flex; flex-wrap: wrap; gap: var(--sp-2); max-width: 640px; }
 .search input { flex: 1 1 200px; background: var(--surface); }
-.count { margin: var(--sp-2) 0 0; color: var(--muted); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+.count { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--sp-2) var(--sp-4); margin-top: var(--sp-2); color: var(--muted); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+
+.count p { margin: 0; }
 
 .records { margin: 0; padding: 0; border-top: 2px solid var(--ink); list-style: none; }
 .records li { border-bottom: 1px solid var(--line); }
@@ -58,7 +60,6 @@
 :global(html[lang="ko"]) .fileCount { font-family: var(--font-sans); }
 .record strong { font-size: var(--fs-body); font-weight: 600; overflow-wrap: anywhere; }
 .kind { font-size: var(--fs-label); font-weight: 600; }
-.fileCount[data-none] { opacity: .75; }
 @media (hover: hover) {
   .record:is(:hover, :focus-visible) { --muted: color-mix(in srgb, var(--paper) 74%, var(--ink)); background-size: 100% 100%; color: var(--paper); }
 }

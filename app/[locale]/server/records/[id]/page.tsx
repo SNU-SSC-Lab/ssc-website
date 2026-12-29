@@ -48,8 +48,8 @@ export default async function RecordPage({ params }: RouteProps) {
     <SectionPage locale={locale} path={`/server/records/${id ?? 0}`}>
       <PageHead id="record-title" {...head}
         label={<>
-          <Link className="ds-back" href={`/${locale}/server`} aria-label={portal.back}>{portal.kicker}</Link>
-          {" / "}<Link className="ds-back" prefetch={false} href={listHref(locale, { generation: record?.generation })} aria-label={copy.backToList}>{copy.crumb}</Link>
+          <Link className="ds-back" href={`/${locale}/server`} aria-label={`${portal.kicker}: ${portal.back}`}>{portal.kicker}</Link>
+          {" / "}<Link className="ds-back" prefetch={false} href={listHref(locale, { generation: record?.generation })} aria-label={`${copy.crumb}: ${copy.backToList}`}>{copy.crumb}</Link>
         </>} />
       <section className={`section-v2 ${styles.page}`}><div className="container">{body}</div></section>
     </SectionPage>;

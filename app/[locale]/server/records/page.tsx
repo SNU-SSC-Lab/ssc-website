@@ -43,7 +43,7 @@ export default async function RecordsPage({ params, searchParams }: RouteProps) 
 
   return <SectionPage locale={locale} path="/server/records">
     <PageHead id="records-title"
-      label={<><Link className="ds-back" href={`/${locale}/server`} aria-label={portal.back}>{portal.kicker}</Link> / {copy.crumb}</>}
+      label={<><Link className="ds-back" href={`/${locale}/server`} aria-label={`${portal.kicker}: ${portal.back}`}>{portal.kicker}</Link> / {copy.crumb}</>}
       title={copy.title} lead={copy.lead}
       spec={ready ? [
         [copy.spec.generation, ready.generation ? fill(copy.generation, { n: ready.generation }) : "—"],
@@ -55,7 +55,10 @@ export default async function RecordsPage({ params, searchParams }: RouteProps) 
         {!ready ? <p className={styles.alert} role="alert">{copy.dbDown}</p> : <>
           <div className={styles.list}>
             <Filters locale={locale} copy={copy} asked={asked} generation={ready.generation} generations={ready.generations} kinds={ready.kinds} />
-            <p className={styles.count} role="status">{fill(asked.words ? copy.found : copy.total, { n: ready.total.toLocaleString("en-US"), words: asked.words })}</p>
+            <div className={styles.count}>
+              <p role="status">{fill(asked.words ? copy.found : copy.total, { n: ready.total.toLocaleString("en-US"), words: asked.words })}</p>
+              {ready.teams && <a className={styles.textLink} href="#records-teams">{copy.sections.teams} ↓</a>}
+            </div>
             {ready.records.length === 0 ? <p className="empty-state">{copy.emptyList}</p> : <ol className={styles.records}>
               {ready.records.map((record) => <Line key={record.id} locale={locale} copy={copy} record={record} />)}
             </ol>}
@@ -104,6 +107,6 @@ function Line({ locale, copy, record }: { locale: string; copy: RecordsCopy; rec
     <time dateTime={record.happened_on}>{record.happened_on}</time>
     <span className={styles.kind}>{copy.kinds[record.kind] ?? record.kind}</span>
     <strong>{record.title}</strong>
-    <span className={styles.fileCount} data-none={record.files === 0 || undefined}>{fill(copy.fileCount, { n: record.files })}</span>
+    <span className={styles.fileCount}>{fill(copy.fileCount, { n: record.files })}</span>
   </Link></li>;
 }

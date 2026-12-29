@@ -41,7 +41,7 @@ export type RecordFile = {
 
 /** A file on the screen, from fileViews() in lib/server/file-link.mjs. */
 export type FileView = Pick<RecordFile, "name" | "caption" | "sha256" | "bytes"> & {
-  state: "photo" | "open" | "save" | "not_ready" | "no_address" | NonNullable<RecordFile["problem"]>;
+  state: "photo" | "open" | "save" | "not_ready" | "no_view" | "no_address" | NonNullable<RecordFile["problem"]>;
   href: string | null;
 };
 

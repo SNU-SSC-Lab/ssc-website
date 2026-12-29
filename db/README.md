@@ -28,6 +28,10 @@ PostgreSQL TCP connection or hold a database password.
 | `SSC_DB_JWT_SECRET` | Yes | Base64url-encoded HS256 signing key (>= 32 decoded bytes, matching JWK `k` from `deploy/rotate-jwt.sh` / `/etc/ssc-db/jwt.jwks`) |
 | `SSC_DB_JWT_KID` | No | JWT `kid` header for JWKS key rotation (e.g. `k1`, `k2`; omit when talking to plain-secret `dev/run.sh`) |
 | `SSC_DB_SITE_KEY` | In prod | Sent as `X-SSC-Site-Key` to pass the `nginx` front-door check (omit for local `dev/run.sh`) |
+| `SSC_DB_FILES_URL` | For files | The outer address of the same `nginx`, without a path. Browsers get the files of the records from it (`https://`, or `http://` for `localhost`) |
+| `SSC_DB_FILES_KEY` | For files | The 64 letters of `/etc/ssc-db/nginx-files-key.map`. They sign the addresses of the files |
+
+Without the two `FILES` variables the records screen shows its texts, and no file can be opened.
 
 Google OAuth also requires `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
 

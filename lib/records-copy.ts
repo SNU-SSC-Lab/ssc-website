@@ -40,7 +40,7 @@ export const recordsCopy = {
     emptyText: "본문 없음",
     photos: "사진",
     fileStates: {
-      open: "열기", save: "내려받기", not_ready: "준비 중", no_address: "파일 서버 연결 전",
+      open: "열기", save: "내려받기", not_ready: "준비 중", no_view: "작은 사진이 없어 열 수 없음", no_address: "파일 서버 연결 전",
       too_big: "용량이 커서 복사하지 않음", link_only: "외부 링크라서 복사하지 않음", unreadable: "복사 실패",
     } as Record<string, string>,
     newTab: "새 탭",
@@ -119,7 +119,7 @@ export const recordsCopy = {
     emptyText: "No text.",
     photos: "Photos",
     fileStates: {
-      open: "Open", save: "Download", not_ready: "Not ready yet", no_address: "File server not connected",
+      open: "Open", save: "Download", not_ready: "Not ready yet", no_view: "No smaller view to open", no_address: "File server not connected",
       too_big: "Too big to copy", link_only: "An outside link, not copied", unreadable: "Could not be copied",
     } as Record<string, string>,
     newTab: "new tab",

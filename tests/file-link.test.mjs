@@ -43,8 +43,9 @@ describe("the files of a record", () => {
   });
 
   test("a file that the database does not open has no address, whatever else is known of it", () => {
-    for (const changed of [{ can_open: false }, { can_open: false, media_type: "image/jpeg" }, { can_open: false, media_type: "image/webp" }]) {
-      assert.deepEqual([view(changed).state, view(changed).href], ["not_ready", null]);
+    for (const [media_type, state] of [["application/pdf", "not_ready"], ["image/webp", "not_ready"], ["image/jpeg", "no_view"], ["image/svg+xml", "no_view"]]) {
+      const file = view({ media_type, can_open: false });
+      assert.deepEqual([file.state, file.href], [state, null]);
     }
     for (const problem of ["too_big", "link_only", "unreadable"]) {
       const file = view({ problem, sha256: null, media_type: null, can_open: false });
