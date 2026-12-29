@@ -170,11 +170,15 @@ function EquipmentForm({
 }
 
 function LockerView({ loan, copy }: { loan: Loan; copy: EquipmentCopy }) {
+  const fetching = useRef<AbortController | null>(null);
   const [locker, setLocker] = useState<Locker | null>(null),
     [message, setMessage] = useState(""),
     [pending, setPending] = useState(false);
   useEffect(() => {
-    const hide = () => setLocker(null);
+    const hide = () => {
+      fetching.current?.abort();
+      setLocker(null);
+    };
     const visibility = () => {
       if (document.hidden) hide();
     };
@@ -182,27 +186,32 @@ function LockerView({ loan, copy }: { loan: Loan; copy: EquipmentCopy }) {
     window.addEventListener("popstate", hide);
     document.addEventListener("visibilitychange", visibility);
     return () => {
+      fetching.current?.abort();
       window.removeEventListener("pagehide", hide);
       window.removeEventListener("popstate", hide);
       document.removeEventListener("visibilitychange", visibility);
     };
   }, []);
   async function show() {
+    const request = new AbortController();
+    fetching.current = request;
     setPending(true);
     setMessage("");
     try {
       const response = await fetch(`/api/equipment/locker/${loan.id}`, {
         cache: "no-store",
         credentials: "same-origin",
+        signal: request.signal,
       });
       const data = await response.json();
+      if (request.signal.aborted) return;
       if (response.ok && data.locker) setLocker(data.locker);
       else {
         setLocker(null);
         setMessage(copy.results[data.result] ?? copy.results.hidden);
       }
     } catch {
-      setMessage(copy.results.unreachable);
+      if (!request.signal.aborted) setMessage(copy.results.unreachable);
     } finally {
       setPending(false);
     }
