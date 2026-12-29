@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useActionState, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useActionState, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import styles from "@/app/[locale]/server/records/records.module.css";
 import type { ActionState } from "@/app/[locale]/server/records/actions";
 import type { RecordsCopy } from "@/lib/records-copy";
-import { bareLine, fieldRows, listHref, sameLines, sizeText, textParts } from "@/lib/records-model.mjs";
+import { bareLine, fieldRows, keyed, linesOf, listHref, sizeText, textParts } from "@/lib/records-model.mjs";
 import { fill } from "@/lib/reserve-copy";
 import type { ClubRecord, FileView, Team } from "@/lib/server/records-db";
 
@@ -128,8 +128,10 @@ export function RecordView({ locale, copy, record, files, isOwner, withdraw }: {
   const ask = (key: string | null) => { setOpen(key); if (key) setRead(handled); };
   const owner = isOwner ? { copy, locale, record, action, pending, open, setOpen: ask } : null;
   const fields = fieldRows(record.fields);
-  const photos = files.filter((file) => file.state === "photo");
-  const others = files.filter((file) => file.state !== "photo");
+  const lines = useMemo(() => linesOf(record.body), [record.body]);
+  const namedFiles = keyed(files, (file) => file.sha256 ?? file.name);
+  const photos = namedFiles.filter(({ item }) => item.state === "photo");
+  const others = namedFiles.filter(({ item }) => item.state !== "photo");
   const hasText = /\S/.test(record.body);
 
   const fileWithdrawal = (file: FileView, key: string) => owner && file.sha256
@@ -146,28 +148,28 @@ export function RecordView({ locale, copy, record, files, isOwner, withdraw }: {
       {owner && <button type="button" className={styles.smallButton} aria-pressed={picking}
         onClick={() => { setPicking(!picking); setOpen(null); }}>{picking ? copy.donePicking : copy.pickLines}</button>}
       <div className={styles.lines} data-picking={picking || undefined}>
-        {record.body.split("\n").map((line, i) => <div key={i} className={styles.line}>
-          <p><Plain text={line} /></p>
-          {owner && picking && /\S/.test(line) && <Withdraw owner={owner} id={`line-${i}`} label={copy.withdraw} name={bareLine(line)}
-            explain={lineWarning(copy, record.body, line)} target={{ what: "line", line: bareLine(line) }} />}
+        {lines.map(({ text, key, same }) => <div key={key} className={styles.line}>
+          <p><Plain text={text} /></p>
+          {owner && picking && /\S/.test(text) && <Withdraw owner={owner} id={`line ${key}`} label={copy.withdraw} name={bareLine(text)}
+            explain={same > 1 ? fill(copy.confirmLines, { n: same }) : copy.confirmLine} target={{ what: "line", line: bareLine(text) }} />}
         </div>)}
       </div>
     </div> : <p key="text" className="empty-state">{copy.emptyText}</p>]);
   if (files.length > 0) sections.push(["FILES", "record-files", copy.sections.files,
     <div key="files" className={styles.files}>
       {photos.length > 0 && <ul className={styles.photos} aria-label={copy.photos}>
-        {photos.map((file, i) => <li key={i}>
+        {photos.map(({ item: file, key }) => <li key={key}>
           <a href={file.href!} target="_blank" rel="noopener noreferrer">
             {/* next/image would carry the bytes through Vercel */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={file.href!} alt={file.caption || file.name} loading="lazy" decoding="async" referrerPolicy="no-referrer" />
           </a>
           {file.caption && <p>{file.caption}</p>}
-          {fileWithdrawal(file, `photo-${i}`)}
+          {fileWithdrawal(file, `file ${key}`)}
         </li>)}
       </ul>}
       {others.length > 0 && <ul className={styles.rows}>
-        {others.map((file, i) => <li key={i}>
+        {others.map(({ item: file, key }) => <li key={key}>
           <div className={styles.what}>
             <strong>{file.name}</strong>
             {file.caption && <p>{file.caption}</p>}
@@ -178,7 +180,7 @@ export function RecordView({ locale, copy, record, files, isOwner, withdraw }: {
                 {copy.fileStates[file.state]}<span className={styles.srOnly}>: {file.name}{file.state === "open" ? ` (${copy.newTab})` : ""}</span>
               </a>
             : <span className={styles.muted}>{copy.fileStates[file.state]}</span>}
-          {fileWithdrawal(file, `file-${i}`)}
+          {fileWithdrawal(file, `file ${key}`)}
         </li>)}
       </ul>}
     </div>]);
@@ -198,11 +200,6 @@ export function RecordView({ locale, copy, record, files, isOwner, withdraw }: {
     {sections.map(([label, id, title, content], i) => <Section key={id} label={`${i + 1} / ${label}`} id={id} title={title}>{content}</Section>)}
     {owner && <Notice copy={copy} state={state?.at === read ? null : state} floating />}
   </div>;
-}
-
-function lineWarning(copy: RecordsCopy, body: string, line: string): string {
-  const n = sameLines(body, line);
-  return n > 1 ? fill(copy.confirmLines, { n }) : copy.confirmLine;
 }
 
 // ---------------------------------------------------------------- the last day of a team
