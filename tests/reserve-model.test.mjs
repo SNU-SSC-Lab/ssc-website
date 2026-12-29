@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import {
-  amountsFor, bundlesFor, ceilSlot, dateToKst, dayStatus, daySlots, earliestStarts, firstShortage, isStale, kstToDate,
+  amountsFor, bundlesFor, holdersAt, ceilSlot, dateToKst, dayStatus, daySlots, earliestStarts, firstShortage, isStale, kstToDate,
   nextFit, ownOverlap, phaseOf, scheduleBounds, scheduleRows, slotTimes, startFit,
 } from "../lib/reserve-model.mjs";
 
@@ -164,5 +164,19 @@ describe("start-time picker", () => {
     assert.equal(dayStatus(ctx(), "2026-12-28", 4 * H), "past");
     assert.equal(dayStatus(ctx({ waiting: 2 }), "2026-12-30", 4 * H), "full");
     assert.equal(daySlots(ctx(), "2026-12-30", H).length, 48);
+  });
+});
+
+describe("takeover hint", () => {
+  const now = kstToDate("2026-12-29", "13:12");
+  const run = (id, amounts, can, mine = false) => ({ id, mine, amounts, can_take_over: can,
+    starts_at: kstToDate("2026-12-29", "09:00").toISOString(), ends_at: kstToDate("2026-12-29", "15:30").toISOString() });
+  test("lists other members' running reservations that hold a needed seat, takeover-able first", () => {
+    const list = [run("a", { sde: 1, ram_gib: 8 }, false), run("b", { swb: 1, sde: 1, ram_gib: 16 }, true), run("m", { swb: 1 }, true, true)];
+    assert.deepEqual(holdersAt(list, { swb: 1, sde: 1, ram_gib: 16 }, now).map((r) => r.id), ["b", "a"]);
+  });
+  test("ignores reservations that need nothing in common or are not running", () => {
+    const later = { ...run("c", { swb: 1 }, true), starts_at: kstToDate("2026-12-29", "16:00").toISOString() };
+    assert.deepEqual(holdersAt([run("a", { sde: 1 }, true), later], { swb: 1 }, now), []);
   });
 });

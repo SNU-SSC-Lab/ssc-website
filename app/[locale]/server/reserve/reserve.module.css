@@ -167,6 +167,14 @@
 .timeline[open] { padding-bottom: var(--sp-5); }
 .timeline > .schedule { padding: 0 var(--sp-5); }
 
+.takeover { display: grid; gap: var(--sp-2); margin: 0; padding: var(--sp-3) var(--sp-4); border-radius: var(--r-sm); background: var(--surface); font-size: var(--fs-sm); line-height: 1.6; }
+.why .takeover, .why + .takeover { background: var(--fill); }
+.takeover p { margin: 0; }
+.takeover a { justify-self: start; display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--sp-4); border-radius: var(--r-sm); background: var(--ink); color: var(--paper); font-weight: 650; text-decoration: none; }
+.takeover a:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+.takeoverMuted { margin: 0; color: var(--muted); font-size: var(--fs-sm); }
+.earliest .takeover, .earliest + .takeover { margin-top: 0; }
+
 /* confirm */
 .summaryCard { position: sticky; top: var(--sp-5); display: grid; gap: var(--sp-4); padding: var(--sp-5); border-radius: var(--r-md); background: var(--surface); }
 .summaryForm { display: grid; gap: var(--sp-3); }
@@ -232,6 +240,8 @@
 .legend .swatchPick { border: 2px solid var(--signal); background: color-mix(in srgb, var(--signal) 10%, transparent); }
 
 /* ---- status */
+.runRow { scroll-margin-top: 96px; }
+.runRow:target { background: color-mix(in srgb, var(--signal) 8%, var(--surface)); }
 .status { display: grid; gap: var(--sp-3); }
 .statusHead { display: flex; align-items: center; gap: var(--sp-3); }
 .seats { display: grid; margin: 0; padding: 0; list-style: none; border: 1px solid var(--line); background: var(--surface); }
