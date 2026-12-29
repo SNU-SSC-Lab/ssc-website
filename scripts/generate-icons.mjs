@@ -1,38 +1,74 @@
-import { writeFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 
-// Render the compact SSC mark at each browser and home-screen icon size.
-// sharp is already installed with Next.js. Run from any working directory.
-const source = new URL("../public/images/brand/ssc-icon.svg", import.meta.url);
-const artwork = await sharp(fileURLToPath(source), { density: 768 }).png().toBuffer();
-const sizes = [16, 32, 48, 64, 256];
-const frames = await Promise.all(sizes.map((size) => sharp(artwork)
-  .resize(size, size, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } })
-  .png().toBuffer()));
+// Draw the browser and home-screen icons: the uniform's SSC lettering (components/brand/ssc-wordmark.tsx) in a square.
+// Three letters cannot simply be made smaller, so each size range has its own cut. Chrome takes the 32 px icon for a
+// tab and halves it on ordinary screens, so that cut has thick strokes: thinner ones turn grey in the half.
+// Colours and corners are the --icon-* tokens of app/design-system.css. Run after changing them:
+//   node scripts/generate-icons.mjs
+const at = (path) => fileURLToPath(new URL(`../${path}`, import.meta.url));
 
-// ICO container with standard PNG frames, including high-DPI sizes.
+const css = (await readFile(at("app/design-system.css"), "utf8")).replace(/\/\*[\s\S]*?\*\//g, "");
+const light = Object.fromEntries([...css.matchAll(/^:root\s*\{([^}]*)\}/gm)]
+  .flatMap(([, block]) => [...block.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)]).map(([, name, value]) => [name, value.trim()]));
+function token(name) {
+  const value = light[name];
+  if (!value) throw new Error(`app/design-system.css has no ${name}`);
+  const other = /^var\((--[\w-]+)\)$/.exec(value);
+  return other ? token(other[1]) : value;
+}
+const [background, ink] = ["--icon-bg", "--icon-ink"].map(token);
+if (![background, ink].every((colour) => /^#[0-9a-f]{6}$/i.test(colour))) throw new Error("--icon-bg and --icon-ink must end at a #rrggbb colour");
+const corner = Number(/^(\d+(?:\.\d+)?)%$/.exec(token("--icon-corner"))?.[1] ?? NaN) / 100;
+if (!(corner <= .5)) throw new Error("--icon-corner must be a share of the icon's side, 0% to 50%");
+
+// Centre lines of the strokes: left, right, top, middle, bottom; `bend` rounds the turns.
+const S = (l, r, t, m, b, bend) => `M${r} ${t}H${l + bend}A${bend} ${bend} 0 0 0 ${l} ${t + bend}V${m - bend}A${bend} ${bend} 0 0 0 ${l + bend} ${m}` +
+  `H${r - bend}A${bend} ${bend} 0 0 1 ${r} ${m + bend}V${b - bend}A${bend} ${bend} 0 0 1 ${r - bend} ${b}H${l}`;
+const C = (l, r, t, b, bend, end = r) => `M${end} ${t}H${l + bend}A${bend} ${bend} 0 0 0 ${l} ${t + bend}V${b - bend}A${bend} ${bend} 0 0 0 ${l + bend} ${b}H${r}`;
+const CUTS = {
+  // 16 px: square turns, one pixel per stroke
+  16: { stroke: 1, cap: "butt", paths: ["M5 3.5H1.5V7.5H4.5V11.5H1", "M10 3.5H6.5V7.5H9.5V11.5H6", "M15 3.5H11.5V11.5H15"] },
+  32: { stroke: 3, cap: "square", paths: [S(3.5, 8.5, 7.5, 15.5, 23.5, 2), S(13.5, 18.5, 7.5, 15.5, 23.5, 2), C(23.5, 28.5, 7.5, 23.5, 2)] },
+  // from 48 px on there is room for the via ring at the end of the C
+  48: { stroke: 3, cap: "round", paths: [S(6.5, 15.5, 14.5, 23.5, 32.5, 4.5), S(19.5, 28.5, 14.5, 23.5, 32.5, 4.5), C(32.5, 41.5, 14.5, 32.5, 4.5, 38)], via: [41.5, 14.5, 2.5, 2] },
+  96: { stroke: 6, cap: "round", paths: [S(13, 32, 29, 48, 67, 9.5), S(39.5, 58.5, 29, 48, 67, 9.5), C(66, 84, 29, 67, 9.5, 76)], via: [82, 29, 4.6, 3.6] },
+};
+function svg(side, radius = side * corner) {
+  const { stroke, cap, paths, via } = CUTS[side];
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${side}" height="${side}" viewBox="0 0 ${side} ${side}">
+  <title>SSC</title>
+  <rect width="${side}" height="${side}" rx="${radius}" fill="${background}"/>
+  <g fill="none" stroke="${ink}" stroke-width="${stroke}" stroke-linecap="${cap}">
+${paths.map((d) => `    <path d="${d}"/>`).join("\n")}${via ? `\n    <circle cx="${via[0]}" cy="${via[1]}" r="${via[2]}" stroke-width="${via[3]}"/>` : ""}
+  </g>
+</svg>
+`;
+}
+const png = (cut, size, radius) => sharp(Buffer.from(svg(cut, radius)), { density: 72 * size / cut }).resize(size, size).png().toBuffer();
+
+// ICO container with standard PNG frames, for programs that ask for /favicon.ico only.
+const sizes = [16, 32, 48];
+const frames = await Promise.all(sizes.map((size) => png(size, size)));
 const directory = Buffer.alloc(6 + 16 * sizes.length);
 directory.writeUInt16LE(1, 2);
 directory.writeUInt16LE(sizes.length, 4);
 let offset = directory.length;
 frames.forEach((frame, index) => {
   const entry = 6 + index * 16;
-  directory[entry] = sizes[index] === 256 ? 0 : sizes[index];
-  directory[entry + 1] = directory[entry];
+  directory[entry] = directory[entry + 1] = sizes[index];
   directory.writeUInt16LE(1, entry + 4);
   directory.writeUInt16LE(32, entry + 6);
   directory.writeUInt32LE(frame.length, entry + 8);
   directory.writeUInt32LE(offset, entry + 12);
   offset += frame.length;
 });
-
-await writeFile(new URL("../app/favicon.ico", import.meta.url), Buffer.concat([directory, ...frames]));
-await sharp(artwork)
-  .resize(96, 96, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } })
-  .png().toFile(fileURLToPath(new URL("../app/icon.png", import.meta.url)));
-await sharp(artwork)
-  .resize(180, 180, { fit: "contain", background: "white" })
-  .flatten({ background: "white" })
-  .png().toFile(fileURLToPath(new URL("../app/apple-icon.png", import.meta.url)));
-console.log("Generated SSC browser and home-screen icons: app/favicon.ico, app/icon.png (96x96), app/apple-icon.png (180x180).");
+await writeFile(at("app/favicon.ico"), Buffer.concat([directory, ...frames]));
+await writeFile(at("app/icon1.png"), frames[0]);
+await writeFile(at("app/icon2.png"), frames[1]);
+await writeFile(at("app/icon3.png"), frames[2]);
+await writeFile(at("app/icon4.png"), await png(96, 192));
+await writeFile(at("app/apple-icon.png"), await png(96, 180, 0)); // iOS rounds the corners itself
+await writeFile(at("public/images/brand/ssc-icon.svg"), svg(96));
+console.log("Drew app/favicon.ico (16, 32, 48), app/icon1.png to icon4.png (16, 32, 48, 192), app/apple-icon.png (180) and public/images/brand/ssc-icon.svg.");

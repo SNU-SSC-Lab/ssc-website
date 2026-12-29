@@ -20,6 +20,10 @@
   --on-band: #f3f4f2;
   --on-band-muted: color-mix(in srgb, #f3f4f2 72%, #1b2d52);
   --on-band-line: color-mix(in srgb, #f3f4f2 24%, #1b2d52);
+  /* the browser and home-screen icons. After a change here or in --band: node scripts/generate-icons.mjs */
+  --icon-bg: var(--band);
+  --icon-ink: var(--on-band);
+  --icon-corner: 0%;                                /* share of the icon's side */
   /* legacy names, mapped so older rules follow the palette */
   --blue: var(--ink);
   --cyan: var(--ink);
