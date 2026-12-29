@@ -16,8 +16,8 @@ const koResults: Record<string, string> = {
   item_overdue: "앞선 반납 지연으로 새 예약 불가",
   overlap: "다른 예약과 기간 중복",
   limit_reached: "이미 예약하거나 가지고 있는 보드 있음",
-  has_overdue: "반납 지연 중. 반납 후 예약·연장 가능",
-  out_of_range: "허용된 예약·연장 기간 범위 밖",
+  has_overdue: "연체 보드 반납 뒤 예약·수령·연장 가능",
+  out_of_range: "허용된 예약·배정·연장 기간 범위 밖",
   already_picked_up: "이미 받은 보드. 반납 표시 필요",
   too_early: "아직 받을 수 없거나 연장할 수 없는 시점",
   expired: "받는 기한 만료",
@@ -50,8 +50,10 @@ const enResults: Record<string, string> = {
   item_overdue: "An earlier return is overdue. New reservations unavailable.",
   overlap: "Dates overlap another reservation.",
   limit_reached: "You already have a reservation or a board.",
-  has_overdue: "Return your overdue board before reserving or extending.",
-  out_of_range: "Outside the allowed reservation or extension period.",
+  has_overdue:
+    "Return your overdue board before reserving, picking up or extending.",
+  out_of_range:
+    "Outside the allowed reservation, assignment or extension period.",
   already_picked_up: "Already picked up. Record a return instead.",
   too_early: "Too early to pick up or extend.",
   expired: "Pickup window expired.",

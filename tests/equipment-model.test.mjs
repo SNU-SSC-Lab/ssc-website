@@ -26,6 +26,10 @@ test("controls follow the reservation state and DB refusals, with no local exten
     }),
     ["cancel"],
   );
+  assert.deepEqual(
+    equipmentActions({ status: "reserved", pickup_refusal: "has_overdue" }),
+    ["cancel"],
+  );
   assert.deepEqual(equipmentActions({ status: "picked_up" }), [
     "extend",
     "return",

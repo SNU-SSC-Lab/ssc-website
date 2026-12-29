@@ -53,7 +53,7 @@ export default async function EquipmentPage({ params }: Props) {
             <Link
               className="ds-back"
               href={`/${locale}/server`}
-            aria-label={`${portal.kicker}: ${portal.back}`}
+              aria-label={`${portal.kicker}: ${portal.back}`}
             >
               {portal.kicker}
             </Link>{" "}
