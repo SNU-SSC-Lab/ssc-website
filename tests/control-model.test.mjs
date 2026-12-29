@@ -1,0 +1,73 @@
+// node --test tests/control-model.test.mjs
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { controlCopy } from "../lib/control-copy.ts";
+import { ageOf, countStates, dayOf, machineState, programState, sortPrograms, showControlLink } from "../lib/control-model.mjs";
+
+test("only superadmins see a link to the control module", () => {
+  for (const role of [null, undefined, "member", "admin", "owner", "operator", "superadmin-old"]) {
+    assert.equal(showControlLink(role), false);
+  }
+  assert.equal(showControlLink("superadmin"), true);
+  assert.equal(controlCopy.ko.title, "컨트롤 모듈");
+});
+
+const machine = (more = {}) => ({ seen_at: "2026-12-29T07:39:50Z", silent: false, silent_seconds: 10, programs: [], ...more });
+const program = (name, status) => ({ name, status });
+
+test("a machine that never reported is waiting, and a silent one is silent whatever its programs last said", () => {
+  assert.equal(machineState(machine({ seen_at: null, silent: false, silent_seconds: null })), "waiting");
+  assert.equal(machineState(machine({ silent: true, silent_seconds: 181, programs: [program("a", "ok")] })), "silent");
+  assert.equal(machineState(machine({ silent_seconds: 180, programs: [program("a", "failed")] })), "reporting");
+});
+
+test("only states that a program has are counted, faults first", () => {
+  const programs = [program("a", "ok"), program("b", "failed"), program("c", "ok")];
+  assert.deepEqual(countStates(programs), [["failed", 1], ["ok", 2]]);
+  assert.deepEqual(countStates([...programs, program("d", "stopped")]), [["failed", 1], ["stopped", 1], ["ok", 2]]);
+  assert.deepEqual(countStates([]), []);
+});
+
+test("a state that the page does not know is unknown, and never counted as normal", () => {
+  assert.equal(programState(program("a", "ok")), "ok");
+  assert.equal(programState(program("a", "unknown")), "unknown");
+  assert.equal(programState(program("a", "paused")), "unknown");
+  assert.deepEqual(countStates([program("a", "ok"), program("b", "unknown"), program("c", "paused")]), [["unknown", 2], ["ok", 1]]);
+});
+
+test("faults come first, then what could not be read, then stopped programs, and the machine's own order stays inside each", () => {
+  const programs = [program("a", "ok"), program("b", "stopped"), program("c", "failed"), program("d", "ok"), program("e", "failed"), program("f", "paused"), program("g", "unknown")];
+  assert.deepEqual(sortPrograms(programs).map((p) => p.name), ["c", "e", "f", "g", "b", "a", "d"]);
+  assert.deepEqual(programs.map((p) => p.name), ["a", "b", "c", "d", "e", "f", "g"], "the answer itself is not changed");
+});
+
+test("an age is the largest whole unit that is over", () => {
+  const SEC = 1000, MIN = 60 * SEC, HOUR = 60 * MIN, DAY = 24 * HOUR;
+  assert.deepEqual(ageOf(0), { n: 0, unit: "seconds" });
+  assert.deepEqual(ageOf(59_999), { n: 59, unit: "seconds" });
+  assert.deepEqual(ageOf(MIN), { n: 1, unit: "minutes" });
+  assert.deepEqual(ageOf(12 * MIN + 59 * SEC), { n: 12, unit: "minutes" });
+  assert.deepEqual(ageOf(HOUR), { n: 1, unit: "hours" });
+  assert.deepEqual(ageOf(DAY - 1), { n: 23, unit: "hours" });
+  assert.deepEqual(ageOf(3 * DAY + HOUR), { n: 3, unit: "days" });
+  assert.deepEqual(ageOf(-5 * MIN), { n: 0, unit: "seconds" }, "the clock of a machine may run ahead of the database");
+});
+
+test("a time is told by the day in Korea, and with its year when that is another one", () => {
+  const now = "2026-12-31T15:10:20Z"; // 00:10 on January 1 in Korea
+  assert.deepEqual(dayOf("2026-12-31T15:00:00Z", now), { day: "today", date: "1/1", time: "00:00" });
+  assert.deepEqual(dayOf("2026-12-31T14:59:00Z", now), { day: "yesterday", date: "2026/12/31", time: "23:59" });
+  assert.deepEqual(dayOf("2027-01-01T18:00:00Z", now), { day: "tomorrow", date: "1/2", time: "03:00" });
+  assert.deepEqual(dayOf("2026-12-30T14:59:00Z", now), { day: "other", date: "2026/12/30", time: "23:59" });
+  assert.deepEqual(dayOf("2027-01-04T00:00:00Z", now), { day: "other", date: "1/4", time: "09:00" });
+});
+
+/** Every text of one language with its path. */
+const texts = (value, path = "") => (typeof value === "string" ? [[path, value]]
+  : Object.entries(value).flatMap(([key, v]) => texts(v, `${path}.${key}`)));
+
+test("both languages have the same texts with the same holes, and the Korean ones are noun phrases", () => {
+  const holes = (copy) => texts(copy).map(([path, text]) => `${path} ${(text.match(/\{\w+\}/g) ?? []).sort().join("")}`);
+  assert.deepEqual(holes(controlCopy.ko), holes(controlCopy.en));
+  assert.deepEqual(texts(controlCopy.ko).filter(([, text]) => /(?:(?<!필)요|다|네)(?=[.?!\s]*$|[.?!]\s)/.test(text)), []);
+});
