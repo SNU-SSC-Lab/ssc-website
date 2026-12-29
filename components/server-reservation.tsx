@@ -318,7 +318,8 @@ function Planner({ locale, copy, data, machine, now, fmt, reserve }: {
         <div className={styles.lockable} inert={step2 === "locked"} aria-disabled={step2 === "locked" || undefined}>
           <div className={styles.earliest}>
             <div className={styles.rowHead}><h4>{p.earliest}</h4><span className={styles.hint}>{fill(p.earliestHint, { dur: durLabel })}</span></div>
-            {bundle && earliest.length === 0 ? <p className={styles.muted}>{fill(p.earliestNone, { dur: durLabel })}</p>
+            {bundle && earliest.length === 0 ? <p className={styles.muted}>{data.my_waiting >= data.my_waiting_max
+                ? fill(p.why.limit, { max: data.my_waiting_max }) : fill(p.earliestNone, { dur: durLabel })}</p>
               : <div className={styles.reco}>
                 {(bundle ? earliest : [undefined, undefined, undefined]).map((at, k) => {
                   const on = at !== undefined && start !== undefined && (at === null ? start === null : start?.getTime() === at.getTime());
