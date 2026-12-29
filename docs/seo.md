@@ -24,7 +24,7 @@ not a sitemap entry. Locale routes render `<html lang>` on the server.
 | `components/site-json-ld.tsx` | WebSite (the site name Google shows in results) and Organization data. Native JSON-LD script with `<` escaped to prevent script injection. |
 | `app/sitemap.ts` | In both languages: home and section pages, program details from `getPrograms`, chip-design projects from `projectList`, gallery albums from `data/gallery.json` (dated by the event's last day). |
 | `app/robots.ts` | Allows public crawling and references the production sitemap. |
-| `app/favicon.ico`, `app/icon1.png` to `app/icon4.png`, `app/apple-icon.png` | The uniform's SSC lettering, drawn for each size. |
+| `app/icon.svg`, `app/favicon.ico`, `app/apple-icon.png` | The uniform's SSC lettering without a background. |
 | `scripts/generate-icons.mjs` | Draws them with `sharp`, already installed with Next.js. |
 | `tests/locale-document.test.mjs` | Rendered routes, unique metadata, hreflang, album metadata, root redirect, JSON-LD, crawler policy, sitemap, icons, and 404 checks. |
 | `eslint.config.mjs` | Excludes separate `.worktrees` checkouts and their generated files. |
@@ -44,11 +44,11 @@ from repository ownership. Organization JSON-LD uses the existing wordmark.
   time; until then it omits OG/Twitter image URLs and uses a summary card.
   No new sharing design or logo was invented.
 - Do not edit the icon files. `node scripts/generate-icons.mjs` draws them with
-  the colours and corners of the `--icon-*` tokens in `app/design-system.css`.
-  Run it after changing those tokens or `--band`. ICO sizes: 16, 32, 48; PNG:
-  16, 32, 48, 192; Apple icon: 180.
-- Keep the 16 and 32 px files. Without them Chrome shrinks a large icon for the
-  tab and the letters blur (measured 2026-12-30).
+  the `--icon-*` tokens in `app/design-system.css`. Run it after changing those
+  tokens, `--ink` or `--paper`.
+- Browsers take `icon.svg`: navy letters, near white when the browser is dark.
+  `favicon.ico` (16, 32, 48) is for programs that know nothing else. The Apple
+  icon (180) has paper behind it, because iOS paints transparent areas black.
 - `app/sitemap.ts` uses the site-wide SEO revision date (`lastModified`).
   Advance it on substantive content changes, not every request/build;
   use per-entry dates if a content revision source is introduced later.

@@ -238,9 +238,7 @@ async function verifySeo(baseUrl) {
       ...(suffix === "" ? { "x-default": production } : {}),
     });
     assert.ok(links.some((link) => link.rel === "icon" && link.href.startsWith("/favicon.ico")));
-    for (const [icon, size] of [["/icon1.png", 16], ["/icon2.png", 32], ["/icon3.png", 48], ["/icon4.png", 192]]) {
-      assert.ok(links.some((link) => link.rel === "icon" && link.href.startsWith(icon) && link.sizes === `${size}x${size}`), icon);
-    }
+    assert.ok(links.some((link) => link.rel === "icon" && link.href.startsWith("/icon.svg") && link.type === "image/svg+xml"));
     assert.ok(links.some((link) => link.rel === "apple-touch-icon" && link.href.startsWith("/apple-icon.png")));
     assert.deepEqual(meta("og:image"), hasSocialImage ? [`${production}/og-image.png`] : []);
     assert.deepEqual(meta("twitter:card"), [hasSocialImage ? "summary_large_image" : "summary"]);
@@ -309,7 +307,7 @@ async function verifySeo(baseUrl) {
     assert.match(entry, /<xhtml:link rel="alternate" hreflang="en"/);
   }
 
-  for (const [path, size] of [["/icon1.png", 16], ["/icon2.png", 32], ["/icon3.png", 48], ["/icon4.png", 192], ["/apple-icon.png", 180]]) {
+  for (const [path, size] of [["/apple-icon.png", 180]]) {
     const response = await fetch(`${baseUrl}${path}`);
     assert.equal(response.status, 200);
     const png = Buffer.from(await response.arrayBuffer());
@@ -317,6 +315,7 @@ async function verifySeo(baseUrl) {
     assert.equal(png.readUInt32BE(16), size);
     assert.equal(png.readUInt32BE(20), size);
   }
+  assert.match(await (await fetch(`${baseUrl}/icon.svg`)).text(), /prefers-color-scheme:dark/, "the letters stay visible in a dark tab");
   const favicon = await fetch(`${baseUrl}/favicon.ico`);
   assert.equal(favicon.status, 200);
   const ico = Buffer.from(await favicon.arrayBuffer());
