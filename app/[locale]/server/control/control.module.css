@@ -9,7 +9,7 @@
 .note { margin: 0; color: var(--muted); font-size: var(--fs-sm); font-weight: 400; }
 
 .table td { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
-.table [data-status] { justify-self: start; overflow-wrap: normal; }
+.table [data-status] { justify-self: start; margin-left: 0; color: var(--tone); font-size: var(--fs-micro); overflow-wrap: normal; }
 .screen [data-status="unknown"] { border-style: dashed; }
 
 /* what is only the last known state, or an old answer */

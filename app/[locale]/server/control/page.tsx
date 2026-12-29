@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { PageHead } from "@/components/page-head";
 import { SectionPage } from "@/components/section-pages";
 import { ServerControl, WaitForControl } from "@/components/server-control";
+import { fill } from "@/lib/reserve-copy";
 import { controlCopy } from "@/lib/control-copy";
 import { portalCopy } from "@/lib/portal-copy";
 import { visitControl } from "@/lib/server/control-db";
@@ -39,7 +40,8 @@ export default async function ControlPage({ params }: RouteProps) {
       title={isNamed ? copy.title : portal.title} lead={isNamed ? copy.lead : undefined} />
     <section className={`section-v2 ${styles.portal}`}>
       <div className="container">
-        {answer.kind === "ok" ? <ServerControl copy={copy} initial={answer.data} /> : <WaitForControl copy={copy} visit={answer} />}
+        {answer.kind === "ok" ? <ServerControl copy={copy} initial={answer.data} /> : <WaitForControl kind={answer.kind}
+          message={answer.kind === "away" ? copy.away : fill(copy.notReady, { code: answer.code })} />}
       </div>
     </section>
   </SectionPage>;

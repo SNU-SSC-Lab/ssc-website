@@ -77,14 +77,16 @@ function useLatest(initial: ControlAnswer) {
   return { ...latest, isOld: latest.isFailed || latest.ageMs >= OLD_MS };
 }
 
-/** Shown instead of the screen. It loads the page again as soon as there is something else to say. */
-export function WaitForControl({ copy, visit }: { copy: ControlCopy; visit: Extract<ControlVisit, { kind: "away" | "not_ready" }> }) {
-  const { kind } = visit;
+/**
+ * Shown instead of the screen. It loads the page again as soon as there is something else to say.
+ * While the database is away nobody knows who looks, so it gets its one message and not the words of the screen.
+ */
+export function WaitForControl({ kind, message }: { kind: "away" | "not_ready"; message: string }) {
   useEffect(() => poll({
     askedAt: Date.now(),
     onVisit: (next) => { if (next && next.kind !== kind) window.location.reload(); },
   }), [kind]);
-  return <p className={portal.alert} role="alert">{visit.kind === "away" ? copy.away : fill(copy.notReady, { code: visit.code })}</p>;
+  return <p className={portal.alert} role="alert">{message}</p>;
 }
 
 // ---------------------------------------------------------------- the screen
