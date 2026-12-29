@@ -107,6 +107,6 @@ function Line({ locale, copy, record }: { locale: string; copy: RecordsCopy; rec
     <time dateTime={record.happened_on}>{record.happened_on}</time>
     <span className={styles.kind}>{copy.kinds[record.kind] ?? record.kind}</span>
     <strong>{record.title}</strong>
-    <span className={styles.fileCount}>{fill(copy.fileCount, { n: record.files })}</span>
+    {record.files > 0 && <span className={styles.fileCount}>{fill(copy.fileCount, { n: record.files })}</span>}
   </Link></li>;
 }

@@ -1,7 +1,7 @@
 // node --test tests/records-model.test.mjs
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { fieldRows, listHref, pagesOf, readDay, readQuery, readRecordId, sameLines, sizeText, textParts } from "../lib/records-model.mjs";
+import { fieldRows, keyed, linesOf, listHref, pagesOf, readDay, readQuery, readRecordId, sizeText, textParts } from "../lib/records-model.mjs";
 
 describe("the text of a record", () => {
   const links = (text) => textParts(text).filter((part) => part.href).map((part) => part.href);
@@ -36,8 +36,31 @@ describe("the text of a record", () => {
 
   test("the database removes every line with the same text, wherever it is indented", () => {
     const body = "21:03 참여자1: 네\n  21:03 참여자1: 네\r\n21:04 참여자1: 네\n21:03 참여자1: 네네";
-    assert.equal(sameLines(body, "21:03 참여자1: 네"), 2);
-    assert.equal(sameLines(body, "21:04 참여자1: 네"), 1);
+    assert.deepEqual(linesOf(body).map((line) => line.same), [2, 2, 1, 1]);
+    assert.equal(linesOf(body).map((line) => line.text).join("\n"), body);
+  });
+
+  test("a line keeps its key when the record is copied anew, so an open confirmation never moves to another line", () => {
+    const keys = (body) => Object.fromEntries(linesOf(body).map((line) => [line.key, line.text]));
+    const before = keys("지울 줄\n남길 줄\n같은 줄\n같은 줄"), after = keys("새 줄\n남길 줄\n지울 줄\n같은 줄");
+    assert.equal(Object.keys(before).length, 4);
+    for (const [key, text] of Object.entries(before)) assert.ok(after[key] === undefined || after[key] === text, key);
+    assert.equal(Object.values(after).filter((text) => text === "지울 줄").length, 1);
+    assert.ok(Object.entries(before).find(([, text]) => text === "지울 줄")[0] in after);
+  });
+
+  test("a file keeps its key when another one leaves, also beside a second copy of itself", () => {
+    const [a, b, a2] = [{ sha256: "a" }, { sha256: "b" }, { sha256: "a" }];
+    const all = keyed([a, b, a2], (file) => file.sha256), rest = keyed([b], (file) => file.sha256);
+    assert.equal(new Set(all.map(({ key }) => key)).size, 3);
+    assert.equal(rest[0].key, all[1].key);
+  });
+
+  test("8,000 lines are counted at once", () => {
+    const body = Array.from({ length: 8000 }, (_, i) => `21:03 참여자1: ${i}`).join("\n");
+    const began = performance.now();
+    linesOf(body);
+    assert.ok(performance.now() - began < 200);
   });
 });
 
