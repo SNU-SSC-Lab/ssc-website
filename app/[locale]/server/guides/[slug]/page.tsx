@@ -41,6 +41,7 @@ export default async function GuidePage(props: RouteProps) {
       label={<><Link className="ds-back" href={`/${locale}/server`} aria-label={`${portal.kicker}: ${portal.back}`}>{portal.kicker}</Link> / GUIDE</>}
       title={guide.title}
       lead={<>{guide.lead}{locale === "en" && <span lang="en" className={styles.language}>This guide is written in Korean.</span>}</>}>
+      {guide.notice && <p className={styles.notice} role="note"><strong>{guide.notice.badge}</strong> <Words text={guide.notice.text} /></p>}
       <nav aria-labelledby="guide-contents">
         <h2 id="guide-contents" className={styles.contentsTitle}>목차</h2>
         <ol className={styles.contents}>{guide.sections.map((section) => <li key={section.id}><a href={`#${section.id}`}>{section.title}</a></li>)}</ol>

@@ -76,7 +76,10 @@ export default async function ServerPortal({ params, searchParams }: RouteProps)
         {pinned.length > 0 && <section className={styles.guides} aria-labelledby="portal-guides">
           <h2 id="portal-guides">{copy.guides}</h2>
           <ul className="ds-pins">{pinned.map((guide) => <li key={guide.slug}>
-            <Link href={`/${locale}/server/guides/${guide.slug}`} lang="ko">{guide.title}</Link>
+            <span className={styles.guideItem}>
+              <Link href={`/${locale}/server/guides/${guide.slug}`} lang="ko">{guide.title}</Link>
+              {guide.notice && <span className={styles.badge} data-tone="amber" lang="ko">{guide.notice.badge}</span>}
+            </span>
             <time className={styles.mono} dateTime={guide.date}>{guide.date}</time>
           </li>)}</ul>
         </section>}

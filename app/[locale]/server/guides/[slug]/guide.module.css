@@ -1,5 +1,7 @@
 /* A guide (Sheet): numbered sections, scenes with a picture, plain two-column tables. Tokens only. */
 .language { display: block; margin-top: var(--sp-2); font-size: var(--fs-sm); }
+.notice { margin: 0 0 var(--sp-4); padding: var(--sp-3) var(--sp-4); border: 1px solid color-mix(in srgb, var(--signal) 45%, var(--line)); border-left: 3px solid var(--signal); background: color-mix(in srgb, var(--signal) 7%, var(--surface)); font-size: var(--fs-sm); line-height: 1.6; color: var(--ink); }
+.notice strong { display: inline-block; margin-right: var(--sp-2); color: var(--signal); font-weight: 700; }
 .contentsTitle { margin: 0 0 var(--sp-2); font-size: var(--fs-sm); }
 .contents { margin: 0 0 var(--sp-4); padding: 0; list-style: none; border-top: 2px solid var(--ink); }
 .contents li { border-bottom: 1px solid var(--line); }

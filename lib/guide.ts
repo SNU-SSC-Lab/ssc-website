@@ -27,6 +27,7 @@ export type Guide = {
   date: string;
   pinned: boolean;
   lead: string;
+  notice?: { badge: string; text: Text };
   action?: { label: string; path: string };
   sections: Section[];
 };

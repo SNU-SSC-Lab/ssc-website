@@ -18,9 +18,10 @@ export function HelpTip({ label, text, more, href }: HelpTipProps) {
   const button = useRef<HTMLButtonElement>(null);
   const bubble = useRef<HTMLSpanElement>(null);
   const closing = useRef<number | undefined>(undefined);
-  const tapped = useRef(false);
+  const fromPointer = useRef(false);
 
   const show = () => { window.clearTimeout(closing.current); setOpen(true); };
+  const toggle = () => { window.clearTimeout(closing.current); setOpen((was) => !was); };
   const leave = () => { window.clearTimeout(closing.current); closing.current = window.setTimeout(() => setOpen(false), GRACE_MS); };
 
   useEffect(() => {
@@ -50,9 +51,12 @@ export function HelpTip({ label, text, more, href }: HelpTipProps) {
                onPointerLeave={(event) => { if (event.pointerType === "mouse") leave(); }}
                onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false); }}>
     <button ref={button} type="button" className={styles.icon} aria-label={label} aria-expanded={open} aria-describedby={id}
-            onPointerDown={(event) => { tapped.current = event.pointerType !== "mouse"; }}
-            onClick={() => { if (tapped.current && open) setOpen(false); else show(); }}
-            onFocus={(event) => { if (event.currentTarget.matches(":focus-visible")) show(); }}>i</button>
+            onPointerDown={() => { fromPointer.current = true; }}
+            onClick={() => { fromPointer.current = false; toggle(); }}
+            onFocus={(event) => {
+              if (fromPointer.current) { fromPointer.current = false; return; }
+              if (event.currentTarget.matches(":focus-visible")) show();
+            }}>i</button>
     {/* tabIndex: a press on the text keeps the focus inside, so it does not close the bubble */}
     <span ref={bubble} className={styles.bubble} hidden={!open} tabIndex={-1}>
       <span className={styles.card}>

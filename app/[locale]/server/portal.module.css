@@ -11,6 +11,7 @@
 /* ---- pinned guides, above everything else */
 .guides { margin-bottom: var(--sp-6); }
 .guides h2 { margin: 0 0 var(--sp-3); font-size: var(--fs-h3); }
+.guideItem { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
 .guides time { color: var(--muted); font-size: var(--fs-sm); }
 
 /* ---- signed out */
