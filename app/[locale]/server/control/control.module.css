@@ -12,6 +12,18 @@
 .screen .table td [data-status][data-tone] { justify-self: start; margin-left: 0; color: var(--tone); font-size: var(--fs-micro); overflow-wrap: normal; }
 .screen :is([data-status="unknown"], [data-status="unanswered"]) { border-style: dashed; }
 
+/* what is installed against what is recorded */
+.recorded { font-size: var(--fs-sm); }
+.recorded summary { min-height: 40px; align-content: center; font-weight: 600; cursor: pointer; }
+.recorded summary:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+.recorded ul { display: grid; gap: var(--sp-3); margin: 0; padding: 0; list-style: none; }
+.recorded > ul { padding: var(--sp-3); border: 1px solid var(--line-strong); }
+.recorded li { min-width: 0; overflow-wrap: anywhere; }
+.recorded > ul > li > :is(strong, span, a) { margin-right: var(--sp-3); }
+.recorded li ul { gap: var(--sp-1); margin: var(--sp-2) 0; padding-left: var(--sp-4); list-style: disc; }
+.recorded li ul li { display: list-item; }
+.notes { display: block; margin-top: var(--sp-1); color: var(--muted); }
+
 /* what is only the last known state, or an old answer */
 .faded :is(td, strong, h2) { color: var(--muted); }
 .faded span[data-tone] { --tone: var(--muted); color: var(--muted); }

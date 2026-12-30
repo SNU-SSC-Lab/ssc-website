@@ -3,8 +3,8 @@ import { cache } from "react";
 import { DbAuthError, DbUnavailableError, byteaHex, rpc, sessionMember } from "@/lib/server/db";
 import { sessionHash } from "@/lib/server/session";
 
-// What the machines of the club report, and what they are asked to do (ssc-db migrations 0009 and 0010, SPEC-0006).
-// op_cockpit and op_control_request answer a superadmin only. A database before 0010 leaves out what is optional here.
+// What the machines of the club report, and what they are asked to do (ssc-db migrations 0009 to 0011, SPEC-0006).
+// op_cockpit and op_control_request answer a superadmin only. A database before 0011 leaves out what is optional here.
 
 export type ControlAction = "restart" | "start" | "stop" | "run";
 
@@ -32,11 +32,19 @@ export type Program = {
   last_ok_at: string | null;
   next_at: string | null;
   reason: string | null;
+  /** Counted by the program itself. They open no fault. */
+  numbers?: Record<string, number>;
   /** What the list on the machine allows. */
   actions?: ControlAction[];
   /** The last one, also when it is over. */
   request?: ControlRequest | null;
 };
+
+/** How the recorded commit of a module differs from the installed one. The subjects are text of whoever wrote the commits. */
+export type Change = { module: string; count: number | null; subjects: string[]; notes: string[] };
+
+/** What a machine should have by the recorded commits, as it read them itself. */
+export type Config = { looked_at: string | null; recorded: Record<string, string>; changes: Change[] };
 
 export type ControlMachine = {
   id: string;
@@ -44,6 +52,9 @@ export type ControlMachine = {
   seen_at: string | null;
   silent: boolean;
   silent_seconds: number | null;
+  /** What is installed, by module. */
+  commits?: Record<string, string>;
+  config?: Config | null;
   programs: Program[];
 };
 

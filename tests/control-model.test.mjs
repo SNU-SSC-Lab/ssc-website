@@ -4,8 +4,8 @@ import { test } from "node:test";
 import { controlCopy } from "../lib/control-copy.ts";
 import { fill } from "../lib/reserve-copy.ts";
 import {
-  ageOf, countStates, dayOf, fittingActions, isAwaited, isOpenRequest, lastRequest, machineState, offersActions, programState,
-  reasonOf, sortPrograms, showControlLink, withRequest,
+  ageOf, compareLink, compareRecorded, countStates, dayOf, fittingActions, isAwaited, isOpenRequest, lastRequest, machineState, offersActions,
+  programState, reasonOf, sortPrograms, showControlLink, waitingJobs, withRequest,
 } from "../lib/control-model.mjs";
 
 test("only superadmins see a link to the control module", () => {
@@ -43,6 +43,40 @@ test("faults come first, then what could not be read, then stopped programs, and
   const programs = [program("a", "ok"), program("b", "stopped"), program("c", "failed"), program("d", "ok"), program("e", "failed"), program("f", "paused"), program("g", "unknown")];
   assert.deepEqual(sortPrograms(programs).map((p) => p.name), ["c", "e", "f", "g", "b", "a", "d"]);
   assert.deepEqual(programs.map((p) => p.name), ["a", "b", "c", "d", "e", "f", "g"], "the answer itself is not changed");
+});
+
+test("a program that tells its waiting jobs shows them, and the longest wait only while one waits", () => {
+  assert.equal(waitingJobs({}), null);
+  assert.equal(waitingJobs({ numbers: { other: 3 } }), null, "a number that the page does not know is not shown");
+  assert.deepEqual(waitingJobs({ numbers: { waiting: 0, oldest_wait_seconds: 0 } }), { waiting: 0, oldestMs: null });
+  assert.deepEqual(waitingJobs({ numbers: { waiting: 3, oldest_wait_seconds: 72 } }), { waiting: 3, oldestMs: 72_000 });
+  assert.deepEqual(waitingJobs({ numbers: { waiting: 3 } }), { waiting: 3, oldestMs: null });
+});
+
+test("a machine is the same as recorded only when it looked lately and every commit is equal", () => {
+  const now = "2026-12-30T03:10:00Z", A = "a".repeat(40), B = "b".repeat(40);
+  const config = (more = {}) => ({ looked_at: "2026-12-30T03:08:00Z", recorded: { worker: A, control: B }, changes: [], ...more });
+  const change = { module: "worker", count: 1, subjects: ["x"], notes: [] };
+  assert.equal(compareRecorded({ commits: {} }, now), null, "a database or an agent that does not tell it");
+  assert.equal(compareRecorded({ commits: {}, config: null }, now), null);
+  assert.deepEqual(compareRecorded({ commits: { worker: A, control: B }, config: config() }, now), { state: "same", modules: [] });
+  const recorded = { list: A, later: B, control: B, worker: A };
+  assert.deepEqual(compareRecorded({ commits: { worker: B, list: B }, config: config({ recorded, changes: [change] }) }, now), { state: "differs", modules: [
+    { module: "worker", from: B, to: A, change }, { module: "control", from: null, to: B, change: null },
+    { module: "list", from: B, to: A, change: null }, { module: "later", from: null, to: B, change: null },
+  ] }, "in the order of the screen, and what the page does not know comes last");
+  for (const more of [{ looked_at: "2026-12-30T02:55:00Z" }, { looked_at: null }, { recorded: {} }]) {
+    assert.equal(compareRecorded({ commits: { worker: A, control: B }, config: config(more) }, now)?.state, "unread");
+  }
+});
+
+test("the link to GitHub is made of known names and commits only", () => {
+  const A = "a".repeat(40), B = "b".repeat(40);
+  assert.equal(compareLink({ module: "worker", from: A, to: B }), `https://github.com/SNU-SSC-Lab/ssc-worker/compare/${A}...${B}`);
+  assert.equal(compareLink({ module: "db", from: null, to: B }), `https://github.com/SNU-SSC-Lab/ssc-db/commit/${B}`);
+  for (const item of [{ module: "list", from: A, to: B }, { module: "constructor", from: A, to: B }, { module: "worker", from: A, to: "main/../.." }]) {
+    assert.equal(compareLink(item), null);
+  }
 });
 
 test("an age is the largest whole unit that is over", () => {
