@@ -19,13 +19,19 @@ export function HelpTip({ label, text, more, href }: HelpTipProps) {
   const bubble = useRef<HTMLSpanElement>(null);
   const closing = useRef<number | undefined>(undefined);
   const fromPointer = useRef(false);
+  const hovered = useRef(false); // opened by a mouse that only passed over: its first click keeps the bubble
 
   const show = () => { window.clearTimeout(closing.current); setOpen(true); };
-  const toggle = () => { window.clearTimeout(closing.current); setOpen((was) => !was); };
+  const press = () => {
+    const keep = !open || hovered.current;
+    hovered.current = false;
+    window.clearTimeout(closing.current);
+    setOpen(keep);
+  };
   const leave = () => { window.clearTimeout(closing.current); closing.current = window.setTimeout(() => setOpen(false), GRACE_MS); };
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) { hovered.current = false; return; }
     const outside = (event: PointerEvent) => { if (!box.current?.contains(event.target as Node)) setOpen(false); };
     const escape = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
@@ -47,12 +53,12 @@ export function HelpTip({ label, text, more, href }: HelpTipProps) {
   }, [open]);
 
   return <span ref={box} className={styles.tip}
-               onPointerEnter={(event) => { if (event.pointerType === "mouse") show(); }}
+               onPointerEnter={(event) => { if (event.pointerType === "mouse") { hovered.current ||= !open; show(); } }}
                onPointerLeave={(event) => { if (event.pointerType === "mouse") leave(); }}
                onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false); }}>
     <button ref={button} type="button" className={styles.icon} aria-label={label} aria-expanded={open} aria-describedby={id}
             onPointerDown={() => { fromPointer.current = true; }}
-            onClick={() => { fromPointer.current = false; toggle(); }}
+            onClick={() => { fromPointer.current = false; press(); }}
             onFocus={(event) => {
               if (fromPointer.current) { fromPointer.current = false; return; }
               if (event.currentTarget.matches(":focus-visible")) show();
