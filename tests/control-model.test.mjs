@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { controlCopy } from "../lib/control-copy.ts";
 import { fill } from "../lib/reserve-copy.ts";
 import {
-  ageOf, compareLink, compareRecorded, countStates, dayOf, fittingActions, isAwaited, isOpenRequest, lastRequest, machineState, offersActions,
+  ageOf, compareLink, compareRecorded, countStates, dayOf, fittingActions, isAwaited, isOpenRequest, lastRequest, listed, machineState, offersActions,
   programState, reasonOf, sortPrograms, showControlLink, waitingJobs, withRequest,
 } from "../lib/control-model.mjs";
 
@@ -65,9 +65,12 @@ test("a machine is the same as recorded only when it looked lately and every com
     { module: "worker", from: B, to: A, change }, { module: "control", from: null, to: B, change: null },
     { module: "list", from: B, to: A, change: null }, { module: "later", from: null, to: B, change: null },
   ] }, "in the order of the screen, and what the page does not know comes last");
-  for (const more of [{ looked_at: "2026-12-30T02:55:00Z" }, { looked_at: null }, { recorded: {} }]) {
+  for (const more of [{ looked_at: "2026-12-30T02:55:00Z" }, { looked_at: "2099-01-01T00:00:00Z" }, { looked_at: null }, { recorded: {} }]) {
     assert.equal(compareRecorded({ commits: { worker: A, control: B }, config: config(more) }, now)?.state, "unread");
   }
+  assert.equal(compareRecorded({ commits: { worker: A, control: B }, config: config({ looked_at: "2026-12-30T03:12:00Z" }) }, now)?.state, "same", "a clock that runs a little ahead");
+  assert.deepEqual(compareRecorded({ commits: {}, config: config({ recorded: { constructor: A } }) }, now)?.modules, [{ module: "constructor", from: null, to: A, change: null }]);
+  assert.equal(listed({}, "constructor"), null);
 });
 
 test("the link to GitHub is made of known names and commits only", () => {

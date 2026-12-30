@@ -8,7 +8,7 @@ import styles from "@/app/[locale]/server/control/control.module.css";
 import portal from "@/app/[locale]/server/portal.module.css";
 import type { ControlCopy } from "@/lib/control-copy";
 import {
-  ageOf, compareLink, compareRecorded, countStates, dayOf, fittingActions, isAwaited, isOpenRequest, lastRequest, machineState, offersActions,
+  ageOf, compareLink, compareRecorded, countStates, dayOf, fittingActions, isAwaited, isOpenRequest, lastRequest, listed, machineState, offersActions,
   programState, reasonOf, sortPrograms, waitingJobs, withRequest,
 } from "@/lib/control-model.mjs";
 import { fill } from "@/lib/reserve-copy";
@@ -273,7 +273,7 @@ function Recorded({ copy: { recorded: words }, fmt, machine }: { copy: ControlCo
   const lookedAt = machine.config?.looked_at;
   if (state === "unread") return <p className={styles.note}>{lookedAt ? fill(words.unread, { age: fmt.passed(lookedAt) }) : words.neverRead}</p>;
   if (state === "same") return <p className={styles.note}>{words.same}</p>;
-  const nameOf = (module: string) => words.modules[module] ?? module;
+  const nameOf = (module: string) => listed(words.modules, module) ?? module;
   return <details className={styles.recorded}>
     <summary>{fill(words.differs, { modules: modules.map(({ module }) => nameOf(module)).join(", ") })}</summary>
     <ul>{modules.map((item) => {
@@ -282,10 +282,10 @@ function Recorded({ copy: { recorded: words }, fmt, machine }: { copy: ControlCo
       return <li key={module}>
         <strong>{nameOf(module)}</strong>
         <span className={portal.mono}>{from ? `${from.slice(0, 7)} → ${to.slice(0, 7)}` : fill(words.noRecord, { to: to.slice(0, 7) })}</span>
-        {link && <a href={link} target="_blank" rel="noopener noreferrer">{words.github}</a>}
+        {link && <a href={link} target="_blank" rel="noopener noreferrer" aria-label={`${nameOf(module)}: ${words.github}`}>{words.github}</a>}
         {change && change.subjects.length > 0 && <ul>{change.subjects.map((subject, index) => <li key={index}>{subject}</li>)}</ul>}
         {change?.count != null && change.count > change.subjects.length && <span>{fill(words.more, { n: change.count - change.subjects.length })}</span>}
-        {change && change.notes.length > 0 && <span className={styles.notes}>{change.notes.map((note) => words.notes[note] ?? note).join(" · ")}</span>}
+        {change && change.notes.length > 0 && <span className={styles.notes}>{change.notes.map((note) => listed(words.notes, note) ?? note).join(" · ")}</span>}
       </li>;
     })}</ul>
   </details>;
