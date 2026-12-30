@@ -74,7 +74,13 @@ export const controlCopy = {
       states: { pending: "적용 대기", taken: "적용 중", done: "적용 완료", failed: "적용 실패", refused: "기계가 거절", expired: "적용 안 됨", unanswered: "결과 확인 불가" },
       notes: { expired: "5분 안에 기계가 받지 않은 승인", unanswered: "기계의 결과 보고 없음. 성공 여부 모름." },
       steps: { check: "승인 확인", backup: "백업", install: "설치", verify: "설치 결과 확인", back: "이전 상태로 복구" } as Record<string, string>,
-      messages: {} as Record<string, string>,
+      messages: {
+        "went-back": "새 버전이 돌지 않아 앞의 버전으로 복구", "not-back": "앞의 버전도 확인 안 됨. 기계 직접 확인 필요", interrupted: "중간에 끊김. 새로 승인하면 이어서 진행",
+        "bad-signature": "이 기계에 등록된 패스키의 서명이 아님", "counter-went-back": "패스키 사용 횟수 감소. 복제 여부 확인 필요", "other-machine": "다른 기계의 내용",
+        "too-old": "만든 지 30분이 지난 내용", "quiet-hours": "백업과 업데이트 시간. 03~05시, 06~07시 제외", "from-differs": "설치된 버전이 승인한 내용과 다름",
+        "no-github": "GitHub 연결 실패", "changes-installer": "설치 방법이 바뀐 버전. 명령으로만 설치 가능", "not-on-main": "main에 없는 버전",
+        "not-recorded": "적어 둔 구성과 다른 내용", "newer-merge": "그사이 더 새로운 구성 등록. 새 내용 확인 필요",
+      } as Record<string, string>,
     },
     passkey: {
       title: "패스키",
@@ -235,7 +241,13 @@ export const controlCopy = {
       states: { pending: "Waiting to apply", taken: "Applying", done: "Applied", failed: "Apply failed", refused: "Refused by the machine", expired: "Not applied", unanswered: "Result unknown" },
       notes: { expired: "The machine did not take the approval within 5 minutes", unanswered: "The machine reported no result. It may have worked." },
       steps: { check: "Checking the approval", backup: "Backup", install: "Installing", verify: "Checking the result", back: "Going back" } as Record<string, string>,
-      messages: {} as Record<string, string>,
+      messages: {
+        "went-back": "The new version did not run, so the one before is back", "not-back": "The version before could not be checked either. Look at the machine", interrupted: "It was cut off. A new approval goes on from there",
+        "bad-signature": "No passkey of this machine signed it", "counter-went-back": "The passkey counts backwards. Check whether there is a copy of it", "other-machine": "It is meant for another machine",
+        "too-old": "It was made more than 30 minutes ago", "quiet-hours": "Backups and updates run now. Not between 3 and 5, nor between 6 and 7", "from-differs": "Another version is installed than the one approved",
+        "no-github": "GitHub does not answer", "changes-installer": "This version changes how it is installed, so it needs a command", "not-on-main": "This version is not on main",
+        "not-recorded": "The recorded setup says something else", "newer-merge": "A newer setup was recorded meanwhile. Look at it again",
+      } as Record<string, string>,
     },
     passkey: {
       title: "Passkeys",
