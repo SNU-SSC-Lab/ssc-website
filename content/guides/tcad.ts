@@ -9,7 +9,6 @@ export const tcad: Guide = {
   date: "2026-12-30",
   pinned: true,
   lead: "동아리 PC의 TCAD(Synopsys Sentaurus)를 예약해서 나눠 쓰는 방법이에요.",
-  notice: { badge: "PC 적용 전", text: ["지금은 사이트에서 예약만 돼요. 예약 없이 켠 TCAD를 닫는 일, 알림, 터미널 명령 ", { code: "ssc-tcad" }, "는 PC에 설치한 뒤부터 적용돼요."] },
   action: { label: "예약하러 가기", path: "/server/reserve" },
   sections: [
     {

@@ -51,14 +51,10 @@ test("every help icon has its texts and leads to a section that exists", () => {
   }
 });
 
-test("tcad guide states pre-PC-install notice and extension rule accurately", () => {
+test("the TCAD guide tells the rules that the PC keeps since 2026-12-30, without a notice that it does not", () => {
   const tcad = guides.find((one) => one.slug === "tcad");
-  assert.ok(tcad?.notice, "tcad guide has an optional pre-install notice");
-  assert.equal(tcad.notice.badge, "PC 적용 전");
-  const noticeText = Array.isArray(tcad.notice.text)
-    ? tcad.notice.text.map((p) => (typeof p === "string" ? p : "code" in p ? p.code : p.strong)).join("")
-    : tcad.notice.text;
-  assert.equal(noticeText, "지금은 사이트에서 예약만 돼요. 예약 없이 켠 TCAD를 닫는 일, 알림, 터미널 명령 ssc-tcad는 PC에 설치한 뒤부터 적용돼요.");
+  assert.ok(tcad);
+  assert.equal(tcad.notice, undefined);
   const rules = tcad.sections.find((s) => s.id === "rules");
   const changeRow = rules?.table?.rows.find(([name]) => name === "바꾸기");
   assert.ok(changeRow && typeof changeRow[1] === "string" && changeRow[1].includes("늘리는 것은 뒤에 다른 예약이 없을 때만"));
