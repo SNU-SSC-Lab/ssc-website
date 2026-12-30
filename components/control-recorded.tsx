@@ -4,7 +4,7 @@
 // by a passkey over the exact text of the plan. The machine checks it itself, so nothing on this page has to be trusted for it.
 
 import { unstable_isUnrecognizedActionError, unstable_rethrow } from "next/navigation";
-import { useRef, useState, type ReactNode } from "react";
+import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { ApproveAnswer, applyAction } from "@/app/[locale]/server/control/actions";
 import styles from "@/app/[locale]/server/control/control.module.css";
@@ -12,7 +12,7 @@ import portal from "@/app/[locale]/server/portal.module.css";
 import { useKept } from "@/components/kept-state";
 import type { Fmt, OnAnswer } from "@/components/server-control";
 import type { ControlCopy } from "@/lib/control-copy";
-import { base64url, compareLink, compareRecorded, isOpenApply, isPlanOfNow, listed, machineState, pem, readPlan, withApply } from "@/lib/control-model.mjs";
+import { applySteps, base64url, compareLink, compareRecorded, isOpenApply, isPlanOfNow, listed, machineState, pem, readPlan, withApply } from "@/lib/control-model.mjs";
 import { fill } from "@/lib/reserve-copy";
 import type { Apply, Assertion, ControlMachine } from "@/lib/server/control-db";
 
@@ -28,50 +28,65 @@ type Refusal = { text: string; after: number | undefined };
 
 export function Recorded({ copy, fmt, machine, approve }: { copy: ControlCopy; fmt: Fmt; machine: ControlMachine; approve: Approve }) {
   const [refusal, setRefusal] = useKept<Refusal | null>(`refusal ${machine.id}`, null); // here and not at the button, which goes away with the plan
-  const last = machine.apply && Date.parse(fmt.now) - Date.parse(machine.apply.requested_at) < DAY_MS ? machine.apply : null;
+  const { apply } = machine, last = apply && Date.parse(fmt.now) - Date.parse(apply.requested_at) < DAY_MS ? apply : null;
+  if (isOpenApply(last)) return <Running copy={copy} fmt={fmt} machine={machine} apply={last!} />;
   return <>
-    {machineState(machine) === "reporting" && <Compared copy={copy} fmt={fmt} machine={machine} approve={approve} onRefusal={setRefusal} />}
-    {refusal && refusal.after === machine.apply?.id && <p className={styles.refusal} role="alert">{refusal.text}</p>}
     {last && <LastApply copy={copy} fmt={fmt} apply={last} />}
+    {machineState(machine) === "reporting" && <Version copy={copy} fmt={fmt} machine={machine} approve={approve} onRefusal={setRefusal} />}
+    {refusal && refusal.after === machine.apply?.id && <p className={styles.refusal} role="alert">{refusal.text}</p>}
   </>;
 }
 
-type ComparedProps = { copy: ControlCopy; machine: ControlMachine; onRefusal: (refusal: Refusal | null) => void };
+type Item = { module: string; from: string | null; to: string };
 
-function Compared({ copy, fmt, machine, approve, onRefusal }: ComparedProps & { fmt: Fmt; approve: Approve }) {
+/** What is installed, or the version that waits: what it is, what it changes, what it stops, and the one thing to press. */
+function Version({ copy, fmt, machine, approve, onRefusal }: { copy: ControlCopy; fmt: Fmt; machine: ControlMachine; approve: Approve; onRefusal: (refusal: Refusal | null) => void }) {
   const words = copy.recorded;
+  const [opened, setOpened] = useKept<string | null>(`approval ${machine.id}`, null);
   const compared = compareRecorded(machine, fmt.now);
   if (!compared) return <p className={styles.note}>{words.none}</p>;
-  const { state, modules } = compared;
-  const lookedAt = machine.config?.looked_at;
-  const nameOf = (module: string) => listed(words.modules, module) ?? module;
+  const lookedAt = machine.config?.looked_at, plan = readPlan(opened ?? machine.config?.plan, machine.id);
+  if (compared.state === "unread") return <p className={styles.note}>{lookedAt ? fill(words.unread, { age: fmt.passed(lookedAt) }) : words.neverRead}</p>;
+  // a plan although nothing differs: the last apply failed, and nobody knows yet what runs there
+  const isAgain = compared.state === "same" && Boolean(machine.config?.plan) && plan !== null && approve !== null;
+  if (compared.state === "same" && !isAgain) return <p className={styles.note}>{words.same}</p>;
+  // what is on the screen while a finger is asked for is what gets signed, also when the page refreshes behind it
+  const items: Item[] = plan && (opened !== null || isAgain) ? plan.modules : compared.modules;
+  const changeOf = ({ module, to }: Item) => compared.modules.find((m) => m.module === module && m.to === to)?.change;
+  return <section className={styles.update} aria-label={isAgain ? words.again : words.due}>
+    <p><strong>{isAgain ? words.again : words.due}</strong></p>
+    <p>{isAgain ? words.againNote : words.dueNote}</p>
+    {items.map((item) => {
+      const change = changeOf(item), more = (change?.count ?? 0) - (change?.subjects.length ?? 0);
+      return <dl key={item.module}>
+        <div><dt>{words.target}</dt><dd><strong>{listed(words.modules, item.module) ?? item.module}</strong></dd></div>
+        <div><dt>{words.version}</dt><dd><Move words={words} item={item} /></dd></div>
+        {change && change.subjects.length > 0 && <div><dt>{words.changes}</dt><dd><ul>{change.subjects.map((subject, index) => <li key={index}>{subject}</li>)}{more > 0 && <li>{fill(words.more, { n: more })}</li>}</ul></dd></div>}
+        {change && change.notes.length > 0 && <div><dt>{words.effect}</dt><dd>{change.notes.map((note) => listed(words.notes, note) ?? note).join(" · ")}</dd></div>}
+      </dl>;
+    })}
+    {!plan && approve && <p className={styles.note}>{words.byHand}</p>}
+    {plan && approve && <Approval copy={copy} machine={machine} approve={approve} onRefusal={onRefusal} opened={opened} setOpened={setOpened} />}
+  </section>;
+}
+
+function Move({ words, item }: { words: ControlCopy["recorded"]; item: Item }) {
+  const { from, to } = item, link = compareLink(item);
   return <>
-    {state === "unread" && <p className={styles.note}>{lookedAt ? fill(words.unread, { age: fmt.passed(lookedAt) }) : words.neverRead}</p>}
-    {state === "same" && <p className={styles.note}>{words.same}</p>}
-    {/* a plan although nothing differs: the last apply failed, and nobody knows yet what runs there */}
-    {state === "same" && machine.config?.plan && approve && !isOpenApply(machine.apply) && <Approval copy={copy} machine={machine} approve={approve} onRefusal={onRefusal} nameOf={nameOf} />}
-    {state === "differs" && <details className={styles.recorded}>
-      <summary>{fill(words.differs, { modules: modules.map(({ module }) => nameOf(module)).join(", ") })}</summary>
-      <div className={styles.preview}>
-        <ul>{modules.map(({ change, ...item }) => <li key={item.module}>
-          <Move words={words} name={nameOf(item.module)} item={item} />
-          {change && change.subjects.length > 0 && <ul>{change.subjects.map((subject, index) => <li key={index}>{subject}</li>)}</ul>}
-          {change?.count != null && change.count > change.subjects.length && <span>{fill(words.more, { n: change.count - change.subjects.length })}</span>}
-          {change && change.notes.length > 0 && <span className={styles.notes}>{change.notes.map((note) => listed(words.notes, note) ?? note).join(" · ")}</span>}
-        </li>)}</ul>
-        {approve && !isOpenApply(machine.apply) && <Approval copy={copy} machine={machine} approve={approve} onRefusal={onRefusal} nameOf={nameOf} />}
-      </div>
-    </details>}
+    <span className={styles.commits}>{from ? `${from.slice(0, 7)} → ${to.slice(0, 7)}` : fill(words.noRecord, { to: to.slice(0, 7) })}</span>
+    {link && <>{" "}<a href={link} target="_blank" rel="noopener noreferrer" aria-label={`${listed(words.modules, item.module) ?? item.module}: ${words.github}`}>{words.github}</a></>}
   </>;
 }
 
-function Move({ words, name, item }: { words: ControlCopy["recorded"]; name: string; item: { module: string; from: string | null; to: string } }) {
-  const { from, to } = item, link = compareLink(item);
-  return <>
-    <strong>{name}</strong>
-    <span className={portal.mono}>{from ? `${from.slice(0, 7)} → ${to.slice(0, 7)}` : fill(words.noRecord, { to: to.slice(0, 7) })}</span>
-    {link && <a href={link} target="_blank" rel="noopener noreferrer" aria-label={`${name}: ${words.github}`}>{words.github}</a>}
-  </>;
+/** An apply under way: every step, where it stands, and that the stop in between is meant. */
+function Running({ copy: { apply: say, recorded: words }, fmt, machine, apply }: { copy: ControlCopy; fmt: Fmt; machine: ControlMachine; apply: Apply }) {
+  return <section className={styles.update} aria-label={say.states.taken}>
+    <p role="status" data-status={apply.state}><strong>{say.states[apply.state]}</strong> {fill(say.running, { age: fmt.passed(apply.requested_at) })}</p>
+    <ol className={styles.steps}>{applySteps(machine.id, apply).map(({ step, is }) =>
+      <li key={step} data-is={is} aria-current={is === "now" ? "step" : undefined}>{listed(say.steps, step) ?? step}<span className="sr-only"> {say.stepIs[is]}</span></li>)}</ol>
+    {listed(say.usual, machine.id) && <p className={styles.note}>{listed(say.usual, machine.id)}</p>}
+    <p className={styles.note}>{words.mayLeave}</p>
+  </section>;
 }
 
 /** What the browser says when somebody closes its window, when no passkey is on this device, or when it knows none at all. */
@@ -103,10 +118,11 @@ function useOnce() {
   return [isBusy, once] as const;
 }
 
-/** The button, and then what exactly gets signed. The plan stays the one that was opened, also when the page refreshes behind it. */
-function Approval({ copy, machine, approve, onRefusal, nameOf }: ComparedProps & { approve: NonNullable<Approve>; nameOf: (module: string) => string }) {
-  const { recorded: words, apply: say } = copy;
-  const [opened, setOpened] = useKept<string | null>(`approval ${machine.id}`, null);
+/** The button, and then the finger. What gets signed stands above it. */
+function Approval({ copy, machine, approve, onRefusal, opened, setOpened }: {
+  copy: ControlCopy; machine: ControlMachine; approve: NonNullable<Approve>; onRefusal: (refusal: Refusal | null) => void; opened: string | null; setOpened: (plan: string | null) => void;
+}) {
+  const { apply: say } = copy;
   const [isBusy, startOnce] = useOnce();
   const button = useRef<HTMLButtonElement>(null);
   const plan = machine.config?.plan;
@@ -148,10 +164,9 @@ function Approval({ copy, machine, approve, onRefusal, nameOf }: ComparedProps &
 
   return <div className={styles.approval}>
     {opened === null
-      ? <button ref={button} type="button" className={portal.ghostButton} onClick={open}>{say.open}</button>
-      : <div className={styles.form} role="group" aria-label={say.open} onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); if (!isBusy) close(); } }}>
+      ? <button ref={button} type="button" className={portal.saveButton} onClick={open}>{say.open}</button>
+      : <div role="group" aria-label={say.open} onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); if (!isBusy) close(); } }}>
         <p>{fill(say.target, { machine: machine.name })}</p>
-        <ul>{read.modules.map((item) => <li key={item.module}><Move words={words} name={nameOf(item.module)} item={item} /></li>)}</ul>
         <div className={styles.buttons}>
           <button type="button" className={portal.saveButton} autoFocus disabled={isBusy} onClick={confirm}>{isBusy ? say.busy : say.confirm}</button>
           <button type="button" className={portal.ghostButton} disabled={isBusy} onClick={close}>{copy.cancel}</button>
@@ -160,17 +175,16 @@ function Approval({ copy, machine, approve, onRefusal, nameOf }: ComparedProps &
   </div>;
 }
 
-function LastApply({ copy, fmt, apply }: { copy: ControlCopy; fmt: Fmt; apply: Apply }) {
-  const { apply: say } = copy;
-  const isOpen = isOpenApply(apply);
-  const step = apply.step && (listed(say.steps, apply.step) ?? apply.step);
-  const note: ReactNode = apply.state === "expired" || apply.state === "unanswered" ? say.notes[apply.state]
-    : apply.message && (listed(say.messages, apply.message) ?? fmt.reason(apply.message));
-  return <p className={styles.note} role="status">
-    <span className={portal.badge} data-tone={TONES[apply.state]} data-status={apply.state}>{say.states[apply.state]}</span>{" "}
-    {[step && (isOpen || apply.state === "failed") ? step : null, isOpen ? fill(say.running, { age: fmt.passed(apply.requested_at) }) : fmt.at(apply.finished_at ?? apply.requested_at), note]
-      .filter(Boolean).join(" · ")}
-  </p>;
+/** How the last apply ended, for a day. */
+function LastApply({ copy: { apply: say }, fmt, apply }: { copy: ControlCopy; fmt: Fmt; apply: Apply }) {
+  const { state, step, message, requested_at, finished_at } = apply;
+  const note = state === "expired" || state === "unanswered" ? say.notes[state] : message && (listed(say.messages, message) ?? fmt.reason(message));
+  const took = state === "done" && finished_at && fill(say.took, { age: fmt.age(Date.parse(finished_at) - Date.parse(requested_at)) });
+  return <div className={styles.ending} data-tone={TONES[state]}>
+    <p role="status"><span className={portal.badge} data-tone={TONES[state]} data-status={state}>{say.states[state]}</span>{" "}
+      {[fmt.at(finished_at ?? requested_at), took].filter(Boolean).join(" · ")}</p>
+    {note && <p>{[state === "failed" && step && step !== "back" && (listed(say.steps, step) ?? step), note].filter(Boolean).join(" · ")}</p>}
+  </div>;
 }
 
 /** A passkey of this device, and its public key as the text that root puts on the machines. This site keeps neither. */

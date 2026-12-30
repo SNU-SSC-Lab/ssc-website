@@ -39,13 +39,13 @@
 .cell[data-wide] { grid-column: span 2; }
 .upkeep { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-1); min-height: 40px; padding: var(--sp-1) var(--sp-2); border: 1px solid var(--line); background: var(--surface); font-size: var(--fs-label); line-height: 1.3; }
 .head { display: flex; flex-wrap: wrap; align-items: center; justify-self: start; gap: var(--sp-1) var(--sp-2); min-height: 40px; padding: 0 0 0 var(--sp-1); border: 0; background: transparent; font-size: var(--fs-body); }
-.guest > .head { max-width: 50%; }                                                       /* a line comes down right of it */
+.guest > .head { max-width: 50%; margin-bottom: var(--sp-2); }                           /* a line comes down right of it, and one runs under it */
 .pad:hover, .cell:hover, .upkeep:hover { border-color: var(--ink); }
-.head > span { padding: 2px 5px; background: var(--surface); }
+.head > span { margin-right: var(--sp-1); padding: 2px 5px; background: var(--surface); }
 :is(.head, .inspector) [data-tone] { font-family: var(--font-sans); font-weight: 600; letter-spacing: .02em; }   /* Plex Mono has no Korean */
 .head:hover strong { text-decoration: underline; text-underline-offset: 4px; }
 .plan button[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--paper); }
-.plan button[aria-pressed="true"] :is(span, .wave) { --tone: var(--paper); color: var(--paper); }
+.plan button[aria-pressed="true"] :is(span, .wave) { --tone: var(--paper); background: transparent; color: var(--paper); }
 .plan button[data-back] { border-color: var(--line); background: transparent; }     /* it steps back, and stays readable */
 .plan button[data-back] :is(strong, .wave) { color: var(--muted); }
 .plan strong { word-break: keep-all; }                                                  /* Korean names on the English page too */
@@ -59,7 +59,7 @@
 .wave path { fill: none; stroke: currentColor; stroke-width: 1.6; vector-effect: non-scaling-stroke; }
 .wave[data-wave="failed"] { color: var(--signal); }
 .wave[data-wave="unknown"] path { stroke-dasharray: 3 3; }
-.wave[data-past], .wave:is([data-wave="stopped"], [data-wave="unknown"]) { color: var(--muted); }
+.wave[data-past], .wave:is([data-wave="stopped"], [data-wave="idle"], [data-wave="unknown"]) { color: var(--muted); }
 
 /* ---- the lines */
 .wires { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
@@ -113,9 +113,11 @@
 /* ---- the open faults above, and what happened below */
 .live { margin: 0; color: var(--muted); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
 .alarms { display: flex; flex-wrap: wrap; gap: var(--sp-2); padding: 0; list-style: none; }
+.alarms button[data-news] { border-color: var(--ink); background: var(--surface); }
 .alarms button { display: flex; flex-wrap: wrap; gap: 0 var(--sp-3); min-height: 40px; align-items: center; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--signal); border-left-width: 3px; background: color-mix(in srgb, var(--signal) 7%, var(--surface)); color: var(--ink); font-size: var(--fs-sm); text-align: left; cursor: pointer; }
 .alarms button:hover { border-color: var(--ink); }
 .alarms span { color: var(--signal); }
+.alarms [data-news] span { color: var(--ink); }
 .log { display: grid; gap: var(--sp-3); }
 .log h2 { margin: 0; font-size: var(--fs-h3); }
 .log ol { max-height: 288px; margin: 0; padding: 0; overflow-y: auto; border: 1px solid var(--line-strong); background: var(--surface); list-style: none; }

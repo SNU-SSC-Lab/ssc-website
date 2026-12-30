@@ -14,7 +14,7 @@ import { Passkeys, Recorded, type Approve } from "@/components/control-recorded"
 import { KeepState } from "@/components/kept-state";
 import type { ControlCopy } from "@/lib/control-copy";
 import { GROUPS, findPart, placeOf, readLines, type Group } from "@/lib/control-map.mjs";
-import { ageOf, countStates, dayOf, isAwaited, lastRequest, machineState, programState, reasonOf, sortPrograms, waitingJobs } from "@/lib/control-model.mjs";
+import { ageOf, countStates, dayOf, isAwaited, lastRequest, machineState, programState, reasonOf, sortPrograms, versionState, waitingJobs } from "@/lib/control-model.mjs";
 import { fill } from "@/lib/reserve-copy";
 import type { ControlAnswer, ControlMachine, ControlVisit, Incident, Program, RecentRequest } from "@/lib/server/control-db";
 
@@ -188,6 +188,7 @@ export function ServerControl({ copy, initial, request, apply }: { copy: Control
     <section className={styles.section} aria-labelledby="control-faults">
       <h2 id="control-faults">{open.length > 0 ? fill(copy.openFaults, { n: open.length }) : copy.noOpenFaults}</h2>
       {view === "plan" && open.length > 0 && <Alarms copy={copy} fmt={fmt} data={data} onPick={pick} />}
+      {view === "plan" && <News copy={copy} fmt={fmt} machines={machines} onPick={pick} />}
       {view === "table" && open.length > 0 && <Faults copy={copy} fmt={fmt} incidents={open} silent={silentOf(machines)} labelledBy="control-faults" />}
       <p className={isOld ? portal.alert : plan.live}>
         <span role="status">{isOld && copy.old}</span>{" "}
@@ -229,6 +230,19 @@ function Alarms({ copy, fmt, data: { machines, open_incidents }, onPick }: { cop
       {incident.reason && <span>{fmt.reason(incident.reason)}</span>}</>;
     return <li key={incident.id}><button type="button" disabled={!part} onClick={() => part && onPick(part)}>{words}</button></li>;
   })}</ul>;
+}
+
+/** What waits for the owner or is being installed, on which machine. No fault, so it has its own colour. */
+function News({ copy, fmt, machines, onPick }: { copy: ControlCopy; fmt: Fmt; machines: ControlMachine[]; onPick: (key: string) => void }) {
+  const news = machines.flatMap((machine) => {
+    const state = versionState(machine, fmt.now);
+    return state ? [{ machine, state }] : [];
+  });
+  if (news.length === 0) return null;
+  return <ul className={plan.alarms}>{news.map(({ machine, state }) => <li key={machine.id}><button type="button" data-news onClick={() => onPick(machine.id)}>
+    <strong>{machine.name}</strong>
+    <span>{state === "due" ? copy.recorded.due : `${copy.apply.states.taken} · ${fill(copy.apply.running, { age: fmt.passed(machine.apply!.requested_at) })}`}</span>
+  </button></li>)}</ul>;
 }
 
 /** Everything in full, for whoever wants to read and compare. */

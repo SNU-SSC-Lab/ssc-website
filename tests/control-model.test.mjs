@@ -4,8 +4,8 @@ import { test } from "node:test";
 import { controlCopy } from "../lib/control-copy.ts";
 import { fill } from "../lib/reserve-copy.ts";
 import {
-  ageOf, base64url, compareLink, compareRecorded, countStates, dayOf, fittingActions, isAwaited, isOpenApply, isOpenRequest, isPlanOfNow, lastRequest, listed,
-  machineState, pem, programState, readPlan, reasonOf, sortPrograms, showControlLink, waitingJobs, withApply, withRequest,
+  ageOf, applySteps, base64url, compareLink, compareRecorded, countStates, dayOf, fittingActions, isAwaited, isOpenApply, isOpenRequest, isPlanOfNow, lastRequest, listed,
+  machineState, pem, programState, readPlan, reasonOf, sortPrograms, showControlLink, versionState, waitingJobs, withApply, withRequest,
 } from "../lib/control-model.mjs";
 
 test("only superadmins see a link to the control module", () => {
@@ -95,6 +95,37 @@ test("a plan is read from the text that gets signed, and anything else offers no
 test("only a plan of now may be signed: an old one is refused, and one with a date ahead would open the machine later", () => {
   const now = Date.parse("2026-12-30T03:03:00Z"), isOfNow = (minutes) => isPlanOfNow({ madeAt: now + minutes * 60_000 }, now);
   assert.deepEqual([-7 * 1440, -31, -29, 0, 4, 6, 7 * 1440, NaN].map(isOfNow), [false, false, true, true, true, false, false, false]);
+});
+
+test("a timer that waits for its first run since the reboot is no riddle, and any other unknown state is one", () => {
+  const timer = { name: "backup", kind: "timer", status: "unknown", reason: "completion-unconfirmed", next_at: "2026-12-30T18:00:00Z" };
+  assert.equal(programState(timer), "idle");
+  assert.equal(programState({ ...timer, next_at: null }), "unknown");
+  assert.equal(programState({ ...timer, reason: "systemctl-timeout" }), "unknown");
+  assert.equal(programState({ ...timer, status: "failed" }), "failed");
+  assert.deepEqual(countStates([timer, program("a", "ok")]), [["ok", 1], ["idle", 1]]);
+});
+
+test("the steps of an apply stand in the order in which the machine does them", () => {
+  const is = (id, state, step) => applySteps(id, { state, step }).map((s) => `${s.step} ${s.is}`);
+  assert.deepEqual(is("worker", "pending", null), ["sent now", "check next", "install next"]);
+  assert.deepEqual(is("worker", "taken", null), ["sent past", "check now", "install next"]);
+  assert.deepEqual(is("worker", "taken", "install"), ["sent past", "check past", "install now"]);
+  assert.deepEqual(is("worker", "taken", "back"), ["sent past", "check past", "install past", "back now"]);
+  assert.deepEqual(is("db", "taken", "backup"), ["sent past", "check past", "backup now", "install next"]);
+  assert.deepEqual(is("later", "taken", "melt"), ["sent past", "melt now"]);
+  for (const id of ["worker", "db"]) for (const { step } of applySteps(id, { state: "taken", step: "back" })) for (const copy of Object.values(controlCopy)) assert.ok(copy.apply.steps[step], step);
+});
+
+test("a version waits only on a machine that reports, and an apply that is open goes first", () => {
+  const A = "a".repeat(40), B = "b".repeat(40), now = "2026-12-30T03:10:00Z";
+  const due = machine({ commits: { worker: A }, config: { looked_at: "2026-12-30T03:08:00Z", recorded: { worker: B }, changes: [] }, apply: null });
+  assert.equal(versionState(due, now), "due");
+  assert.equal(versionState({ ...due, apply: { state: "taken" } }, now), "running");
+  assert.equal(versionState({ ...due, apply: { state: "failed" } }, now), "due");
+  assert.equal(versionState({ ...due, commits: { worker: B } }, now), null);
+  assert.equal(versionState({ ...due, silent: true }, now), null);
+  assert.equal(versionState({ ...due, config: null }, now), null);
 });
 
 test("an open apply makes the page ask often", () => {
