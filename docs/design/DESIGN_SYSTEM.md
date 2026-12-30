@@ -142,6 +142,7 @@ SiteFooter
 | 카드 | `.pj-card` | 그림·표·단계가 한 묶음일 때만 | 짧은 글을 카드로 감싸기 | `projects-page.tsx` |
 | 표·폼 | `portal.module.css`의 `.table`, `.search`, `.badge` | 포털과 관리 화면 | 세로 줄무늬, 둥근 입력창 | `member-admin.tsx` |
 | 모달 | `.modal-backdrop`, `.gallery-modal` | 사진 크게 보기 | 본문 내용을 숨기기 | `section-pages.tsx` |
+| 평면도 | `control-plan.tsx`, `lib/control-map.mjs` | 기계와 프로그램이 서로 무엇을 주고받는지 보여 줄 때. 상태는 논리 파형(High 켜짐, 클록 주기 실행, Low 멈춤, X 고장, Z 확인 불가)과 말을 함께 쓴다 | 재지 않은 신호를 흐르는 것처럼 그리기, 색으로만 상태 구분 | `server-control.tsx` |
 | 도움말 | `HelpTip`(`help-tip.tsx`) | 뜻이 바로 보이지 않는 말 옆. 한두 줄 설명과 안내서 링크 | 꼭 알아야 할 규칙을 여기에만 적기 | `server-reservation.tsx` |
 | 빈 상태 | `.empty-state` | 결과나 자료가 없을 때 한 문장 | 빈 화면 그대로 두기 | `schedule-page.tsx` |
 
@@ -160,6 +161,7 @@ SiteFooter
 | 지시선 그리기 | 섹션이 화면에 들어올 때 한 번 | 라벨 앞 선이 그려지고 내용이 투명도로 나타난다 (`data-reveal`) |
 | 신호 흐름 | 링크의 hover·포커스 | 아래 선이 왼쪽에서 오른쪽으로 |
 | 도해 그리기 | 도해와 푸터 글자가 화면에 들어올 때 한 번 | 선이 0.9초 동안 그려진다 (`Draw`, `.traced`) |
+| 신호 한 번 | 평면도에서 칸을 고르거나 가리킬 때, 새 보고가 왔을 때 | 이어진 선을 따라 짧은 신호가 차례로 한 번 지나간다. 되풀이하지 않는다 |
 | 행 채우기 | 링크 행의 hover·포커스 | 잉크가 아래에서 위로 찬다 |
 | 펼침 | 메뉴, FAQ | 위에서 아래로, 튕김 없음 |
 | 읽는 만큼 밝아짐 | 소개의 선언문 | 스크롤에 따라 단어가 진해진다 (`ScrollWords`) |

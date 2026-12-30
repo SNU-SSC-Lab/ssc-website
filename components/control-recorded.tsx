@@ -137,7 +137,7 @@ function Approval({ copy, machine, approve, onRefusal, nameOf }: ComparedProps &
   return <div className={styles.approval}>
     {opened === null
       ? <button ref={button} type="button" className={portal.ghostButton} onClick={() => { setOpened(plan ?? null); onRefusal(null); }}>{say.open}</button>
-      : <div className={styles.form} role="group" aria-label={say.open} onKeyDown={(event) => { if (event.key === "Escape" && !isBusy) close(); }}>
+      : <div className={styles.form} role="group" aria-label={say.open} onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); if (!isBusy) close(); } }}>
         <p>{fill(say.target, { machine: machine.name })}</p>
         <ul>{read.modules.map((item) => <li key={item.module}><Move words={words} name={nameOf(item.module)} item={item} /></li>)}</ul>
         <div className={styles.buttons}>
