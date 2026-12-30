@@ -170,10 +170,14 @@ export function ServerControl({ copy, initial, request, apply }: { copy: Control
   const press: Press = isOld ? null : { request, onAnswer }, approve = isOld ? null : { apply, onAnswer };
 
   const pick = (key: string | null) => {
-    if (picked === null) opener.current = document.activeElement;
+    // what lies over the plan is left to where it was opened, and a cell beside the details to itself
+    if (picked === null || !details.current?.contains(document.activeElement)) opener.current = document.activeElement;
     flushSync(() => setPicked(key));
     // the focus goes into details that lie over the plan, and back to what opened them
-    if (key === null) { if (opener.current instanceof HTMLElement) opener.current.focus(); }
+    if (key === null) {
+      const back = opener.current?.isConnected ? opener.current : document.querySelector(`[data-pick="${CSS.escape(picked ?? "")}"]`);
+      if (back instanceof HTMLElement) back.focus();
+    }
     else if (isNarrow) details.current?.focus();
   };
   const leave = (event: KeyboardEvent) => {
