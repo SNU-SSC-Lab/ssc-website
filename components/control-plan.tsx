@@ -39,14 +39,14 @@ export function ControlPlan({ copy, fmt, machines, lines, group, picked, onPick 
     <div className={styles.outside}>
       {OUTSIDE.map((id) => <Part key={id} part={`@${id}`} className={styles.pad} style={{ gridArea: id }} {...shared}><strong>{copy.plan.outside[id].name}</strong></Part>)}
     </div>
-    <section className={`${styles.machine} ${styles.host}`} data-part={host && HOST} data-state={host && machineState(host)} aria-label={host?.name}>
+    {(host || guests.length > 0) && <section className={`${styles.machine} ${styles.host}`} data-part={host && HOST} data-state={host && machineState(host)} aria-label={host?.name}>
       {host && <Head machine={host} {...shared} />}
       <div className={styles.halves}>{guests.map((machine) => <section key={machine.id} className={`${styles.machine} ${styles.guest}`} data-part={machine.id} data-state={machineState(machine)} aria-label={machine.name}>
         <Head machine={machine} {...shared} />
         <Cells machine={machine} {...shared} />
       </section>)}</div>
       {host && <div className={`${styles.halves} ${styles.strip}`}><Cells machine={host} isSplit {...shared} /></div>}
-    </section>
+    </section>}
     {others.map((machine) => <section key={machine.id} className={`${styles.machine} ${styles.other}`} data-part={machine.id} data-state={machineState(machine)} aria-label={machine.name}>
       <div className={`${styles.halves} ${styles.strip}`}><Cells machine={machine} isSplit head={<Head machine={machine} {...shared} />} {...shared} /></div>
     </section>)}
@@ -100,11 +100,11 @@ function CellState({ copy, fmt, program, isSilent, isShort }: { copy: ControlCop
     : jobs ? (jobs.waiting === 0 ? copy.noJobs : fill(copy.jobs, { n: jobs.waiting }))
     : program.kind === "timer" ? program.last_ok_at && fmt.at(program.last_ok_at)
     : program.since && fill(copy.plan.lasting, { age: fmt.passed(program.since) });
+  const more = isOpenRequest(request) ? `${copy.actions[request!.action]} ${copy.requestStates[request!.state]}` : isShort ? null : news;
   return <span className={styles.says}>
     <Wave state={state} kind={program.kind} isPast={isSilent} />
-    {isOpenRequest(request) ? <span>{copy.actions[request!.action]} {copy.requestStates[request!.state]}</span>
-      : news && !isShort ? <><span className="sr-only">{word}, </span>{news}</>
-      : <span className={state === "ok" && !isSilent ? "sr-only" : undefined}>{word}</span>}
+    <span className={state === "ok" && !isSilent ? "sr-only" : undefined}>{word}{more && ","}</span>
+    {more}
   </span>;
 }
 

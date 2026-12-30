@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import type { applyAction } from "@/app/[locale]/server/control/actions";
 import styles from "@/app/[locale]/server/control/control.module.css";
@@ -11,6 +11,7 @@ import { ControlLog } from "@/components/control-log";
 import { ControlPlan } from "@/components/control-plan";
 import { ProgramControl, RequestNote, RequestState, TONES, type Press, type RequestAction } from "@/components/control-program";
 import { Passkeys, Recorded, type Approve } from "@/components/control-recorded";
+import { KeepState } from "@/components/kept-state";
 import type { ControlCopy } from "@/lib/control-copy";
 import { GROUPS, findPart, placeOf, readLines, type Group } from "@/lib/control-map.mjs";
 import { ageOf, countStates, dayOf, isAwaited, lastRequest, machineState, programState, reasonOf, sortPrograms, waitingJobs } from "@/lib/control-model.mjs";
@@ -158,6 +159,7 @@ export function ServerControl({ copy, initial, request, apply }: { copy: Control
   const [group, setGroup] = useState<Group | null>(null);
   const [asked, setPicked] = useState<string | null>(null);
   const details = useRef<HTMLElement>(null);
+  const opener = useRef<Element | null>(null);
   const [isNarrow, stage] = useIsNarrow();
   const fmt = formatters(copy, data.now);
   const shownAt = `${fmt.at(data.now)}:${data.now.slice(17, 19)}`; // seconds are the same in every time zone
@@ -168,14 +170,17 @@ export function ServerControl({ copy, initial, request, apply }: { copy: Control
   const press: Press = isOld ? null : { request, onAnswer }, approve = isOld ? null : { apply, onAnswer };
 
   const pick = (key: string | null) => {
-    const before = picked;
+    if (picked === null) opener.current = document.activeElement;
     flushSync(() => setPicked(key));
-    // the focus goes into details that lie over the plan, and back to the cell when they close
-    if (key !== null) { if (isNarrow) details.current?.focus(); }
-    else if (before) document.querySelector<HTMLElement>(`[data-pick="${CSS.escape(before)}"]`)?.focus();
+    // the focus goes into details that lie over the plan, and back to what opened them
+    if (key === null) { if (opener.current instanceof HTMLElement) opener.current.focus(); }
+    else if (isNarrow) details.current?.focus();
+  };
+  const leave = (event: KeyboardEvent) => {
+    if (event.key === "Escape" && !event.defaultPrevented && picked !== null && view === "plan") pick(null);
   };
 
-  return <div className={`${styles.screen} ${isOld ? styles.faded : ""}`}>
+  return <KeepState><div className={`${styles.screen} ${isOld ? styles.faded : ""}`} onKeyDown={leave}>
     <section className={styles.section} aria-labelledby="control-faults">
       <h2 id="control-faults">{open.length > 0 ? fill(copy.openFaults, { n: open.length }) : copy.noOpenFaults}</h2>
       {view === "plan" && open.length > 0 && <Alarms copy={copy} fmt={fmt} data={data} onPick={pick} />}
@@ -199,7 +204,7 @@ export function ServerControl({ copy, initial, request, apply }: { copy: Control
       </div>
       {view === "plan" && <div ref={stage} className={plan.stage} data-narrow={isNarrow || undefined}>
         <ControlPlan copy={copy} fmt={fmt} machines={machines} lines={lines} group={group} picked={picked} onPick={(key) => pick(key === picked ? null : key)} />
-        <ControlInspector ref={details} copy={copy} fmt={fmt} machines={machines} lines={lines} picked={picked} onPick={pick} press={press} approve={approve} isCompared={isCompared} />
+        <ControlInspector ref={details} isOver={isNarrow && picked !== null} copy={copy} fmt={fmt} machines={machines} lines={lines} picked={picked} onPick={pick} press={press} approve={approve} isCompared={isCompared} />
       </div>}
     </div>
 
@@ -207,7 +212,7 @@ export function ServerControl({ copy, initial, request, apply }: { copy: Control
       : <Tables copy={copy} fmt={fmt} data={data} isCompared={isCompared} press={press} approve={approve} />}
 
     {isCompared && <Passkeys copy={copy} />}
-  </div>;
+  </div></KeepState>;
 }
 
 const silentOf = (machines: ControlMachine[]) => new Set(machines.filter((m) => machineState(m) === "silent").map((m) => m.id));

@@ -3,11 +3,12 @@
 // What can be asked of a program, and what became of the last request. The database and the machine decide what is allowed.
 
 import { unstable_isUnrecognizedActionError, unstable_rethrow } from "next/navigation";
-import { useRef, useState, useTransition, type FormEvent, type KeyboardEvent } from "react";
+import { useRef, useTransition, type FormEvent, type KeyboardEvent } from "react";
 import { flushSync } from "react-dom";
 import type { PressAnswer, requestAction } from "@/app/[locale]/server/control/actions";
 import styles from "@/app/[locale]/server/control/control.module.css";
 import portal from "@/app/[locale]/server/portal.module.css";
+import { useKept } from "@/components/kept-state";
 import type { Fmt, OnAnswer } from "@/components/server-control";
 import type { ControlCopy } from "@/lib/control-copy";
 import { fittingActions, isOpenRequest, lastRequest, withRequest } from "@/lib/control-model.mjs";
@@ -49,7 +50,7 @@ type Draft = { action: ControlAction; after: number | undefined; reason: string;
 export function ProgramControl({ copy, fmt, machine, program, press }: {
   copy: ControlCopy; fmt: Fmt; machine: ControlMachine; program: Program; press: Press;
 }) {
-  const [draft, setDraft] = useState<Draft | null>(null);
+  const [draft, setDraft] = useKept<Draft | null>(`draft ${machine.id}/${program.name}`, null);
   const [isSending, startSending] = useTransition();
   const box = useRef<HTMLDivElement>(null);
   const last = lastRequest(program, fmt.now);

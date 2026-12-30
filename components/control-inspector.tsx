@@ -20,11 +20,10 @@ import type { ControlMachine, Program } from "@/lib/server/control-db";
 type Common = { copy: ControlCopy; fmt: Fmt; machines: ControlMachine[]; lines: LiveLine[]; onPick: (key: string | null) => void };
 type Asking = { press: Press; approve: Approve; isCompared: boolean };
 
-export function ControlInspector({ ref, picked, press, approve, isCompared, ...common }: Common & Asking & { ref: Ref<HTMLElement>; picked: string | null }) {
+export function ControlInspector({ ref, isOver, picked, press, approve, isCompared, ...common }: Common & Asking & { ref: Ref<HTMLElement>; isOver: boolean; picked: string | null }) {
   const { copy, machines, onPick } = common;
   const part = picked && !picked.startsWith("@") ? findPart(machines, picked) : null;
-  const close = (event: KeyboardEvent) => { if (event.key === "Escape" && picked && !event.defaultPrevented) onPick(null); };
-  return <aside ref={ref} className={styles.inspector} data-open={picked !== null || undefined} tabIndex={-1} aria-label={copy.plan.details} onKeyDown={close}>
+  return <aside ref={ref} className={styles.inspector} data-open={picked !== null || undefined} tabIndex={-1} aria-label={copy.plan.details} onKeyDown={isOver ? stayInside : undefined}>
     {picked !== null && <div className={styles.top}>
       {part?.program ? <button type="button" onClick={() => onPick(part.machine.id)}>{part.machine.name}</button> : <span>{part ? copy.plan.machine : copy.plan.beyond}</span>}
       <button type="button" onClick={() => onPick(null)}>{copy.plan.close}</button>
@@ -34,6 +33,16 @@ export function ControlInspector({ ref, picked, press, approve, isCompared, ...c
       : part ? <MachineDetails key={picked} machine={part.machine} approve={approve} isCompared={isCompared} {...common} />
       : <OutsideDetails id={picked.slice(1) as Outside} {...common} />}
   </aside>;
+}
+
+/** What lies over the page keeps the focus: Tab goes around in it, and not to what it hides. */
+function stayInside(event: KeyboardEvent<HTMLElement>) {
+  if (event.key !== "Tab") return;
+  const stops = [...event.currentTarget.querySelectorAll<HTMLElement>("a[href], button:enabled, input, summary, [tabindex='0']")].filter((stop) => stop.checkVisibility());
+  const edge = event.shiftKey ? stops[0] : stops.at(-1);
+  if (document.activeElement !== edge && !(event.shiftKey && document.activeElement === event.currentTarget)) return;
+  event.preventDefault();
+  (event.shiftKey ? stops.at(-1) : stops[0])?.focus();
 }
 
 function Overview({ copy, fmt, machines, onPick }: Common) {

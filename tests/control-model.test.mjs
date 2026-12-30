@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { controlCopy } from "../lib/control-copy.ts";
 import { fill } from "../lib/reserve-copy.ts";
 import {
-  ageOf, base64url, compareLink, compareRecorded, countStates, dayOf, fittingActions, isAwaited, isOpenApply, isOpenRequest, lastRequest, listed,
+  ageOf, base64url, compareLink, compareRecorded, countStates, dayOf, fittingActions, isAwaited, isOpenApply, isOpenRequest, isPlanOfNow, lastRequest, listed,
   machineState, pem, programState, readPlan, reasonOf, sortPrograms, showControlLink, waitingJobs, withApply, withRequest,
 } from "../lib/control-model.mjs";
 
@@ -86,10 +86,15 @@ test("a plan is read from the text that gets signed, and anything else offers no
   const A = "a".repeat(40), B = "b".repeat(40);
   const plan = { v: 1, id: "0".repeat(32), machine: "worker", made_at: "2026-12-30T03:03:00Z", infra: A, db: A, from: { worker: A }, to: { worker: B } };
   const read = (more) => readPlan(JSON.stringify({ ...plan, ...more }), "worker");
-  assert.deepEqual(read(), { id: plan.id, modules: [{ module: "worker", from: A, to: B }] });
+  assert.deepEqual(read(), { id: plan.id, madeAt: Date.parse(plan.made_at), modules: [{ module: "worker", from: A, to: B }] });
   assert.deepEqual(read({ from: {} })?.modules, [{ module: "worker", from: null, to: B }]);
   for (const more of [{ v: 2 }, { machine: "db" }, { to: {} }, { to: [B] }, { to: { worker: 3 } }, { from: null }, { id: 7 }]) assert.equal(read(more), null, JSON.stringify(more));
   for (const text of [undefined, null, "", "x", "null", "[]", "3"]) assert.equal(readPlan(text, "worker"), null);
+});
+
+test("only a plan of now may be signed: an old one is refused, and one with a date ahead would open the machine later", () => {
+  const now = Date.parse("2026-12-30T03:03:00Z"), isOfNow = (minutes) => isPlanOfNow({ madeAt: now + minutes * 60_000 }, now);
+  assert.deepEqual([-7 * 1440, -31, -29, 0, 4, 6, 7 * 1440, NaN].map(isOfNow), [false, false, true, true, true, false, false, false]);
 });
 
 test("an open apply makes the page ask often", () => {

@@ -4,7 +4,7 @@ import styles from "@/app/[locale]/server/control/control-plan.module.css";
 import control from "@/app/[locale]/server/control/control.module.css";
 import type { Fmt } from "@/components/server-control";
 import type { ControlCopy } from "@/lib/control-copy";
-import { happenings, placeOf, type Happening } from "@/lib/control-map.mjs";
+import { findPart, happenings, placeOf, type Happening } from "@/lib/control-map.mjs";
 import type { ControlAnswer } from "@/lib/server/control-db";
 
 /** What happened, the newest first: faults, requests and applies in one list. */
@@ -13,7 +13,8 @@ export function ControlLog({ copy, fmt, data, onPick }: { copy: ControlCopy; fmt
   const tell = (what: Happening): { part: string | null; where: string | null; label: string; note: string | null } => {
     if (what.kind === "request") {
       const { machine_id, machine_name, program, label, action, state, requested_by } = what.request;
-      return { part: `${machine_id}/${program}`, where: machine_name, label: `${label} ${copy.actions[action]}`, note: `${copy.requestStates[state]} · ${requested_by}` };
+      const part = [`${machine_id}/${program}`, machine_id].find((key) => findPart(data.machines, key)) ?? null;
+      return { part, where: machine_name, label: `${label} ${copy.actions[action]}`, note: `${copy.requestStates[state]} · ${requested_by}` };
     }
     if (what.kind === "apply") return { part: what.machine.id, where: what.machine.name, label: plan.logKinds.apply, note: copy.apply.states[what.apply.state] };
     const { incident } = what;

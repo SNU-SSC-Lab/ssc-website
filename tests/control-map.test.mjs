@@ -41,6 +41,13 @@ test("a silent machine cuts its report. What its programs do is only unknown", (
   assert.equal(stateOf(machines, "report-pc"), "ok");
 });
 
+test("a report gets through when its machine is not silent, unless the database says that it is down", () => {
+  for (const [status, state] of [["failed", "cut"], ["stopped", "cut"], ["unknown", "unknown"]]) {
+    for (const from of ["pc", "laptop", "worker"]) assert.equal(stateOf(withStatus(club(), "db", "postgresql", status), `report-${from}`), state, status);
+  }
+  assert.equal(stateOf(withMachine(club(), "db", { silent: true, silent_seconds: 400 }), "report-pc"), "ok");
+});
+
 test("a trace follows the signal through every step, in its order and in its own group", () => {
   const lines = readLines(club());
   assert.deepEqual([...trace(lines, "@site")], [["visit", 0], ["ask", 1], ["query", 2]]);
@@ -66,6 +73,7 @@ test("a fault is shown where it is, also when its program has left the list", ()
   assert.equal(placeOf(machines, incident({ kind: "machine_silent", label: "laptop" })), "laptop");
   assert.equal(placeOf(machines, incident({ kind: "module_error", machine_id: null })), "worker/ax-server");
   assert.equal(placeOf([], incident({ kind: "module_error", machine_id: null })), null);
+  assert.equal(placeOf(machines, incident({ machine_id: "gone" })), null);
   assert.equal(findPart(machines, "db/constructor"), null);
 });
 
@@ -87,6 +95,7 @@ test("what every machine has goes to the small row, and an unknown program to th
 
 test("every line, group and place has its words, and a way once its ends are measured", () => {
   const rects = new Map(["@site", "@slack", "@github", ...club().flatMap((m) => [m.id, ...m.programs.map((p) => `${m.id}/${p.name}`)])].map((key, i) => [key, { x: i * 10, y: i * 20, w: 50, h: 30 }]));
+  for (const [i, name] of ["postgresql", "ssc-postgrest", "nginx"].entries()) rects.set(`db/${name}`, { x: i * 60, y: 0, w: 50, h: 30 });
   for (const { id } of readLines(club())) {
     for (const copy of Object.values(controlCopy)) assert.ok(copy.plan.lines[id], id);
     assert.ok(wayOf(id, rects).points.length >= 2, id);
@@ -97,4 +106,7 @@ test("every line, group and place has its words, and a way once its ends are mea
     for (const place of OUTSIDE) assert.ok(copy.plan.outside[place]);
   }
   assert.equal(wayOf("no-such-line", rects), null);
+  // cells in another order, or in another row: no line at all, because it would run through others
+  assert.equal(wayOf("ask", new Map([...rects, ["db/nginx", { x: 0, y: 60, w: 50, h: 30 }]])), null);
+  assert.equal(wayOf("query", new Map([...rects, ["db/postgresql", { x: 180, y: 0, w: 50, h: 30 }]])), null);
 });

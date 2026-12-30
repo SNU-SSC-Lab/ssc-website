@@ -48,6 +48,7 @@
 .plan button[aria-pressed="true"] :is(span, .wave) { --tone: var(--paper); color: var(--paper); }
 .plan button[data-back] { border-color: var(--line); background: transparent; }     /* it steps back, and stays readable */
 .plan button[data-back] :is(strong, .wave) { color: var(--muted); }
+.plan strong { word-break: keep-all; }                                                  /* Korean names on the English page too */
 .plan button[data-state="failed"] { border: 2px solid var(--signal); }
 :is(.cell, .upkeep):is([data-state="unknown"], [data-state="past"]) { border-style: dashed; }
 :is(.cell, .upkeep)[data-state="past"] { color: var(--muted); }
@@ -64,7 +65,7 @@
 .wires { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .wires g { color: color-mix(in srgb, var(--ink) 62%, var(--paper)); transition: opacity var(--t-ui); }
 .wires g[data-hot] { color: var(--ink); }
-.wires g[data-back] { opacity: .25; }
+.wires g[data-back] > :not(.name) { opacity: .25; }
 .wires g[data-state="cut"] { color: var(--signal); }
 .wire { fill: none; stroke: currentColor; stroke-width: 1.4; }
 [data-hot] > .wire { stroke-width: 2; }
@@ -75,7 +76,9 @@
 .arrow { fill: currentColor; }
 .pin { fill: var(--surface); stroke: currentColor; }
 .cut { fill: none; stroke: currentColor; stroke-width: 2; }
-.name { fill: currentColor; stroke: var(--paper); stroke-width: 4px; paint-order: stroke; font-size: var(--fs-micro); font-weight: 600; }
+.name { fill: var(--muted); stroke: var(--paper); stroke-width: 4px; paint-order: stroke; font-size: var(--fs-micro); font-weight: 600; }
+[data-hot] > .name { fill: var(--ink); }
+[data-state="cut"] > .name { fill: var(--signal); }
 .pulse { fill: none; stroke: var(--ink); stroke-width: 4; stroke-dasharray: .16 2; stroke-dashoffset: .16; animation: run .56s var(--ease) both; }
 @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes appear { from { opacity: 0; } }
@@ -91,7 +94,7 @@
 .inspector h3 { font-size: var(--fs-h3); overflow-wrap: anywhere; }
 .inspector h4 { padding-top: var(--sp-2); color: var(--muted); font-size: var(--fs-label); font-weight: 600; letter-spacing: .02em; }
 .top { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); color: var(--muted); font-size: var(--fs-label); font-weight: 600; }
-.top button { min-height: 32px; padding: 0; border: 0; background: transparent; color: var(--ink); text-align: left; text-decoration: underline; text-underline-offset: 4px; }
+.top button { min-height: 40px; padding: 0; border: 0; background: transparent; color: var(--ink); text-align: left; text-decoration: underline; text-underline-offset: 4px; }
 .top button:hover { color: var(--ink-strong); }
 .state { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); color: var(--muted); font-size: var(--fs-label); }
 .list { padding: 0; border-top: 1px solid var(--line); list-style: none; }
