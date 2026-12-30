@@ -5,7 +5,7 @@ import { controlCopy } from "../lib/control-copy.ts";
 import { fill } from "../lib/reserve-copy.ts";
 import {
   ageOf, base64url, compareLink, compareRecorded, countStates, dayOf, fittingActions, isAwaited, isOpenApply, isOpenRequest, lastRequest, listed,
-  machineState, offersActions, pem, programState, readPlan, reasonOf, sortPrograms, showControlLink, waitingJobs, withRequest,
+  machineState, pem, programState, readPlan, reasonOf, sortPrograms, showControlLink, waitingJobs, withApply, withRequest,
 } from "../lib/control-model.mjs";
 
 test("only superadmins see a link to the control module", () => {
@@ -147,11 +147,8 @@ test("a program offers what fits its state, and only what its machine allows", (
 test("an older database names no actions and no requests, and then nothing can be pressed or waited for", () => {
   const old = machine({ programs: [{ name: "bot", kind: "service", status: "ok" }] });
   assert.deepEqual(fittingActions(old.programs[0]), []);
-  assert.equal(offersActions([old]), false);
   assert.equal(isAwaited(old), false);
   assert.equal(lastRequest(old.programs[0], "2026-12-29T07:40:00Z"), null);
-  assert.equal(offersActions([old, machine({ programs: [{ name: "a", actions: [], request: null }] })]), false);
-  assert.equal(offersActions([old, machine({ programs: [{ name: "a", actions: ["run"], request: null }] })]), true);
 });
 
 test("a request is open until the machine ended it or nobody waits for it any more", () => {
@@ -188,6 +185,14 @@ test("an accepted press shows in its own row only", () => {
   assert.deepEqual(next.machines.map((m) => m.programs.map((p) => p.request)), [[accepted, null], [null, null]]);
   assert.equal(next.now, data.now);
   assert.equal(data.machines[0].programs[0].request, null, "the answer itself is not changed");
+});
+
+test("an accepted apply stands on its own machine at once, so the button does not come back before the next refresh", () => {
+  const data = { now: "2026-12-30T05:00:00Z", machines: [machine({ id: "db", apply: null }), machine({ id: "worker", apply: { id: 1, state: "done" } })] };
+  const next = withApply(data, "worker", { id: 2, state: "pending" });
+  assert.deepEqual(next.machines.map(({ apply }) => apply?.state ?? null), [null, "pending"]);
+  assert.equal(isOpenApply(next.machines[1].apply), true);
+  assert.equal(data.machines[1].apply.state, "done");
 });
 
 /** Every text of one language with its path. */

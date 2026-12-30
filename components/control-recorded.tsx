@@ -8,9 +8,9 @@ import { useRef, useState, type ReactNode } from "react";
 import type { ApproveAnswer, applyAction } from "@/app/[locale]/server/control/actions";
 import styles from "@/app/[locale]/server/control/control.module.css";
 import portal from "@/app/[locale]/server/portal.module.css";
-import type { Fmt } from "@/components/server-control";
+import type { Fmt, OnAnswer } from "@/components/server-control";
 import type { ControlCopy } from "@/lib/control-copy";
-import { base64url, compareLink, compareRecorded, isOpenApply, listed, pem, readPlan } from "@/lib/control-model.mjs";
+import { base64url, compareLink, compareRecorded, isOpenApply, listed, machineState, pem, readPlan, withApply } from "@/lib/control-model.mjs";
 import { fill } from "@/lib/reserve-copy";
 import type { Apply, Assertion, ControlMachine } from "@/lib/server/control-db";
 
@@ -19,15 +19,29 @@ const TOUCH_MS = 120_000;
 const TONES = { pending: "blue", taken: "blue", done: "blue", failed: "amber", refused: "amber", expired: "muted", unanswered: "muted" };
 
 /** How a machine is asked to apply its plan. Null while nothing may be pressed. */
-export type Approve = { apply: typeof applyAction; onAnswer: () => void } | null;
+export type Approve = { apply: typeof applyAction; onAnswer: OnAnswer } | null;
+
+/** Why an approval did not go through. An apply that is newer than `after` ends it for good. */
+type Refusal = { text: string; after: number | undefined };
 
 export function Recorded({ copy, fmt, machine, approve }: { copy: ControlCopy; fmt: Fmt; machine: ControlMachine; approve: Approve }) {
+  const [refusal, setRefusal] = useState<Refusal | null>(null); // here and not at the button, which goes away with the plan
+  const last = machine.apply && Date.parse(fmt.now) - Date.parse(machine.apply.requested_at) < DAY_MS ? machine.apply : null;
+  return <>
+    {machineState(machine) === "reporting" && <Compared copy={copy} fmt={fmt} machine={machine} approve={approve} onRefusal={setRefusal} />}
+    {refusal && refusal.after === machine.apply?.id && <p className={styles.refusal} role="alert">{refusal.text}</p>}
+    {last && <LastApply copy={copy} fmt={fmt} apply={last} />}
+  </>;
+}
+
+type ComparedProps = { copy: ControlCopy; machine: ControlMachine; onRefusal: (refusal: Refusal | null) => void };
+
+function Compared({ copy, fmt, machine, approve, onRefusal }: ComparedProps & { fmt: Fmt; approve: Approve }) {
   const words = copy.recorded;
   const compared = compareRecorded(machine, fmt.now);
   if (!compared) return <p className={styles.note}>{words.none}</p>;
   const { state, modules } = compared;
   const lookedAt = machine.config?.looked_at;
-  const last = machine.apply && Date.parse(fmt.now) - Date.parse(machine.apply.requested_at) < DAY_MS ? machine.apply : null;
   const nameOf = (module: string) => listed(words.modules, module) ?? module;
   return <>
     {state === "unread" && <p className={styles.note}>{lookedAt ? fill(words.unread, { age: fmt.passed(lookedAt) }) : words.neverRead}</p>}
@@ -41,10 +55,9 @@ export function Recorded({ copy, fmt, machine, approve }: { copy: ControlCopy; f
           {change?.count != null && change.count > change.subjects.length && <span>{fill(words.more, { n: change.count - change.subjects.length })}</span>}
           {change && change.notes.length > 0 && <span className={styles.notes}>{change.notes.map((note) => listed(words.notes, note) ?? note).join(" · ")}</span>}
         </li>)}</ul>
-        {approve && !isOpenApply(machine.apply) && <Approval copy={copy} machine={machine} approve={approve} nameOf={nameOf} />}
+        {approve && !isOpenApply(machine.apply) && <Approval copy={copy} machine={machine} approve={approve} onRefusal={onRefusal} nameOf={nameOf} />}
       </div>
     </details>}
-    {last && <LastApply copy={copy} fmt={fmt} apply={last} />}
   </>;
 }
 
@@ -70,22 +83,36 @@ async function sign(plan: string): Promise<Assertion> {
   return { credential_id: answer.id, client_data: base64url(clientDataJSON), authenticator_data: base64url(authenticatorData), signature: base64url(signature) };
 }
 
+/** Runs one at a time. A second click may come before the button is drawn as disabled, and it would open a second window for the finger. */
+function useOnce() {
+  const isRunning = useRef(false);
+  const [isBusy, setBusy] = useState(false);
+  const once = (run: () => Promise<void>) => async () => {
+    if (isRunning.current) return;
+    isRunning.current = true;
+    setBusy(true);
+    try { await run(); } finally {
+      isRunning.current = false;
+      setBusy(false);
+    }
+  };
+  return [isBusy, once] as const;
+}
+
 /** The button, and then what exactly gets signed. The plan stays the one that was opened, also when the page refreshes behind it. */
-function Approval({ copy, machine, approve, nameOf }: { copy: ControlCopy; machine: ControlMachine; approve: NonNullable<Approve>; nameOf: (module: string) => string }) {
+function Approval({ copy, machine, approve, onRefusal, nameOf }: ComparedProps & { approve: NonNullable<Approve>; nameOf: (module: string) => string }) {
   const { recorded: words, apply: say } = copy;
   const [opened, setOpened] = useState<string | null>(null);
-  const [isBusy, setBusy] = useState(false);
-  const [refusal, setRefusal] = useState<string | null>(null);
+  const [isBusy, startOnce] = useOnce();
   const button = useRef<HTMLButtonElement>(null);
   const plan = machine.config?.plan;
   const read = readPlan(opened ?? plan, machine.id);
   if (!read) return null;
 
   const close = () => { setOpened(null); button.current?.focus(); };
-  const confirm = async () => {
+  const confirm = startOnce(async () => {
     if (!opened) return;
-    setBusy(true);
-    setRefusal(null);
+    onRefusal(null);
     let answer: ApproveAnswer | { result: "old_page" } | { result: ReturnType<typeof touchRefusal> };
     try {
       const assertion = await sign(opened);
@@ -99,17 +126,17 @@ function Approval({ copy, machine, approve, nameOf }: { copy: ControlCopy; machi
       unstable_rethrow(error);
       answer = { result: touchRefusal(error) };
     }
-    setBusy(false);
-    if (answer.result !== "ok") setRefusal(fill(say.refusals[answer.result], { code: "code" in answer ? answer.code : "" }));
+    const apply = "apply" in answer ? answer.apply : null;
+    if (answer.result !== "ok") onRefusal({ text: fill(say.refusals[answer.result], { code: "code" in answer ? answer.code : "" }), after: apply?.id ?? machine.apply?.id });
     if (answer.result !== "touch_cancelled" && answer.result !== "no_passkeys") {
       setOpened(null);
-      approve.onAnswer();
+      approve.onAnswer(apply && ((data) => withApply(data, machine.id, apply)));
     }
-  };
+  });
 
   return <div className={styles.approval}>
     {opened === null
-      ? <button ref={button} type="button" className={portal.ghostButton} onClick={() => { setOpened(plan ?? null); setRefusal(null); }}>{say.open}</button>
+      ? <button ref={button} type="button" className={portal.ghostButton} onClick={() => { setOpened(plan ?? null); onRefusal(null); }}>{say.open}</button>
       : <div className={styles.form} role="group" aria-label={say.open} onKeyDown={(event) => { if (event.key === "Escape" && !isBusy) close(); }}>
         <p>{fill(say.target, { machine: machine.name })}</p>
         <ul>{read.modules.map((item) => <li key={item.module}><Move words={words} name={nameOf(item.module)} item={item} /></li>)}</ul>
@@ -118,7 +145,6 @@ function Approval({ copy, machine, approve, nameOf }: { copy: ControlCopy; machi
           <button type="button" className={portal.ghostButton} disabled={isBusy} onClick={close}>{copy.cancel}</button>
         </div>
       </div>}
-    {refusal && <p className={styles.refusal} role="alert">{refusal}</p>}
   </div>;
 }
 
@@ -130,7 +156,7 @@ function LastApply({ copy, fmt, apply }: { copy: ControlCopy; fmt: Fmt; apply: A
     : apply.message && (listed(say.messages, apply.message) ?? fmt.reason(apply.message));
   return <p className={styles.note} role="status">
     <span className={portal.badge} data-tone={TONES[apply.state]} data-status={apply.state}>{say.states[apply.state]}</span>{" "}
-    {[step && isOpen ? step : null, isOpen ? fill(say.running, { age: fmt.passed(apply.requested_at) }) : fmt.at(apply.finished_at ?? apply.requested_at), note]
+    {[step && (isOpen || apply.state === "failed") ? step : null, isOpen ? fill(say.running, { age: fmt.passed(apply.requested_at) }) : fmt.at(apply.finished_at ?? apply.requested_at), note]
       .filter(Boolean).join(" · ")}
   </p>;
 }
@@ -140,7 +166,8 @@ export function Passkeys({ copy: { passkey: say } }: { copy: ControlCopy }) {
   const [key, setKey] = useState<string | null>(null);
   const [isRefused, setRefused] = useState(false);
   const [isCopied, setCopied] = useState(false);
-  const create = async () => {
+  const [isBusy, startOnce] = useOnce();
+  const create = startOnce(async () => {
     setRefused(false);
     try {
       const day = new Date().toISOString().slice(0, 10);
@@ -161,11 +188,11 @@ export function Passkeys({ copy: { passkey: say } }: { copy: ControlCopy }) {
     } catch {
       setRefused(true);
     }
-  };
+  });
   return <details className={styles.ended}>
     <summary>{say.title} <span className={styles.note}>{say.note}</span></summary>
     <div className={styles.passkey}>
-      <button type="button" className={portal.ghostButton} onClick={create}>{say.create}</button>
+      <button type="button" className={portal.ghostButton} disabled={isBusy} onClick={create}>{say.create}</button>
       {isRefused && <p className={styles.refusal} role="alert">{say.refused}</p>}
       {key && <>
         <p>{say.made}</p>

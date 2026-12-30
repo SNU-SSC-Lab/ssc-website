@@ -9,7 +9,7 @@ import portal from "@/app/[locale]/server/portal.module.css";
 import { Passkeys, Recorded, type Approve } from "@/components/control-recorded";
 import type { ControlCopy } from "@/lib/control-copy";
 import {
-  ageOf, countStates, dayOf, fittingActions, isAwaited, isOpenRequest, lastRequest, machineState, offersActions,
+  ageOf, countStates, dayOf, fittingActions, isAwaited, isOpenRequest, lastRequest, machineState,
   programState, reasonOf, sortPrograms, waitingJobs, withRequest,
 } from "@/lib/control-model.mjs";
 import { fill } from "@/lib/reserve-copy";
@@ -78,8 +78,8 @@ const arrivedAt = new Map<string, number>();
 
 const refreshMs = ({ machines }: ControlAnswer) => (machines.some(isAwaited) ? AWAITED_MS : REFRESH_MS);
 
-/** After a press: the request that is open now, or null. */
-type OnAnswer = (machine: string, program: string | null, request: ControlRequest | null) => void;
+/** After a press: what the database said puts right on the screen, or null. The next refresh confirms it. */
+export type OnAnswer = (update: ((data: ControlAnswer) => ControlAnswer) | null) => void;
 
 function useLatest(initial: ControlAnswer) {
   const [latest, setLatest] = useState({ data: initial, ageMs: 0, isFailed: false });
@@ -98,23 +98,21 @@ function useLatest(initial: ControlAnswer) {
       onVisit: (visit) => {
         if (visit?.kind === "hidden") return window.location.reload();
         if (visit?.kind !== "ok") return setLatest((was) => ({ ...was, isFailed: true }));
-        // the line under the title comes from the server, and it says whether this page only shows
-        if (offersActions(visit.data.machines) !== offersActions(initial.machines)) return window.location.reload();
         gotAt = Date.now();
         data = visit.data;
         setLatest({ data, ageMs: 0, isFailed: false });
       },
     });
-    pressed.current = (machine, program, request) => {
-      if (program && request) {
-        const next = data = withRequest(data, machine, program, request);
+    pressed.current = (update) => {
+      if (update) {
+        const next = data = update(data);
         setLatest((was) => ({ ...was, data: next }));
       }
       void askNow();
     };
     return stop;
   }, [initial]);
-  const onAnswer: OnAnswer = (...answer) => pressed.current(...answer);
+  const onAnswer: OnAnswer = (update) => pressed.current(update);
   return { ...latest, isOld: latest.isFailed || latest.ageMs >= OLD_MS, onAnswer };
 }
 
@@ -168,7 +166,7 @@ export function ServerControl({ copy, initial, request, apply }: { copy: Control
     </section>
 
     {data.machines.map((machine) => <Machine key={machine.id} copy={copy} fmt={fmt} machine={machine} isCompared={isCompared} press={isOld ? null : { request, onAnswer }}
-      approve={isOld ? null : { apply, onAnswer: () => onAnswer(machine.id, null, null) }} />)}
+      approve={isOld ? null : { apply, onAnswer }} />)}
 
     <details className={styles.ended}>
       <summary><span id="control-ended">{fill(copy.endedFaults, { n: ended.length })}</span> <span className={styles.note}>{copy.endedNote}</span></summary>
@@ -258,7 +256,7 @@ function Machine({ copy, fmt, machine, isCompared, press, approve }: {
       {machine.seen_at === null ? copy.waitingNote : fill(copy.seen, { time: fmt.at(machine.seen_at), age: fmt.passed(machine.seen_at) })}
       {isSilent && machine.programs.length > 0 && ` · ${copy.lastKnown}`}
     </p>
-    {isCompared && state === "reporting" && <Recorded copy={copy} fmt={fmt} machine={machine} approve={approve} />}
+    {isCompared && state !== "waiting" && <Recorded copy={copy} fmt={fmt} machine={machine} approve={approve} />}
     {machine.programs.length > 0
       ? <Table labelledBy={id} isFaded={isSilent} columns={[columns.program, columns.state, columns.since, columns.lastOk, columns.next, ...(isControlled ? [columns.action] : [])]}>
         {sortPrograms(machine.programs).map((program) => <ProgramRow key={program.name} copy={copy} fmt={fmt} program={program} isSilent={isSilent}>
@@ -342,7 +340,7 @@ function ProgramControl({ copy, fmt, machine, program, press }: {
         setDraft((was) => was && { ...was, after: request?.id ?? was.after, refusal });
       }
       if (request) box.current?.focus(); // the form goes away
-      press.onAnswer(machine.id, program.name, request);
+      press.onAnswer(request && ((data) => withRequest(data, machine.id, program.name, request)));
     });
   };
 

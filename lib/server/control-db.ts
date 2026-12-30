@@ -85,7 +85,7 @@ export type Incident = {
   source: "machine" | "bot";
   machine_id: string | null;
   machine_name: string | null;
-  kind: "program" | "machine_silent" | "module_error";
+  kind: "program" | "machine_silent" | "module_error" | "apply";
   label: string;
   reason: string | null;
   opened_at: string;
@@ -109,7 +109,9 @@ export type RequestAnswer =
   | { result: "not_allowed" | "reason_required" | "silent" };
 
 /** "changed": the machine shows another plan by now. "db_first": the database of the club is behind what the plan needs. */
-export type ApplyAnswer = { result: "ok" | "busy" | "silent" | "changed" | "db_first" };
+export type ApplyAnswer =
+  | { result: "ok" | "busy"; apply: Apply }
+  | { result: "silent" | "changed" | "db_first" };
 
 type Visit<T> =
   /** Not a superadmin: the same as a page that does not exist. */
