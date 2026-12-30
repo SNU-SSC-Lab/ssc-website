@@ -19,6 +19,7 @@
 .recorded ul { display: grid; gap: var(--sp-3); margin: 0; padding: 0; list-style: none; }
 .recorded > ul { padding: var(--sp-3); border: 1px solid var(--line-strong); }
 .recorded li { min-width: 0; overflow-wrap: anywhere; }
+.recorded a { text-decoration: underline; text-underline-offset: 3px; }
 .recorded > ul > li > :is(strong, span, a) { margin-right: var(--sp-3); }
 .recorded li ul { gap: var(--sp-1); margin: var(--sp-2) 0; padding-left: var(--sp-4); list-style: disc; }
 .recorded li ul li { display: list-item; }
