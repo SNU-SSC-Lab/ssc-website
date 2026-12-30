@@ -2,7 +2,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { controlCopy } from "../lib/control-copy.ts";
-import { ageOf, countStates, dayOf, machineState, programState, sortPrograms, showControlLink } from "../lib/control-model.mjs";
+import { fill } from "../lib/reserve-copy.ts";
+import {
+  ageOf, countStates, dayOf, fittingActions, isAwaited, isOpenRequest, lastRequest, machineState, offersActions, programState,
+  reasonOf, sortPrograms, showControlLink, withRequest,
+} from "../lib/control-model.mjs";
 
 test("only superadmins see a link to the control module", () => {
   for (const role of [null, undefined, "member", "admin", "owner", "operator", "superadmin-old"]) {
@@ -62,6 +66,68 @@ test("a time is told by the day in Korea, and with its year when that is another
   assert.deepEqual(dayOf("2027-01-04T00:00:00Z", now), { day: "other", date: "1/4", time: "09:00" });
 });
 
+const EVERY = ["restart", "start", "stop", "run"];
+const request = (state, more = {}) => ({ id: 1, action: "restart", state, requested_at: "2026-12-29T07:39:00Z", finished_at: null, ...more });
+
+test("a program offers what fits its state, and only what its machine allows", () => {
+  const offered = (kind, status, actions = EVERY) => fittingActions({ kind, status, actions });
+  assert.deepEqual(offered("service", "ok"), ["restart", "stop"]);
+  assert.deepEqual(offered("service", "stopped"), ["start"]);
+  assert.deepEqual(offered("service", "failed"), ["restart"]);
+  assert.deepEqual(offered("service", "unknown"), []);
+  assert.deepEqual(offered("service", "paused"), [], "a state that this page does not know");
+  for (const status of ["ok", "stopped", "failed", "unknown"]) assert.deepEqual(offered("timer", status), ["run"]);
+  assert.deepEqual(offered("service", "ok", ["restart"]), ["restart"]);
+  assert.deepEqual(offered("service", "stopped", ["restart", "stop"]), []);
+  assert.deepEqual(offered("service", "ok", []), []);
+});
+
+test("an older database names no actions and no requests, and then nothing can be pressed or waited for", () => {
+  const old = machine({ programs: [{ name: "bot", kind: "service", status: "ok" }] });
+  assert.deepEqual(fittingActions(old.programs[0]), []);
+  assert.equal(offersActions([old]), false);
+  assert.equal(isAwaited(old), false);
+  assert.equal(lastRequest(old.programs[0], "2026-12-29T07:40:00Z"), null);
+  assert.equal(offersActions([old, machine({ programs: [{ name: "a", actions: [], request: null }] })]), false);
+  assert.equal(offersActions([old, machine({ programs: [{ name: "a", actions: ["run"], request: null }] })]), true);
+});
+
+test("a request is open until the machine ended it or nobody waits for it any more", () => {
+  assert.deepEqual(["pending", "taken", "done", "failed", "expired", "unanswered"].filter((state) => isOpenRequest(request(state))), ["pending", "taken"]);
+  assert.equal(isOpenRequest(null), false);
+});
+
+test("a machine is awaited while a request is open, and after its end until the machine tells the new state", () => {
+  const awaited = (last, more) => isAwaited(machine({ programs: [{ request: null }, { request: last }], ...more }));
+  assert.equal(awaited(null), false);
+  assert.equal(awaited(request("pending")), true);
+  assert.equal(awaited(request("taken")), true);
+  const done = request("done", { finished_at: "2026-12-29T07:39:50.250Z" });
+  assert.equal(awaited(done, { seen_at: "2026-12-29T07:39:50Z" }), true);
+  assert.equal(awaited(done, { seen_at: "2026-12-29T07:39:51Z" }), false);
+  assert.equal(awaited(done, { seen_at: "2026-12-29T07:39:50Z", silent: true }), false, "a silent machine tells nothing");
+  assert.equal(awaited(request("pending"), { silent: true }), true, "a request to a silent machine still ends by itself");
+  assert.equal(awaited(request("expired")), false);
+});
+
+test("a row tells its last request for a day", () => {
+  const program = { request: request("done", { finished_at: "2026-12-29T07:39:10Z" }) };
+  assert.equal(lastRequest(program, "2026-12-29T07:40:00Z"), program.request);
+  assert.equal(lastRequest(program, "2026-12-30T07:38:59Z"), program.request);
+  assert.equal(lastRequest(program, "2026-12-30T07:39:01Z"), null);
+  assert.equal(lastRequest({ request: null }, "2026-12-29T07:40:00Z"), null);
+});
+
+test("an accepted press shows in its own row only", () => {
+  const programs = [{ name: "bot", request: null }, { name: "backup", request: null }];
+  const data = { now: "2026-12-29T07:40:00Z", machines: [machine({ id: "pc", programs }), machine({ id: "db", programs })] };
+  const accepted = request("pending");
+  const next = withRequest(data, "pc", "bot", accepted);
+  assert.deepEqual(next.machines.map((m) => m.programs.map((p) => p.request)), [[accepted, null], [null, null]]);
+  assert.equal(next.now, data.now);
+  assert.equal(data.machines[0].programs[0].request, null, "the answer itself is not changed");
+});
+
 /** Every text of one language with its path. */
 const texts = (value, path = "") => (typeof value === "string" ? [[path, value]]
   : Object.entries(value).flatMap(([key, v]) => texts(v, `${path}.${key}`)));
@@ -70,4 +136,19 @@ test("both languages have the same texts with the same holes, and the Korean one
   const holes = (copy) => texts(copy).map(([path, text]) => `${path} ${(text.match(/\{\w+\}/g) ?? []).sort().join("")}`);
   assert.deepEqual(holes(controlCopy.ko), holes(controlCopy.en));
   assert.deepEqual(texts(controlCopy.ko).filter(([, text]) => /(?:(?<!필)요|다|네)(?=[.?!\s]*$|[.?!]\s)/.test(text)), []);
+});
+
+test("the words of the machines are told plainly, and an unknown one is left as it is", () => {
+  const say = (locale, reason) => {
+    const known = controlCopy[locale].reasons, found = reasonOf(reason, known);
+    return found && fill(known[found.key], found.parts);
+  };
+  assert.equal(say("ko", "disk-full:82%:/boot"), "디스크 82% 사용 (/boot)");
+  assert.equal(say("ko", "disk-full:91%(2)"), "디스크 91% 사용 등 2곳");
+  assert.equal(say("ko", "disk-full:91%:/(3)"), "디스크 91% 사용 등 3곳");
+  assert.equal(say("ko", "disk-full:91%"), "디스크 91% 사용");
+  assert.equal(say("en", "exit-code:1"), "Ended with an error (code 1)");
+  assert.equal(say("ko", "reboot-required"), "업데이트 뒤 재부팅 필요");
+  for (const word of ["exit-code", "disk-full", "constructor", "something-new", "exit-code:x"]) assert.equal(say("ko", word), null, word);
+  assert.deepEqual(Object.keys(controlCopy.ko.reasons), Object.keys(controlCopy.en.reasons));
 });
