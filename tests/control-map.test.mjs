@@ -115,9 +115,9 @@ test("what every machine has goes to the small row, and an unknown program to th
 const asDrawn = (ofPc = ["libvirtd", "ssc-backup-pull"]) => {
   const rects = new Map([
     ["@site", [298, 16, 106, 40]], ["@slack", [600, 16, 106, 40]], ["@github", [724, 16, 106, 40]],
-    ["pc", [17, 100, 846, 516]], ["db", [34, 161, 386, 290]], ["worker", [460, 161, 386, 290]], ["laptop", [17, 660, 846, 106]],
+    ["pc", [17, 100, 846, 462]], ["db", [34, 161, 386, 290]], ["worker", [460, 161, 386, 290]], ["laptop", [17, 606, 846, 106]],
     ["worker/ax-server", [475, 222, 230, 76]], ["worker/ax-a06", [724, 222, 106, 76]], ["worker/ssc-worker-backup", [475, 316, 106, 64]],
-    ["laptop/ssc-backup-pull", [174, 675, 106, 76]], ["laptop/tcad-license", [298, 675, 106, 76]],
+    ["laptop/ssc-backup-pull", [174, 621, 106, 76]], ["laptop/tcad-license", [298, 621, 106, 76]],
   ].map(([key, [x, y, w, h]]) => [key, { x, y, w, h }]));
   const row = (id, names, y) => names.forEach((name, i) => rects.set(`${id}/${name}`, { x: 49 + (i % 3) * 124.5, y: y + Math.floor(i / 3) * 82, w: 106, h: 64 }));
   row("db", ["postgresql", "ssc-postgrest", "nginx", "ssc-db-backup", "ssc-db-files", "ssc-db-certificate"], 222);
@@ -164,6 +164,13 @@ test("no way goes through a cell, and the cross of a cut line is not under its n
     const left = anchor === "end" ? label[0] - 80 : anchor === "middle" ? label[0] - 40 : label[0];
     assert.ok(Math.abs(cross[1] - label[1]) > 6 || cross[0] + 5 < left || cross[0] - 5 > left + 80, `${id}: the cross at ${cross} is under the name at ${label}`);
   }
+});
+
+test("the second copy goes around the rows that stand under it", () => {
+  const rects = asDrawn(["libvirtd", "ssc-backup-pull", "ssc-tcad-agent", "ssc-tcad-members", "ssc-search"]);
+  for (const key of ["pc", "laptop", "laptop/ssc-backup-pull", "laptop/tcad-license"]) rects.set(key, { ...rects.get(key), ...(key === "pc" ? { h: 462 + 82 } : { y: rects.get(key).y + 82 }) });
+  for (const id of ["second", "copy", "copy-worker", "license"]) assert.deepEqual(crossed(id, rects), [], id);
+  assert.equal(wayOf("second", asDrawn()).points.length, 2, "with one row it is straight");
 });
 
 test("a way keeps clear of the head of an arrow that it passes", () => {
