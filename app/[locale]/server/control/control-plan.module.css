@@ -27,6 +27,8 @@
 .halves { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--between); }
 .strip { margin-top: 18px; padding: 0 calc(var(--in) + 1px); gap: calc(var(--between) + 2 * var(--in) + 2px); }
 .other .strip { margin-top: 0; }
+/* A second row of programs beside them does not stretch the small cells. With one row they stay as high as their neighbours. */
+@media (min-width: 901px) { .strip .cells:has(> :nth-child(4)) + .basics { grid-auto-rows: minmax(64px, max-content); align-content: start; } }
 .stack { display: grid; gap: var(--gap); }
 .cells { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap); align-items: stretch; }
 .none { grid-column: 1 / -1; align-self: center; color: var(--muted); font-size: var(--fs-sm); }
