@@ -34,15 +34,18 @@ test("a stopped or failed end cuts a line, and an unknown one leaves it open", (
 });
 
 test("a program that is off for a new version pauses its lines, and one that failed still cuts them", () => {
-  const applying = (status) => withMachine(withStatus(club(), "worker", "ax-server", status), "worker", { apply: { id: 1, state: "taken", step: "install" } });
+  const applying = (status, state = "taken", name = "ax-server") => withMachine(withStatus(club(), "worker", name, status), "worker", { apply: { id: 1, state, step: null } });
   assert.equal(stateOf(applying("stopped"), "talk"), "paused");
   assert.equal(stateOf(applying("failed"), "talk"), "cut");
+  assert.equal(stateOf(applying("stopped", "pending"), "talk"), "cut");
+  assert.equal(stateOf(applying("stopped", "unanswered"), "talk"), "cut");
+  assert.equal(stateOf(applying("stopped", "taken", "ssc-worker-backup"), "copy-worker"), "cut");
   assert.equal(stateOf(withStatus(club(), "worker", "ax-server", "stopped"), "talk"), "cut");
 });
 
-test("a timer whose first run since the reboot is ahead does not make its lines unknown", () => {
+test("over the line of a timer whose first run since the reboot is ahead nothing has gone yet", () => {
   const rebooted = (more) => club().map((m) => (m.id !== "db" ? m : { ...m, programs: m.programs.map((p) => (p.name === "ssc-db-backup" ? { ...p, status: "unknown", ...more } : p)) }));
-  assert.equal(stateOf(rebooted({ reason: "completion-unconfirmed", next_at: "2026-12-30T18:00:00Z" }), "copy"), "ok");
+  assert.equal(stateOf(rebooted({ reason: "completion-unconfirmed", next_at: "2026-12-30T18:00:00Z" }), "copy"), "idle");
   assert.equal(stateOf(rebooted({ reason: "completion-unconfirmed", next_at: null }), "copy"), "unknown");
   assert.equal(stateOf(rebooted({ reason: "systemctl-timeout", next_at: "2026-12-30T18:00:00Z" }), "copy"), "unknown");
 });

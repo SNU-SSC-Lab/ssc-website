@@ -76,7 +76,8 @@ export function MachineBadge({ copy, fmt, machine }: { copy: ControlCopy; fmt: F
   if (state === "waiting") return <span className={portal.badge} data-tone="muted">{copy.waiting}</span>;
   if (state === "silent") return <span className={portal.badge} data-tone="amber">{fill(copy.silent, { age: fmt.age((machine.silent_seconds ?? 0) * 1000) })}</span>;
   const [first] = countStates(machine.programs), version = versionState(machine, fmt.now);
-  if (version === "running" || (version === "due" && first?.[0] !== "failed")) return <span className={portal.badge} data-tone="blue">{version === "due" ? copy.recorded.due : copy.apply.states.taken}</span>;
+  const isWell = !first || first[0] === "ok" || first[0] === "idle";
+  if (version === "running" || (version === "due" && isWell)) return <span className={portal.badge} data-tone="blue">{version === "due" ? copy.recorded.due : copy.apply.states.taken}</span>;
   return first ? <span className={portal.badge} data-tone={TONES[first[0]]} data-status={first[0]}>{fill(copy.counts[first[0]], { n: first[1] })}</span> : null;
 }
 

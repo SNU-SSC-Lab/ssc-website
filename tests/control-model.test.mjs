@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { controlCopy } from "../lib/control-copy.ts";
 import { fill } from "../lib/reserve-copy.ts";
 import {
-  ageOf, applySteps, base64url, compareLink, compareRecorded, countStates, dayOf, fittingActions, isAwaited, isOpenApply, isOpenRequest, isPlanOfNow, lastRequest, listed,
+  ageOf, applySteps, base64url, compareLink, compareRecorded, countStates, dayOf, fittingActions, isAwaited, isOpenApply, isOpenRequest, isPlanOfNow, isUsedPlan, lastRequest, listed,
   machineState, pem, programState, readPlan, reasonOf, sortPrograms, showControlLink, versionState, waitingJobs, withApply, withRequest,
 } from "../lib/control-model.mjs";
 
@@ -103,6 +103,8 @@ test("a timer that waits for its first run since the reboot is no riddle, and an
   assert.equal(programState({ ...timer, next_at: null }), "unknown");
   assert.equal(programState({ ...timer, reason: "systemctl-timeout" }), "unknown");
   assert.equal(programState({ ...timer, status: "failed" }), "failed");
+  assert.equal(programState({ ...timer, last_ok_at: "2026-12-29T18:00:00Z" }), "unknown", "it runs now, or its last run has no end");
+  assert.deepEqual(fittingActions({ ...timer, kind: "service", actions: ["restart", "stop"] }), []);
   assert.deepEqual(countStates([timer, program("a", "ok")]), [["ok", 1], ["idle", 1]]);
 });
 
@@ -111,7 +113,7 @@ test("the steps of an apply stand in the order in which the machine does them", 
   assert.deepEqual(is("worker", "pending", null), ["sent now", "check next", "install next"]);
   assert.deepEqual(is("worker", "taken", null), ["sent past", "check now", "install next"]);
   assert.deepEqual(is("worker", "taken", "install"), ["sent past", "check past", "install now"]);
-  assert.deepEqual(is("worker", "taken", "back"), ["sent past", "check past", "install past", "back now"]);
+  assert.deepEqual(is("worker", "taken", "back"), ["sent past", "check past", "install broken", "back now"]);
   assert.deepEqual(is("db", "taken", "backup"), ["sent past", "check past", "backup now", "install next"]);
   assert.deepEqual(is("later", "taken", "melt"), ["sent past", "melt now"]);
   for (const id of ["worker", "db"]) for (const { step } of applySteps(id, { state: "taken", step: "back" })) for (const copy of Object.values(controlCopy)) assert.ok(copy.apply.steps[step], step);
@@ -124,6 +126,14 @@ test("a version waits only on a machine that reports, and an apply that is open 
   assert.equal(versionState({ ...due, apply: { state: "taken" } }, now), "running");
   assert.equal(versionState({ ...due, apply: { state: "failed" } }, now), "due");
   assert.equal(versionState({ ...due, commits: { worker: B } }, now), null);
+  const plan = JSON.stringify({ v: 1, id: "f".repeat(32), machine: "worker", made_at: "2026-12-30T03:07:00Z", from: { worker: A }, to: { worker: B } });
+  const after = (state, plan_id = "f".repeat(32)) => ({ ...due, id: "worker", config: { ...due.config, plan }, apply: { state, plan_id } });
+  assert.equal(versionState(after("done"), now), "settling", "the machine has not looked at itself since");
+  assert.equal(versionState(after("done", "0".repeat(32)), now), "due", "another plan is a new version");
+  assert.equal(versionState(after("failed"), now), "due");
+  assert.equal(isUsedPlan(after("failed")), true);
+  assert.equal(isUsedPlan({ ...after("failed"), apply: null }), false);
+  assert.equal(isUsedPlan({ ...after("failed"), config: { ...due.config, plan: null } }), false);
   assert.equal(versionState({ ...due, silent: true }, now), null);
   assert.equal(versionState({ ...due, config: null }, now), null);
 });

@@ -14,7 +14,7 @@ import { Passkeys, Recorded, type Approve } from "@/components/control-recorded"
 import { KeepState } from "@/components/kept-state";
 import type { ControlCopy } from "@/lib/control-copy";
 import { GROUPS, findPart, placeOf, readLines, type Group } from "@/lib/control-map.mjs";
-import { ageOf, countStates, dayOf, isAwaited, lastRequest, machineState, programState, reasonOf, sortPrograms, versionState, waitingJobs } from "@/lib/control-model.mjs";
+import { ageOf, countStates, dayOf, isAwaited, lastRequest, listed, machineState, programState, reasonOf, sortPrograms, versionState, waitingJobs } from "@/lib/control-model.mjs";
 import { fill } from "@/lib/reserve-copy";
 import type { ControlAnswer, ControlMachine, ControlVisit, Incident, Program, RecentRequest } from "@/lib/server/control-db";
 
@@ -131,6 +131,8 @@ function formatters(copy: ControlCopy, now: string) {
   const at = (time: string) => { const { day, ...parts } = dayOf(time, now); return fill(copy.days[day], parts); };
   const age = (ms: number) => { const { n, unit } = ageOf(ms); return fill(copy.ages[unit], { n }); };
   const reason = (word: string | null) => {
+    const ended = word && listed(copy.apply.messages, /^[a-z]+: ([a-z-]+)$/.exec(word)?.[1] ?? ""); // how an apply failed: "back: went-back"
+    if (ended) return ended;
     const found = word && reasonOf(word, copy.reasons);
     return found ? fill(copy.reasons[found.key], found.parts) : word;
   };
@@ -236,7 +238,7 @@ function Alarms({ copy, fmt, data: { machines, open_incidents }, onPick }: { cop
 function News({ copy, fmt, machines, onPick }: { copy: ControlCopy; fmt: Fmt; machines: ControlMachine[]; onPick: (key: string) => void }) {
   const news = machines.flatMap((machine) => {
     const state = versionState(machine, fmt.now);
-    return state ? [{ machine, state }] : [];
+    return state === "due" || state === "running" ? [{ machine, state }] : [];
   });
   if (news.length === 0) return null;
   return <ul className={plan.alarms}>{news.map(({ machine, state }) => <li key={machine.id}><button type="button" data-news onClick={() => onPick(machine.id)}>

@@ -30,6 +30,8 @@
 .steps li:not(:last-child)::after { content: ""; position: absolute; left: 8px; top: calc(var(--sp-1) + .45em + 9px); bottom: calc(-1 * var(--sp-1) - .45em); border-left: 1px solid var(--line-strong); }
 .steps li:is([data-is="past"], [data-is="now"]) { color: var(--ink); }
 .steps li:is([data-is="past"], [data-is="now"])::before { border-color: var(--ink); background: var(--ink); }
+.steps li[data-is="broken"] { color: var(--signal); }
+.steps li[data-is="broken"]::before { border-color: var(--signal); background: var(--signal); }
 .steps li[data-is="now"] { font-weight: 600; }
 .steps li[data-is="now"]::before { outline: 1px solid var(--ink); outline-offset: 2px; }
 .ending { display: grid; gap: var(--sp-1); padding-left: var(--sp-3); border-left: 2px solid var(--line-strong); font-size: var(--fs-sm); }

@@ -54,7 +54,7 @@ function Overview({ copy, fmt, machines, onPick }: Common) {
     </li>)}</ul>
     <h4>{copy.plan.legend}</h4>
     <dl className={styles.legend}>
-      {([["service", "ok", "service"], ["timer", "ok", "timer"], ["stopped", "stopped", ""], ["failed", "failed", ""], ["unknown", "unknown", ""]] as const).map(([name, state, kind]) =>
+      {([["service", "ok", "service"], ["timer", "ok", "timer"], ["stopped", "stopped", ""], ["failed", "failed", ""], ["unknown", "unknown", ""], ["idle", "idle", ""]] as const).map(([name, state, kind]) =>
         <div key={name}><dt><Wave state={state} kind={kind} /></dt><dd>{waves[name]}</dd></div>)}
     </dl>
     <p className={control.note}>{copy.plan.hint}</p>

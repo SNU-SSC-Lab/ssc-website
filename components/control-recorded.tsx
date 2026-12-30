@@ -12,28 +12,35 @@ import portal from "@/app/[locale]/server/portal.module.css";
 import { useKept } from "@/components/kept-state";
 import type { Fmt, OnAnswer } from "@/components/server-control";
 import type { ControlCopy } from "@/lib/control-copy";
-import { applySteps, base64url, compareLink, compareRecorded, isOpenApply, isPlanOfNow, listed, machineState, pem, readPlan, withApply } from "@/lib/control-model.mjs";
+import { applySteps, base64url, compareLink, compareRecorded, isOpenApply, isPlanOfNow, isUsedPlan, listed, machineState, pem, programState, readPlan, versionState, withApply } from "@/lib/control-model.mjs";
 import { fill } from "@/lib/reserve-copy";
 import type { Apply, Assertion, ControlMachine } from "@/lib/server/control-db";
 
 const DAY_MS = 864e5;
 const TOUCH_MS = 120_000;
+/** After this long an apply is no longer an ordinary one, and nothing is said about how long it takes. */
+const USUAL_MS = 180_000;
 const TONES = { pending: "blue", taken: "blue", done: "blue", failed: "amber", refused: "amber", expired: "muted", unanswered: "muted" };
 
 /** How a machine is asked to apply its plan. Null while nothing may be pressed. */
 export type Approve = { apply: typeof applyAction; onAnswer: OnAnswer } | null;
 
-/** Why an approval did not go through. An apply that is newer than `after` ends it for good. */
-type Refusal = { text: string; after: number | undefined };
+/** Why an approval did not go through. An apply that is newer than `after` ends it for good, and the end of the one that was in the way too. */
+type Refusal = { text: string; after: number | undefined; isBusy?: boolean };
+
+/** An approval that is open, over the text of its plan. It ends with the next apply, also with one from another device. */
+type Opened = { plan: string; after: number | undefined };
 
 export function Recorded({ copy, fmt, machine, approve }: { copy: ControlCopy; fmt: Fmt; machine: ControlMachine; approve: Approve }) {
   const [refusal, setRefusal] = useKept<Refusal | null>(`refusal ${machine.id}`, null); // here and not at the button, which goes away with the plan
   const { apply } = machine, last = apply && Date.parse(fmt.now) - Date.parse(apply.requested_at) < DAY_MS ? apply : null;
-  if (isOpenApply(last)) return <Running copy={copy} fmt={fmt} machine={machine} apply={last!} />;
+  const isRunning = isOpenApply(last);
+  const told = refusal && refusal.after === apply?.id && (isRunning || !refusal.isBusy) && <p className={styles.refusal} role="alert">{refusal.text}</p>;
+  if (isRunning) return <><Running copy={copy} fmt={fmt} machine={machine} apply={last!} />{told}</>;
   return <>
     {last && <LastApply copy={copy} fmt={fmt} apply={last} />}
     {machineState(machine) === "reporting" && <Version copy={copy} fmt={fmt} machine={machine} approve={approve} onRefusal={setRefusal} />}
-    {refusal && refusal.after === machine.apply?.id && <p className={styles.refusal} role="alert">{refusal.text}</p>}
+    {told}
   </>;
 }
 
@@ -42,20 +49,26 @@ type Item = { module: string; from: string | null; to: string };
 /** What is installed, or the version that waits: what it is, what it changes, what it stops, and the one thing to press. */
 function Version({ copy, fmt, machine, approve, onRefusal }: { copy: ControlCopy; fmt: Fmt; machine: ControlMachine; approve: Approve; onRefusal: (refusal: Refusal | null) => void }) {
   const words = copy.recorded;
-  const [opened, setOpened] = useKept<string | null>(`approval ${machine.id}`, null);
+  const [kept, setKept] = useKept<Opened | null>(`approval ${machine.id}`, null);
+  const keptPlan = kept && kept.after === machine.apply?.id ? readPlan(kept.plan, machine.id) : null;
+  const opened = kept && keptPlan && isPlanOfNow(keptPlan, Date.parse(fmt.now)) ? kept.plan : null;
+  const setOpened = (plan: string | null) => setKept(plan === null ? null : { plan, after: machine.apply?.id });
   const compared = compareRecorded(machine, fmt.now);
   if (!compared) return <p className={styles.note}>{words.none}</p>;
-  const lookedAt = machine.config?.looked_at, plan = readPlan(opened ?? machine.config?.plan, machine.id);
+  const lookedAt = machine.config?.looked_at, isUsed = isUsedPlan(machine), plan = readPlan(opened ?? (isUsed ? null : machine.config?.plan), machine.id);
   if (compared.state === "unread") return <p className={styles.note}>{lookedAt ? fill(words.unread, { age: fmt.passed(lookedAt) }) : words.neverRead}</p>;
   // a plan although nothing differs: the last apply failed, and nobody knows yet what runs there
-  const isAgain = compared.state === "same" && Boolean(machine.config?.plan) && plan !== null && approve !== null;
+  const isAgain = compared.state === "same" && Boolean(machine.config?.plan) && plan !== null;
   if (compared.state === "same" && !isAgain) return <p className={styles.note}>{words.same}</p>;
+  if (versionState(machine, fmt.now) === "settling") return <p className={styles.note}>{words.settling}</p>;
+  const hasFailed = machine.apply?.state === "failed" || machine.apply?.state === "unanswered";
+  const isWell = !hasFailed && machine.programs.every((program) => ["ok", "idle"].includes(programState(program)));
   // what is on the screen while a finger is asked for is what gets signed, also when the page refreshes behind it
   const items: Item[] = plan && (opened !== null || isAgain) ? plan.modules : compared.modules;
   const changeOf = ({ module, to }: Item) => compared.modules.find((m) => m.module === module && m.to === to)?.change;
   return <section className={styles.update} aria-label={isAgain ? words.again : words.due}>
     <p><strong>{isAgain ? words.again : words.due}</strong></p>
-    <p>{isAgain ? words.againNote : words.dueNote}</p>
+    <p>{isAgain ? words.againNote : isWell ? words.dueNote : words.keepsNote}</p>
     {items.map((item) => {
       const change = changeOf(item), more = (change?.count ?? 0) - (change?.subjects.length ?? 0);
       return <dl key={item.module}>
@@ -63,9 +76,10 @@ function Version({ copy, fmt, machine, approve, onRefusal }: { copy: ControlCopy
         <div><dt>{words.version}</dt><dd><Move words={words} item={item} /></dd></div>
         {change && change.subjects.length > 0 && <div><dt>{words.changes}</dt><dd><ul>{change.subjects.map((subject, index) => <li key={index}>{subject}</li>)}{more > 0 && <li>{fill(words.more, { n: more })}</li>}</ul></dd></div>}
         {change && change.notes.length > 0 && <div><dt>{words.effect}</dt><dd>{change.notes.map((note) => listed(words.notes, note) ?? note).join(" · ")}</dd></div>}
+        {plan && !plan.modules.some(({ module }) => module === item.module) && <div><dt>{copy.apply.open}</dt><dd>{words.apart}</dd></div>}
       </dl>;
     })}
-    {!plan && approve && <p className={styles.note}>{words.byHand}</p>}
+    {!plan && approve && <p className={styles.note}>{isUsed ? words.renewing : words.byHand}</p>}
     {plan && approve && <Approval copy={copy} machine={machine} approve={approve} onRefusal={onRefusal} opened={opened} setOpened={setOpened} />}
   </section>;
 }
@@ -73,18 +87,21 @@ function Version({ copy, fmt, machine, approve, onRefusal }: { copy: ControlCopy
 function Move({ words, item }: { words: ControlCopy["recorded"]; item: Item }) {
   const { from, to } = item, link = compareLink(item);
   return <>
-    <span className={styles.commits}>{from ? `${from.slice(0, 7)} → ${to.slice(0, 7)}` : fill(words.noRecord, { to: to.slice(0, 7) })}</span>
+    <span className={from ? styles.commits : undefined}>{from ? `${from.slice(0, 7)} → ${to.slice(0, 7)}` : fill(words.noRecord, { to: to.slice(0, 7) })}</span>
     {link && <>{" "}<a href={link} target="_blank" rel="noopener noreferrer" aria-label={`${listed(words.modules, item.module) ?? item.module}: ${words.github}`}>{words.github}</a></>}
   </>;
 }
 
 /** An apply under way: every step, where it stands, and that the stop in between is meant. */
 function Running({ copy: { apply: say, recorded: words }, fmt, machine, apply }: { copy: ControlCopy; fmt: Fmt; machine: ControlMachine; apply: Apply }) {
+  const steps = applySteps(machine.id, apply), now = steps.find(({ is }) => is === "now")?.step ?? "";
+  const isUsual = machineState(machine) === "reporting" && now !== "back" && Date.parse(fmt.now) - Date.parse(apply.requested_at) < USUAL_MS;
   return <section className={styles.update} aria-label={say.states.taken}>
-    <p role="status" data-status={apply.state}><strong>{say.states[apply.state]}</strong> {fill(say.running, { age: fmt.passed(apply.requested_at) })}</p>
-    <ol className={styles.steps}>{applySteps(machine.id, apply).map(({ step, is }) =>
+    <p className="sr-only" role="status">{say.states[apply.state]} · {listed(say.steps, now) ?? now}</p>
+    <p data-status={apply.state}><strong>{say.states[apply.state]}</strong> {fill(say.running, { age: fmt.passed(apply.requested_at) })}</p>
+    <ol className={styles.steps}>{steps.map(({ step, is }) =>
       <li key={step} data-is={is} aria-current={is === "now" ? "step" : undefined}>{listed(say.steps, step) ?? step}<span className="sr-only"> {say.stepIs[is]}</span></li>)}</ol>
-    {listed(say.usual, machine.id) && <p className={styles.note}>{listed(say.usual, machine.id)}</p>}
+    {isUsual && listed(say.usual, machine.id) && <p className={styles.note}>{listed(say.usual, machine.id)}</p>}
     <p className={styles.note}>{words.mayLeave}</p>
   </section>;
 }
@@ -155,7 +172,7 @@ function Approval({ copy, machine, approve, onRefusal, opened, setOpened }: {
       answer = { result: touchRefusal(error) };
     }
     const apply = "apply" in answer ? answer.apply : null;
-    if (answer.result !== "ok") onRefusal({ text: fill(say.refusals[answer.result], { code: "code" in answer ? answer.code : "" }), after: apply?.id ?? machine.apply?.id });
+    if (answer.result !== "ok") onRefusal({ text: fill(say.refusals[answer.result], { code: "code" in answer ? answer.code : "" }), after: apply?.id ?? machine.apply?.id, isBusy: answer.result === "busy" });
     if (answer.result !== "touch_cancelled" && answer.result !== "no_passkeys") {
       setOpened(null);
       approve.onAnswer(apply && ((data) => withApply(data, machine.id, apply)));
