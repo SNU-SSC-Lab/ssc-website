@@ -13,7 +13,7 @@ export const tcad: Guide = {
   sections: [
     {
       id: "basics",
-      title: "세 가지만 기억하세요",
+      title: "세 가지 기억하기",
       table: {
         rows: [
           ["예약해야 켜져요", "예약 없이 켠 TCAD는 PC가 바로 닫아요. 파일을 보고 복사하는 일은 예약 없이도 돼요."],
@@ -24,7 +24,7 @@ export const tcad: Guide = {
     },
     {
       id: "steps",
-      title: "예약부터 끝까지",
+      title: "예약하고 사용하기",
       sections: [
         {
           id: "reserve",
@@ -90,7 +90,7 @@ export const tcad: Guide = {
     },
     {
       id: "rules",
-      title: "규칙 한눈에",
+      title: "규칙 한눈에 보기",
       table: {
         head: ["무엇", "규칙"],
         rows: [
@@ -107,7 +107,7 @@ export const tcad: Guide = {
     },
     {
       id: "situations",
-      title: "이럴 땐 어떻게 되나요",
+      title: "상황별로 알아보기",
       table: {
         head: ["상황", "결과"],
         rows: [
@@ -150,7 +150,7 @@ export const tcad: Guide = {
     },
     {
       id: "messages",
-      title: "막혔을 때",
+      title: "오류 해결하기",
       table: {
         head: ["보이는 말", "할 일"],
         rows: [
