@@ -15,7 +15,7 @@ import { fittingActions, isOpenRequest, lastRequest, withRequest } from "@/lib/c
 import { fill } from "@/lib/reserve-copy";
 import type { ControlAction, ControlMachine, ControlRequest, Program } from "@/lib/server/control-db";
 
-export const TONES: Record<string, string> = { failed: "amber", unknown: "muted", stopped: "muted", ok: "blue" };
+export const TONES: Record<string, string> = { failed: "amber", unknown: "muted", stopped: "muted", ok: "blue", idle: "muted" };
 export const REQUEST_TONES = { pending: "blue", taken: "blue", done: "blue", failed: "amber", expired: "muted", unanswered: "muted" };
 /** As much as the database keeps. */
 const REASON_LENGTH = 160;

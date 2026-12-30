@@ -10,7 +10,7 @@ import { TONES } from "@/components/control-program";
 import type { Fmt } from "@/components/server-control";
 import type { ControlCopy } from "@/lib/control-copy";
 import { GUESTS, HOST, OUTSIDE, splitPrograms, trace, wayOf, type Group, type LiveLine, type Point, type Rect } from "@/lib/control-map.mjs";
-import { countStates, isOpenRequest, machineState, programState, waitingJobs } from "@/lib/control-model.mjs";
+import { countStates, isOpenRequest, machineState, programState, versionState, waitingJobs } from "@/lib/control-model.mjs";
 import { fill } from "@/lib/reserve-copy";
 import type { ControlMachine, Program } from "@/lib/server/control-db";
 
@@ -70,12 +70,14 @@ function Head({ machine, ...shared }: Shared & { machine: ControlMachine }) {
   </Part>;
 }
 
-/** The one thing to know about a machine: that it is silent, or how many programs are in the state that needs a person most. */
+/** The one thing to know about a machine: that it is silent, that a new version goes in or waits, or how many programs are in the state that needs a person most. */
 export function MachineBadge({ copy, fmt, machine }: { copy: ControlCopy; fmt: Fmt; machine: ControlMachine }) {
   const state = machineState(machine);
   if (state === "waiting") return <span className={portal.badge} data-tone="muted">{copy.waiting}</span>;
   if (state === "silent") return <span className={portal.badge} data-tone="amber">{fill(copy.silent, { age: fmt.age((machine.silent_seconds ?? 0) * 1000) })}</span>;
-  const [first] = countStates(machine.programs);
+  const [first] = countStates(machine.programs), version = versionState(machine, fmt.now);
+  const isWell = !first || first[0] === "ok" || first[0] === "idle";
+  if (version === "running" || (version === "due" && isWell)) return <span className={portal.badge} data-tone="blue">{version === "due" ? copy.recorded.due : copy.apply.states.taken}</span>;
   return first ? <span className={portal.badge} data-tone={TONES[first[0]]} data-status={first[0]}>{fill(copy.counts[first[0]], { n: first[1] })}</span> : null;
 }
 
@@ -96,7 +98,9 @@ function Cells({ machine, isSplit = false, head, ...shared }: Shared & { machine
 function CellState({ copy, fmt, program, isSilent, isShort }: { copy: ControlCopy; fmt: Fmt; program: Program; isSilent: boolean; isShort: boolean }) {
   const state = programState(program), jobs = waitingJobs(program), { request } = program;
   const word = (isSilent ? copy.states.was : copy.states[program.kind] ?? copy.states.service)[state];
-  const news = isSilent || state !== "ok" ? null
+  const news = isSilent ? null
+    : state === "idle" ? program.next_at && fmt.at(program.next_at)
+    : state !== "ok" ? null
     : jobs ? (jobs.waiting === 0 ? copy.noJobs : fill(copy.jobs, { n: jobs.waiting }))
     : program.kind === "timer" ? program.last_ok_at && fmt.at(program.last_ok_at)
     : program.since && fill(copy.plan.lasting, { age: fmt.passed(program.since) });
@@ -110,7 +114,7 @@ function CellState({ copy, fmt, program, isSilent, isShort }: { copy: ControlCop
 
 const WAVES = {
   service: "M1 10H6V2H25", timer: "M1 10H4V2H9V10H14V2H19V10H25",
-  stopped: "M1 2H9V10H25", failed: "M1 2H8L18 10H25M1 10H8L18 2H25", unknown: "M1 6H25",
+  stopped: "M1 2H9V10H25", idle: "M1 10H25", failed: "M1 2H8L18 10H25M1 10H8L18 2H25", unknown: "M1 6H25",
 };
 export type WaveName = keyof typeof WAVES;
 
@@ -157,7 +161,7 @@ function Wires({ copy, machines, lines, rects, group, turns, start }: {
     {lines.map((line) => {
       const way = wayOf(line.id, rects);
       if (!way) return null;
-      const { points, pads, label } = way, d = pathOf(points), turn = turns?.get(line.id);
+      const { points, pads, label, anchor } = way, d = pathOf(points), turn = turns?.get(line.id);
       const isBack = turns ? turn === undefined : group !== null && group !== line.group;
       const beat = line.group === "report" ? machines.find(({ id }) => id === line.from)?.seen_at : null;
       return <g key={line.id} data-line={line.id} data-group={line.group} data-state={line.state} data-hot={turn !== undefined || undefined} data-back={isBack || undefined}>
@@ -166,7 +170,7 @@ function Wires({ copy, machines, lines, rects, group, turns, start }: {
         {line.isBoth && <Arrow points={[...points].reverse()} />}
         {pads.map(([x, y]) => <rect key={`${x} ${y}`} className={styles.pin} x={crisp(x) - 3} y={crisp(y) - 3} width={6} height={6} />)}
         {line.state === "cut" && <Cut points={points} />}
-        {label && <text className={styles.name} x={label[0]} y={label[1]} dy=".35em" textAnchor={line.id === "report-worker" ? "middle" : undefined}>{copy.plan.lines[line.id as keyof typeof copy.plan.lines]}</text>}
+        {label && <text className={styles.name} x={label[0]} y={label[1]} dy=".35em" textAnchor={anchor}>{copy.plan.lines[line.id as keyof typeof copy.plan.lines]}</text>}
         {/* a report that has just come, and the way that is being traced: each runs once */}
         {beat && beat !== first.get(line.from) && line.state === "ok" && <path key={beat} className={styles.pulse} d={d} pathLength={1} />}
         {turn !== undefined && line.state === "ok" && <path key={`${start} ${turn}`} className={styles.pulse} style={{ animationDelay: `${turn * STEP_S}s` }} d={d} pathLength={1} />}
