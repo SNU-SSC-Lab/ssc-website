@@ -4,8 +4,8 @@ import { test } from "node:test";
 import { controlCopy } from "../lib/control-copy.ts";
 import { fill } from "../lib/reserve-copy.ts";
 import {
-  ageOf, compareLink, compareRecorded, countStates, dayOf, fittingActions, isAwaited, isOpenRequest, lastRequest, listed, machineState, offersActions,
-  programState, reasonOf, sortPrograms, showControlLink, waitingJobs, withRequest,
+  ageOf, base64url, compareLink, compareRecorded, countStates, dayOf, fittingActions, isAwaited, isOpenApply, isOpenRequest, lastRequest, listed,
+  machineState, offersActions, pem, programState, readPlan, reasonOf, sortPrograms, showControlLink, waitingJobs, withRequest,
 } from "../lib/control-model.mjs";
 
 test("only superadmins see a link to the control module", () => {
@@ -80,6 +80,31 @@ test("the link to GitHub is made of known names and commits only", () => {
   for (const item of [{ module: "list", from: A, to: B }, { module: "constructor", from: A, to: B }, { module: "worker", from: A, to: "main/../.." }]) {
     assert.equal(compareLink(item), null);
   }
+});
+
+test("a plan is read from the text that gets signed, and anything else offers nothing to sign", () => {
+  const A = "a".repeat(40), B = "b".repeat(40);
+  const plan = { v: 1, id: "0".repeat(32), machine: "worker", made_at: "2026-12-30T03:03:00Z", infra: A, db: A, from: { worker: A }, to: { worker: B } };
+  const read = (more) => readPlan(JSON.stringify({ ...plan, ...more }), "worker");
+  assert.deepEqual(read(), { id: plan.id, modules: [{ module: "worker", from: A, to: B }] });
+  assert.deepEqual(read({ from: {} })?.modules, [{ module: "worker", from: null, to: B }]);
+  for (const more of [{ v: 2 }, { machine: "db" }, { to: {} }, { to: [B] }, { to: { worker: 3 } }, { from: null }, { id: 7 }]) assert.equal(read(more), null, JSON.stringify(more));
+  for (const text of [undefined, null, "", "x", "null", "[]", "3"]) assert.equal(readPlan(text, "worker"), null);
+});
+
+test("an open apply makes the page ask often", () => {
+  const idle = { seen_at: "2026-12-30T03:00:00Z", silent: false, programs: [] };
+  assert.equal(isAwaited(idle), false);
+  for (const state of ["pending", "taken"]) assert.equal(isAwaited({ ...idle, apply: { state } }), true);
+  for (const state of ["done", "failed", "refused", "expired", "unanswered"]) assert.equal(isOpenApply({ state }), false);
+});
+
+test("what a passkey gives is written as the machine reads it", () => {
+  assert.equal(base64url(new Uint8Array([251, 255, 0, 62]).buffer), "-_8APg");
+  const key = new Uint8Array(91).fill(7).buffer;
+  const text = pem(key);
+  assert.match(text, /^-----BEGIN PUBLIC KEY-----\n([A-Za-z0-9+/=]{1,64}\n)+-----END PUBLIC KEY-----\n$/);
+  assert.deepEqual(Buffer.from(text.split("\n").slice(1, -2).join(""), "base64"), Buffer.from(key));
 });
 
 test("an age is the largest whole unit that is over", () => {

@@ -11,7 +11,7 @@ import { portalCopy } from "@/lib/portal-copy";
 import { visitControl } from "@/lib/server/control-db";
 import { isLocale } from "@/lib/site-data";
 import styles from "../portal.module.css";
-import { requestAction } from "./actions";
+import { applyAction, requestAction } from "./actions";
 
 type RouteProps = { params: Promise<{ locale: string }> };
 
@@ -43,7 +43,7 @@ export default async function ControlPage({ params }: RouteProps) {
       title={isNamed ? copy.title : portal.title} lead={isNamed ? lead : undefined} />
     <section className={`section-v2 ${styles.portal}`}>
       <div className="container">
-        {answer.kind === "ok" ? <ServerControl copy={copy} initial={answer.data} request={requestAction} /> : <WaitForControl kind={answer.kind}
+        {answer.kind === "ok" ? <ServerControl copy={copy} initial={answer.data} request={requestAction} apply={applyAction} /> : <WaitForControl kind={answer.kind}
           message={answer.kind === "away" ? copy.away : fill(copy.notReady, { code: answer.code })} />}
       </div>
     </section>

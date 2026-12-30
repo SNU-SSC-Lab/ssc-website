@@ -3,8 +3,8 @@ import { cache } from "react";
 import { DbAuthError, DbUnavailableError, byteaHex, rpc, sessionMember } from "@/lib/server/db";
 import { sessionHash } from "@/lib/server/session";
 
-// What the machines of the club report, and what they are asked to do (ssc-db migrations 0009 to 0011, SPEC-0006).
-// op_cockpit and op_control_request answer a superadmin only. A database before 0011 leaves out what is optional here.
+// What the machines of the club report, and what they are asked to do (ssc-db migrations 0009 to 0012, SPEC-0006).
+// Its op_ functions answer a superadmin only. A database before 0012 leaves out what is optional here.
 
 export type ControlAction = "restart" | "start" | "stop" | "run";
 
@@ -44,7 +44,27 @@ export type Program = {
 export type Change = { module: string; count: number | null; subjects: string[]; notes: string[] };
 
 /** What a machine should have by the recorded commits, as it read them itself. */
-export type Config = { looked_at: string | null; recorded: Record<string, string>; changes: Change[] };
+export type Config = {
+  looked_at: string | null;
+  recorded: Record<string, string>;
+  changes: Change[];
+  /** The exact text to sign. It is there only when the button may be used. */
+  plan?: string | null;
+};
+
+/** An approved plan and what became of it. "refused": the machine did not accept the approval and changed nothing. */
+export type Apply = {
+  id: number;
+  plan_id: string;
+  state: "pending" | "taken" | "done" | "failed" | "refused" | "expired" | "unanswered";
+  step: string | null;
+  message: string | null;
+  requested_at: string;
+  finished_at: string | null;
+};
+
+/** What the passkey gave, in base64url. The machine checks it; neither this site nor the database can. */
+export type Assertion = { credential_id: string; client_data: string; authenticator_data: string; signature: string };
 
 export type ControlMachine = {
   id: string;
@@ -55,6 +75,8 @@ export type ControlMachine = {
   /** What is installed, by module. */
   commits?: Record<string, string>;
   config?: Config | null;
+  /** The last one, also when it is over. */
+  apply?: Apply | null;
   programs: Program[];
 };
 
@@ -86,6 +108,9 @@ export type RequestAnswer =
   | { result: "ok" | "busy"; request: ControlRequest }
   | { result: "not_allowed" | "reason_required" | "silent" };
 
+/** "changed": the machine shows another plan by now. "db_first": the database of the club is behind what the plan needs. */
+export type ApplyAnswer = { result: "ok" | "busy" | "silent" | "changed" | "db_first" };
+
 type Visit<T> =
   /** Not a superadmin: the same as a page that does not exist. */
   | { kind: "hidden" }
@@ -103,7 +128,10 @@ export const visitControl = cache(() => visit<ControlAnswer>("op_cockpit"));
 export const requestControl = (machine: string, program: string, action: string, reason: string) =>
   visit<RequestAnswer>("op_control_request", { p_machine: machine, p_program: program, p_action: action, p_reason: reason });
 
-async function visit<T>(fn: string, params: Record<string, string> = {}): Promise<Visit<T>> {
+export const requestApply = (machine: string, plan: string, assertion: Assertion) =>
+  visit<ApplyAnswer>("op_apply_request", { p_machine: machine, p_plan: plan, p_assertion: assertion });
+
+async function visit<T>(fn: string, params: Record<string, unknown> = {}): Promise<Visit<T>> {
   const hash = await sessionHash();
   if (!hash) return { kind: "hidden" };
   try {

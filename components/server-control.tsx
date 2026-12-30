@@ -3,12 +3,13 @@
 import { unstable_isUnrecognizedActionError, unstable_rethrow } from "next/navigation";
 import { useEffect, useRef, useState, useTransition, type FormEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
-import type { PressAnswer, requestAction } from "@/app/[locale]/server/control/actions";
+import type { PressAnswer, applyAction, requestAction } from "@/app/[locale]/server/control/actions";
 import styles from "@/app/[locale]/server/control/control.module.css";
 import portal from "@/app/[locale]/server/portal.module.css";
+import { Passkeys, Recorded, type Approve } from "@/components/control-recorded";
 import type { ControlCopy } from "@/lib/control-copy";
 import {
-  ageOf, compareLink, compareRecorded, countStates, dayOf, fittingActions, isAwaited, isOpenRequest, lastRequest, listed, machineState, offersActions,
+  ageOf, countStates, dayOf, fittingActions, isAwaited, isOpenRequest, lastRequest, machineState, offersActions,
   programState, reasonOf, sortPrograms, waitingJobs, withRequest,
 } from "@/lib/control-model.mjs";
 import { fill } from "@/lib/reserve-copy";
@@ -78,7 +79,7 @@ const arrivedAt = new Map<string, number>();
 const refreshMs = ({ machines }: ControlAnswer) => (machines.some(isAwaited) ? AWAITED_MS : REFRESH_MS);
 
 /** After a press: the request that is open now, or null. */
-type OnAnswer = (machine: string, program: string, request: ControlRequest | null) => void;
+type OnAnswer = (machine: string, program: string | null, request: ControlRequest | null) => void;
 
 function useLatest(initial: ControlAnswer) {
   const [latest, setLatest] = useState({ data: initial, ageMs: 0, isFailed: false });
@@ -105,7 +106,7 @@ function useLatest(initial: ControlAnswer) {
       },
     });
     pressed.current = (machine, program, request) => {
-      if (request) {
+      if (program && request) {
         const next = data = withRequest(data, machine, program, request);
         setLatest((was) => ({ ...was, data: next }));
       }
@@ -140,14 +141,14 @@ function formatters(copy: ControlCopy, now: string) {
   };
   return { now, at, age, reason, passed: (time: string) => age(Date.parse(now) - Date.parse(time)) };
 }
-type Fmt = ReturnType<typeof formatters>;
+export type Fmt = ReturnType<typeof formatters>;
 
 type RequestAction = typeof requestAction;
 /** How a row asks for something. Null while nothing may be pressed. */
 type Press = { request: RequestAction; onAnswer: OnAnswer } | null;
 
 /** Every machine, its programs, and the faults of the club. Which machine is silent, and what may be pressed, is the DB's answer. */
-export function ServerControl({ copy, initial, request }: { copy: ControlCopy; initial: ControlAnswer; request: RequestAction }) {
+export function ServerControl({ copy, initial, request, apply }: { copy: ControlCopy; initial: ControlAnswer; request: RequestAction; apply: typeof applyAction }) {
   const { data, ageMs, isOld, onAnswer } = useLatest(initial);
   const fmt = formatters(copy, data.now);
   const shownAt = `${fmt.at(data.now)}:${data.now.slice(17, 19)}`; // seconds are the same in every time zone
@@ -166,7 +167,8 @@ export function ServerControl({ copy, initial, request }: { copy: ControlCopy; i
       {open.length > 0 && <Faults copy={copy} fmt={fmt} incidents={open} silent={silent} labelledBy="control-faults" />}
     </section>
 
-    {data.machines.map((machine) => <Machine key={machine.id} copy={copy} fmt={fmt} machine={machine} isCompared={isCompared} press={isOld ? null : { request, onAnswer }} />)}
+    {data.machines.map((machine) => <Machine key={machine.id} copy={copy} fmt={fmt} machine={machine} isCompared={isCompared} press={isOld ? null : { request, onAnswer }}
+      approve={isOld ? null : { apply, onAnswer: () => onAnswer(machine.id, null, null) }} />)}
 
     <details className={styles.ended}>
       <summary><span id="control-ended">{fill(copy.endedFaults, { n: ended.length })}</span> <span className={styles.note}>{copy.endedNote}</span></summary>
@@ -177,6 +179,8 @@ export function ServerControl({ copy, initial, request }: { copy: ControlCopy; i
       <summary><span id="control-requests">{fill(copy.requests, { n: requests.length })}</span> <span className={styles.note}>{copy.requestsNote}</span></summary>
       {requests.length > 0 && <Requests copy={copy} fmt={fmt} requests={requests} />}
     </details>}
+
+    {isCompared && <Passkeys copy={copy} />}
   </div>;
 }
 
@@ -233,7 +237,9 @@ function RequestNote({ copy, fmt, request: { state, message } }: { copy: Control
   return note && <span>{note}</span>;
 }
 
-function Machine({ copy, fmt, machine, isCompared, press }: { copy: ControlCopy; fmt: Fmt; machine: ControlMachine; isCompared: boolean; press: Press }) {
+function Machine({ copy, fmt, machine, isCompared, press, approve }: {
+  copy: ControlCopy; fmt: Fmt; machine: ControlMachine; isCompared: boolean; press: Press; approve: Approve;
+}) {
   const state = machineState(machine);
   const id = `control-${machine.id}`;
   const isSilent = state === "silent";
@@ -252,7 +258,7 @@ function Machine({ copy, fmt, machine, isCompared, press }: { copy: ControlCopy;
       {machine.seen_at === null ? copy.waitingNote : fill(copy.seen, { time: fmt.at(machine.seen_at), age: fmt.passed(machine.seen_at) })}
       {isSilent && machine.programs.length > 0 && ` · ${copy.lastKnown}`}
     </p>
-    {isCompared && state === "reporting" && <Recorded copy={copy} fmt={fmt} machine={machine} />}
+    {isCompared && state === "reporting" && <Recorded copy={copy} fmt={fmt} machine={machine} approve={approve} />}
     {machine.programs.length > 0
       ? <Table labelledBy={id} isFaded={isSilent} columns={[columns.program, columns.state, columns.since, columns.lastOk, columns.next, ...(isControlled ? [columns.action] : [])]}>
         {sortPrograms(machine.programs).map((program) => <ProgramRow key={program.name} copy={copy} fmt={fmt} program={program} isSilent={isSilent}>
@@ -263,32 +269,6 @@ function Machine({ copy, fmt, machine, isCompared, press }: { copy: ControlCopy;
       </Table>
       : state !== "waiting" && <p className={styles.note}>{copy.noPrograms}</p>}
   </section>;
-}
-
-/** Whether the machine has what is recorded for it, and what would change. Nothing here changes the machine. */
-function Recorded({ copy: { recorded: words }, fmt, machine }: { copy: ControlCopy; fmt: Fmt; machine: ControlMachine }) {
-  const compared = compareRecorded(machine, fmt.now);
-  if (!compared) return <p className={styles.note}>{words.none}</p>;
-  const { state, modules } = compared;
-  const lookedAt = machine.config?.looked_at;
-  if (state === "unread") return <p className={styles.note}>{lookedAt ? fill(words.unread, { age: fmt.passed(lookedAt) }) : words.neverRead}</p>;
-  if (state === "same") return <p className={styles.note}>{words.same}</p>;
-  const nameOf = (module: string) => listed(words.modules, module) ?? module;
-  return <details className={styles.recorded}>
-    <summary>{fill(words.differs, { modules: modules.map(({ module }) => nameOf(module)).join(", ") })}</summary>
-    <ul>{modules.map((item) => {
-      const { module, from, to, change } = item;
-      const link = compareLink(item);
-      return <li key={module}>
-        <strong>{nameOf(module)}</strong>
-        <span className={portal.mono}>{from ? `${from.slice(0, 7)} → ${to.slice(0, 7)}` : fill(words.noRecord, { to: to.slice(0, 7) })}</span>
-        {link && <a href={link} target="_blank" rel="noopener noreferrer" aria-label={`${nameOf(module)}: ${words.github}`}>{words.github}</a>}
-        {change && change.subjects.length > 0 && <ul>{change.subjects.map((subject, index) => <li key={index}>{subject}</li>)}</ul>}
-        {change?.count != null && change.count > change.subjects.length && <span>{fill(words.more, { n: change.count - change.subjects.length })}</span>}
-        {change && change.notes.length > 0 && <span className={styles.notes}>{change.notes.map((note) => listed(words.notes, note) ?? note).join(" · ")}</span>}
-      </li>;
-    })}</ul>
-  </details>;
 }
 
 function ProgramRow({ copy, fmt, program, isSilent, children }: { copy: ControlCopy; fmt: Fmt; program: Program; isSilent: boolean; children: ReactNode }) {
