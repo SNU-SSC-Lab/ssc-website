@@ -106,8 +106,8 @@ export const controlCopy = {
       },
       outsideNote: "상태 측정 없음. 선의 상태는 받는 프로그램 기준.",
       lines: {
-        visit: "예약과 조회", ask: "요청", query: "자료 조회", talk: "대화", projects: "프로젝트", license: "라이선스",
-        copy: "첫 번째 사본", second: "두 번째 사본", "report-worker": "보고", "report-pc": "보고", "report-laptop": "보고",
+        visit: "예약과 조회", ask: "요청", query: "자료 조회", talk: "대화", projects: "프로젝트", news: "소식", license: "라이선스",
+        copy: "첫 번째 사본", "copy-worker": "첫 번째 사본", second: "두 번째 사본", "report-worker": "보고", "report-pc": "보고", "report-laptop": "보고",
       },
       lineStates: { cut: "끊김", unknown: "확인 불가" },
       details: "설명",
@@ -273,8 +273,8 @@ export const controlCopy = {
       },
       outsideNote: "Its state is not measured. The line shows the state of the program at its other end.",
       lines: {
-        visit: "Reservations", ask: "Request", query: "Query", talk: "Messages", projects: "Projects", license: "Licence",
-        copy: "First copy", second: "Second copy", "report-worker": "Report", "report-pc": "Report", "report-laptop": "Report",
+        visit: "Reservations", ask: "Request", query: "Query", talk: "Messages", projects: "Projects", news: "News", license: "Licence",
+        copy: "First copy", "copy-worker": "First copy", second: "Second copy", "report-worker": "Report", "report-pc": "Report", "report-laptop": "Report",
       },
       lineStates: { cut: "Cut", unknown: "Unknown" },
       details: "Details",

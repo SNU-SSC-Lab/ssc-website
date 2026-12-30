@@ -10,7 +10,7 @@ const club = () => [
   machine("db", [program("postgresql"), program("ssc-postgrest"), program("nginx"), program("tailscaled"), program("ssc-db-backup")]),
   machine("pc", [program("libvirtd"), program("ssc-backup-pull"), program("disk")]),
   machine("laptop", [program("ssc-backup-pull"), program("tcad-license"), program("disk")]),
-  machine("worker", [program("ax-server"), program("ax-a06")]),
+  machine("worker", [program("ax-server"), program("ax-a06"), program("ssc-worker-backup")]),
 ];
 const ids = (lines) => lines.map(({ id }) => id).sort();
 const stateOf = (machines, id) => readLines(machines).find((line) => line.id === id)?.state ?? null;
@@ -18,12 +18,12 @@ const withStatus = (machines, id, name, status) => machines.map((m) => (m.id !==
 const withMachine = (machines, id, more) => machines.map((m) => (m.id === id ? { ...m, ...more } : m));
 
 test("a line is drawn only between ends that a machine reports", () => {
-  assert.equal(readLines(club()).length, 11);
+  assert.equal(readLines(club()).length, 13);
   assert.deepEqual(readLines([]), []);
   const withoutLicense = withMachine(club(), "laptop", { programs: [program("ssc-backup-pull")] });
   assert.equal(stateOf(withoutLicense, "license"), null);
   const waiting = withMachine(club(), "worker", { seen_at: null });
-  assert.deepEqual(ids(readLines(waiting)).filter((id) => ["talk", "projects", "report-worker"].includes(id)), []);
+  assert.deepEqual(ids(readLines(waiting)).filter((id) => ["talk", "projects", "news", "copy-worker", "report-worker"].includes(id)), []);
 });
 
 test("a stopped or failed end cuts a line, and an unknown one leaves it open", () => {
@@ -50,20 +50,21 @@ test("a report gets through when its machine is not silent, unless the database 
 
 test("a trace follows the signal through every step, in its order and in its own group", () => {
   const lines = readLines(club());
-  assert.deepEqual([...trace(lines, "@site")], [["visit", 0], ["ask", 1], ["query", 2]]);
-  assert.deepEqual(Object.fromEntries(trace(lines, "db/ssc-postgrest")), { visit: 0, ask: 1, query: 2 });
+  assert.deepEqual([...trace(lines, "@site")], [["visit", 0], ["ask", 1], ["query", 2], ["news", 3]]);
+  assert.deepEqual(Object.fromEntries(trace(lines, "db/ssc-postgrest")), { visit: 0, ask: 1, query: 2, news: 3 });
   assert.deepEqual(Object.fromEntries(trace(lines, "db/ssc-db-backup")), { copy: 0, second: 1 });
+  assert.deepEqual(Object.fromEntries(trace(lines, "worker/ssc-worker-backup")), { "copy-worker": 0, second: 1 });
   assert.equal(trace(lines, "pc/libvirtd").size, 0);
   assert.equal(trace(lines, "pc/disk").size, 0);
   const all = trace(lines, "db/postgresql");
-  assert.deepEqual([...all.keys()].sort(), ["ask", "query", "report-laptop", "report-pc", "report-worker", "visit"]);
+  assert.deepEqual([...all.keys()].sort(), ["ask", "news", "query", "report-laptop", "report-pc", "report-worker", "visit"]);
   assert.ok(all.get("visit") < all.get("ask") && all.get("ask") < all.get("query"));
 });
 
 test("a machine has the signals of its programs, without those that stay inside it", () => {
   const { incoming, outgoing } = endsOf(readLines(club()), "db");
   assert.deepEqual(ids(incoming), ["report-laptop", "report-pc", "report-worker", "visit"]);
-  assert.deepEqual(ids(outgoing), ["copy"]);
+  assert.deepEqual(ids(outgoing), ["copy", "news"]);
 });
 
 test("a fault is shown where it is, also when its program has left the list", () => {
@@ -96,6 +97,7 @@ test("what every machine has goes to the small row, and an unknown program to th
 test("every line, group and place has its words, and a way once its ends are measured", () => {
   const rects = new Map(["@site", "@slack", "@github", ...club().flatMap((m) => [m.id, ...m.programs.map((p) => `${m.id}/${p.name}`)])].map((key, i) => [key, { x: i * 10, y: i * 20, w: 50, h: 30 }]));
   for (const [i, name] of ["postgresql", "ssc-postgrest", "nginx"].entries()) rects.set(`db/${name}`, { x: i * 60, y: 0, w: 50, h: 30 });
+  rects.set("worker/ssc-worker-backup", { ...rects.get("worker"), w: 50, h: 30 });
   for (const { id } of readLines(club())) {
     for (const copy of Object.values(controlCopy)) assert.ok(copy.plan.lines[id], id);
     assert.ok(wayOf(id, rects).points.length >= 2, id);
@@ -108,5 +110,6 @@ test("every line, group and place has its words, and a way once its ends are mea
   assert.equal(wayOf("no-such-line", rects), null);
   // cells in another order, or in another row: no line at all, because it would run through others
   assert.equal(wayOf("ask", new Map([...rects, ["db/nginx", { x: 0, y: 60, w: 50, h: 30 }]])), null);
+  assert.equal(wayOf("copy-worker", new Map([...rects, ["worker/ssc-worker-backup", { ...rects.get("worker"), x: rects.get("worker").x + 200 }]])), null);
   assert.equal(wayOf("query", new Map([...rects, ["db/postgresql", { x: 180, y: 0, w: 50, h: 30 }]])), null);
 });

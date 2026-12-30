@@ -157,7 +157,7 @@ function Wires({ copy, machines, lines, rects, group, turns, start }: {
     {lines.map((line) => {
       const way = wayOf(line.id, rects);
       if (!way) return null;
-      const { points, pads, label } = way, d = pathOf(points), turn = turns?.get(line.id);
+      const { points, pads, label, anchor } = way, d = pathOf(points), turn = turns?.get(line.id);
       const isBack = turns ? turn === undefined : group !== null && group !== line.group;
       const beat = line.group === "report" ? machines.find(({ id }) => id === line.from)?.seen_at : null;
       return <g key={line.id} data-line={line.id} data-group={line.group} data-state={line.state} data-hot={turn !== undefined || undefined} data-back={isBack || undefined}>
@@ -166,7 +166,7 @@ function Wires({ copy, machines, lines, rects, group, turns, start }: {
         {line.isBoth && <Arrow points={[...points].reverse()} />}
         {pads.map(([x, y]) => <rect key={`${x} ${y}`} className={styles.pin} x={crisp(x) - 3} y={crisp(y) - 3} width={6} height={6} />)}
         {line.state === "cut" && <Cut points={points} />}
-        {label && <text className={styles.name} x={label[0]} y={label[1]} dy=".35em" textAnchor={line.id === "report-worker" ? "middle" : undefined}>{copy.plan.lines[line.id as keyof typeof copy.plan.lines]}</text>}
+        {label && <text className={styles.name} x={label[0]} y={label[1]} dy=".35em" textAnchor={anchor}>{copy.plan.lines[line.id as keyof typeof copy.plan.lines]}</text>}
         {/* a report that has just come, and the way that is being traced: each runs once */}
         {beat && beat !== first.get(line.from) && line.state === "ok" && <path key={beat} className={styles.pulse} d={d} pathLength={1} />}
         {turn !== undefined && line.state === "ok" && <path key={`${start} ${turn}`} className={styles.pulse} style={{ animationDelay: `${turn * STEP_S}s` }} d={d} pathLength={1} />}
