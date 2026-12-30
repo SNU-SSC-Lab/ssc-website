@@ -5,12 +5,14 @@
 
 import { unstable_isUnrecognizedActionError, unstable_rethrow } from "next/navigation";
 import { useRef, useState, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import type { ApproveAnswer, applyAction } from "@/app/[locale]/server/control/actions";
 import styles from "@/app/[locale]/server/control/control.module.css";
 import portal from "@/app/[locale]/server/portal.module.css";
+import { useKept } from "@/components/kept-state";
 import type { Fmt, OnAnswer } from "@/components/server-control";
 import type { ControlCopy } from "@/lib/control-copy";
-import { base64url, compareLink, compareRecorded, isOpenApply, listed, machineState, pem, readPlan, withApply } from "@/lib/control-model.mjs";
+import { base64url, compareLink, compareRecorded, isOpenApply, isPlanOfNow, listed, machineState, pem, readPlan, withApply } from "@/lib/control-model.mjs";
 import { fill } from "@/lib/reserve-copy";
 import type { Apply, Assertion, ControlMachine } from "@/lib/server/control-db";
 
@@ -25,7 +27,7 @@ export type Approve = { apply: typeof applyAction; onAnswer: OnAnswer } | null;
 type Refusal = { text: string; after: number | undefined };
 
 export function Recorded({ copy, fmt, machine, approve }: { copy: ControlCopy; fmt: Fmt; machine: ControlMachine; approve: Approve }) {
-  const [refusal, setRefusal] = useState<Refusal | null>(null); // here and not at the button, which goes away with the plan
+  const [refusal, setRefusal] = useKept<Refusal | null>(`refusal ${machine.id}`, null); // here and not at the button, which goes away with the plan
   const last = machine.apply && Date.parse(fmt.now) - Date.parse(machine.apply.requested_at) < DAY_MS ? machine.apply : null;
   return <>
     {machineState(machine) === "reporting" && <Compared copy={copy} fmt={fmt} machine={machine} approve={approve} onRefusal={setRefusal} />}
@@ -46,6 +48,8 @@ function Compared({ copy, fmt, machine, approve, onRefusal }: ComparedProps & { 
   return <>
     {state === "unread" && <p className={styles.note}>{lookedAt ? fill(words.unread, { age: fmt.passed(lookedAt) }) : words.neverRead}</p>}
     {state === "same" && <p className={styles.note}>{words.same}</p>}
+    {/* a plan although nothing differs: the last apply failed, and nobody knows yet what runs there */}
+    {state === "same" && machine.config?.plan && approve && !isOpenApply(machine.apply) && <Approval copy={copy} machine={machine} approve={approve} onRefusal={onRefusal} nameOf={nameOf} />}
     {state === "differs" && <details className={styles.recorded}>
       <summary>{fill(words.differs, { modules: modules.map(({ module }) => nameOf(module)).join(", ") })}</summary>
       <div className={styles.preview}>
@@ -102,14 +106,22 @@ function useOnce() {
 /** The button, and then what exactly gets signed. The plan stays the one that was opened, also when the page refreshes behind it. */
 function Approval({ copy, machine, approve, onRefusal, nameOf }: ComparedProps & { approve: NonNullable<Approve>; nameOf: (module: string) => string }) {
   const { recorded: words, apply: say } = copy;
-  const [opened, setOpened] = useState<string | null>(null);
+  const [opened, setOpened] = useKept<string | null>(`approval ${machine.id}`, null);
   const [isBusy, startOnce] = useOnce();
   const button = useRef<HTMLButtonElement>(null);
   const plan = machine.config?.plan;
   const read = readPlan(opened ?? plan, machine.id);
   if (!read) return null;
 
-  const close = () => { setOpened(null); button.current?.focus(); };
+  const open = () => {
+    if (!plan || !isPlanOfNow(read)) return onRefusal({ text: say.refusals.not_of_now, after: machine.apply?.id });
+    setOpened(plan);
+    onRefusal(null);
+  };
+  const close = () => {
+    flushSync(() => setOpened(null)); // the button is back only then
+    button.current?.focus();
+  };
   const confirm = startOnce(async () => {
     if (!opened) return;
     onRefusal(null);
@@ -136,8 +148,8 @@ function Approval({ copy, machine, approve, onRefusal, nameOf }: ComparedProps &
 
   return <div className={styles.approval}>
     {opened === null
-      ? <button ref={button} type="button" className={portal.ghostButton} onClick={() => { setOpened(plan ?? null); onRefusal(null); }}>{say.open}</button>
-      : <div className={styles.form} role="group" aria-label={say.open} onKeyDown={(event) => { if (event.key === "Escape" && !isBusy) close(); }}>
+      ? <button ref={button} type="button" className={portal.ghostButton} onClick={open}>{say.open}</button>
+      : <div className={styles.form} role="group" aria-label={say.open} onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); if (!isBusy) close(); } }}>
         <p>{fill(say.target, { machine: machine.name })}</p>
         <ul>{read.modules.map((item) => <li key={item.module}><Move words={words} name={nameOf(item.module)} item={item} /></li>)}</ul>
         <div className={styles.buttons}>
