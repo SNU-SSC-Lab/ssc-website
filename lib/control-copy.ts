@@ -226,8 +226,8 @@ export const controlCopy = {
     recorded: {
       same: "The latest version is installed",
       due: "New version waiting",
-      dueNote: "Not a fault. The version of now stays until it is applied.",
-      keepsNote: "The version of now stays until it is applied.",
+      dueNote: "Not a fault. The installed version stays until this one is applied.",
+      keepsNote: "The installed version stays until this one is applied.",
       settling: "Checking what is installed now",
       renewing: "Getting ready to apply again. The button comes within minutes.",
       apart: "Not part of this button. It is installed by a command.",

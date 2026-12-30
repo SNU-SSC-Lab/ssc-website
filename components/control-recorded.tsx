@@ -59,7 +59,7 @@ function Version({ copy, fmt, machine, approve, onRefusal }: { copy: ControlCopy
   if (compared.state === "unread") return <p className={styles.note}>{lookedAt ? fill(words.unread, { age: fmt.passed(lookedAt) }) : words.neverRead}</p>;
   // a plan although nothing differs: the last apply failed, and nobody knows yet what runs there
   const isAgain = compared.state === "same" && Boolean(machine.config?.plan) && plan !== null;
-  if (compared.state === "same" && !isAgain) return <p className={styles.note}>{words.same}</p>;
+  if (compared.state === "same" && !isAgain) return <p className={styles.note}>{isUsed && machine.apply?.state === "failed" ? words.renewing : words.same}</p>;
   if (versionState(machine, fmt.now) === "settling") return <p className={styles.note}>{words.settling}</p>;
   const hasFailed = machine.apply?.state === "failed" || machine.apply?.state === "unanswered";
   const isWell = !hasFailed && machine.programs.every((program) => ["ok", "idle"].includes(programState(program)));
