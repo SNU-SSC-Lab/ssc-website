@@ -6,7 +6,7 @@ type PageHeadProps = {
   label: ReactNode;                                 // "2 / PROGRAMS", or a link back followed by the page's own name
   title: string;                                    // "\n" breaks the line
   lead?: ReactNode;
-  spec?: readonly (readonly string[])[];            // [key, value] rows for the spec table
+  spec?: readonly (readonly ReactNode[])[];         // [key, value] rows for the spec table, and a help icon for the key
   children?: ReactNode;                             // right column, under the spec: contact pins, a subscribe button
 };
 
@@ -17,7 +17,7 @@ export function PageHead({ id, label, title, lead, spec, children }: PageHeadPro
     <div className="ds-head__grid">
       <div><h1 id={id}>{title}</h1>{lead && <p className="ds-head__lead">{lead}</p>}</div>
       {(spec || children) && <div className="ds-head__aside">
-        {spec && <dl className="ds-spec">{spec.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
+        {spec && <dl className="ds-spec">{spec.map(([k, v, help], i) => <div key={i}><dt>{k} {help}</dt><dd>{v}</dd></div>)}</dl>}
         {children}
       </div>}
     </div>

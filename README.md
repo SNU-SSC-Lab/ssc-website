@@ -55,7 +55,12 @@ node --test tests/*.test.mjs
 | `app/globals.css` | 옛 스타일. 새 규칙을 추가하지 않습니다 |
 | `components/` | 페이지와 공용 컴포넌트 |
 | `lib/`, `data/` | 문구, 데이터, 로직 |
+| `content/guides/` | 서버 포털의 안내서. 파일 하나가 안내서 하나 |
 | `tests/`, `scripts/` | 테스트, 도구 |
+
+## 안내서 추가
+
+안내서는 `content/guides/`의 파일 하나입니다. `tcad.ts`를 본떠 `<slug>.ts`를 만들고 `content/guides/index.ts`의 목록에 넣습니다. 형식은 `lib/guide.ts`에 있고, `pinned: true`이면 서버 포털 맨 위의 안내 목록에 나옵니다. 그림은 `public/images/guides/<slug>/`에 `<이름>-light.webp`와 `<이름>-dark.webp`로 넣습니다. 글자가 있는 그림은 무손실 webp로, 보이는 너비의 두 배로 만듭니다. 섹션의 `id`는 주소로 쓰이므로 나중에 바꾸지 않습니다. 넣은 뒤 `node --test tests/guides.test.mjs`를 실행합니다. **이 저장소는 공개입니다. 글과 그림에 비밀번호, 사물함의 위치와 번호, 주소, 사람 이름을 넣지 않습니다.**
 
 ## 문서
 

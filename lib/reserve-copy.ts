@@ -111,6 +111,16 @@ export const reserveCopy = {
       doneMine: "내 예약 보기",
       noBundles: "지금 선택 가능한 작업 없음. 운영진에게 문의.",
     },
+    help: {
+      label: "{name} 도움말",
+      more: "자세히",
+      topics: {
+        memory: { name: "메모리", text: "예약한 시간에 더 받는 PC 메모리. 작업별 기본값에서 1~{max} GiB로 변경 가능." },
+        waiting: { name: "예정된 예약", text: "시작 전 예약은 한 사람당 최대 {max}건. 진행 중인 예약은 제외." },
+        takeover: { name: "이어받기", text: "3시간 넘게 미사용인 진행 중 예약은 이어받기 가능. 알림 후 10분 안에 다시 쓰면 취소." },
+        calculation: { name: "예약 종료와 계산", text: "예약이 끝나도 실행 중인 계산은 유지. 다음 계산에는 새 예약 필요." },
+      },
+    },
     machineOpen: "예약 접수 중",
     machineClosed: "예약 접수 중단",
     closedBecause: "중단 사유: {reason}",
@@ -335,6 +345,16 @@ export const reserveCopy = {
       doneMine: "My reservations",
       noBundles: "No task can be picked right now. Please tell an organizer.",
     },
+    help: {
+      label: "Help: {name}",
+      more: "More",
+      topics: {
+        memory: { name: "memory", text: "More memory for you on the PC during your reservation. Each task has a default; you can set 1 to {max} GiB." },
+        waiting: { name: "upcoming reservations", text: "Each person may hold up to {max} reservations that have not started. Running ones do not count." },
+        takeover: { name: "takeover", text: "A running reservation unused for over 3 hours may be taken over. If the holder uses TCAD within 10 minutes of the notice, it is cancelled." },
+        calculation: { name: "calculations after the end", text: "A running calculation goes on after the reservation ends. The next one needs a new reservation." },
+      },
+    },
     machineOpen: "Taking reservations",
     machineClosed: "Paused",
     closedBecause: "Reason: {reason}",
@@ -459,3 +479,13 @@ export const reserveCopy = {
 } satisfies Record<Locale, unknown>;
 
 export type ReserveCopy = (typeof reserveCopy)[Locale];
+
+export type HelpTopic = keyof ReserveCopy["help"]["topics"];
+
+/** The section of a guide (content/guides) that says more about a help topic. */
+export const helpSection: Record<HelpTopic, string> = {
+  memory: "tcad#rules",
+  waiting: "tcad#rules",
+  takeover: "tcad#takeover",
+  calculation: "tcad#calculation",
+};

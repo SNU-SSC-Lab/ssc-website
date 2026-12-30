@@ -142,6 +142,7 @@ SiteFooter
 | 카드 | `.pj-card` | 그림·표·단계가 한 묶음일 때만 | 짧은 글을 카드로 감싸기 | `projects-page.tsx` |
 | 표·폼 | `portal.module.css`의 `.table`, `.search`, `.badge` | 포털과 관리 화면 | 세로 줄무늬, 둥근 입력창 | `member-admin.tsx` |
 | 모달 | `.modal-backdrop`, `.gallery-modal` | 사진 크게 보기 | 본문 내용을 숨기기 | `section-pages.tsx` |
+| 도움말 | `HelpTip`(`help-tip.tsx`) | 뜻이 바로 보이지 않는 말 옆. 한두 줄 설명과 안내서 링크 | 꼭 알아야 할 규칙을 여기에만 적기 | `server-reservation.tsx` |
 | 빈 상태 | `.empty-state` | 결과나 자료가 없을 때 한 문장 | 빈 화면 그대로 두기 | `schedule-page.tsx` |
 
 - 모서리는 0. 점과 핀만 `50%`.

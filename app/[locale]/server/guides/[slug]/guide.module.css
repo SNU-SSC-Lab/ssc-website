@@ -1,0 +1,31 @@
+/* A guide (Sheet): numbered sections, scenes with a picture, plain two-column tables. Tokens only. */
+.language { display: block; margin-top: var(--sp-2); font-size: var(--fs-sm); }
+.notice { margin: 0 0 var(--sp-4); padding: var(--sp-3) var(--sp-4); border: 1px solid color-mix(in srgb, var(--signal) 45%, var(--line)); border-left: 3px solid var(--signal); background: color-mix(in srgb, var(--signal) 7%, var(--surface)); font-size: var(--fs-sm); line-height: 1.6; color: var(--ink); }
+.notice strong { display: inline-block; margin-right: var(--sp-2); color: var(--signal); font-weight: 700; }
+.contentsTitle { margin: 0 0 var(--sp-2); font-size: var(--fs-sm); }
+.contents { margin: 0 0 var(--sp-4); padding: 0; list-style: none; border-top: 2px solid var(--ink); }
+.contents li { border-bottom: 1px solid var(--line); }
+.contents a { display: flex; align-items: center; min-height: 40px; font-size: var(--fs-sm); color: var(--ink); }
+.contents a:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+.section { padding: clamp(40px, 5vw, 64px) 0; }
+.section h2, .part h3 { scroll-margin-top: var(--sp-3); }
+.body { display: grid; gap: var(--sp-4); justify-items: start; min-width: 0; }
+.body > * { min-width: 0; }
+.part { display: grid; gap: var(--sp-3); justify-self: stretch; padding: var(--sp-5) 0; }
+.part + .part { border-top: 1px solid var(--line); }
+.part h3 { margin: 0; font-size: var(--fs-h3); }
+.text { max-width: 760px; margin: 0; line-height: 1.7; }
+.code { padding: 1px var(--sp-1); background: color-mix(in srgb, var(--ink) 8%, transparent); font-family: var(--font-label); font-size: var(--fs-sm); }
+
+.picture { max-width: 100%; height: auto; }
+.picture[data-for="dark"], :global(:root[data-theme="dark"]) .picture[data-for="light"] { display: none; }
+:global(:root[data-theme="dark"]) .picture[data-for="dark"] { display: block; }
+
+.table { width: 100%; max-width: 880px; border-collapse: collapse; border-top: 2px solid var(--ink); font-size: var(--fs-sm); line-height: 1.7; }
+.table th, .table td { padding: var(--sp-3) var(--sp-3) var(--sp-3) 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.table th { width: 34%; font-weight: 600; }
+.table thead th { color: var(--muted); font-weight: 500; }
+
+.body summary { display: flex; align-items: center; min-height: 40px; font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.body details[open] summary { margin-bottom: var(--sp-3); }

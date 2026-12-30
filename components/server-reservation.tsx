@@ -3,7 +3,8 @@
 import { unstable_rethrow, useRouter } from "next/navigation";
 import { useActionState, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import type { ActionState } from "@/app/[locale]/server/reserve/actions";
-import { fill, type ReserveCopy } from "@/lib/reserve-copy";
+import { HelpTip } from "@/components/help-tip";
+import { fill, helpSection, type HelpTopic, type ReserveCopy } from "@/lib/reserve-copy";
 import {
   DAY, HOUR, MIN, amountsFor, bundlesFor, ceilSlot, dateToKst, dayStatus, daySlots, earliestStarts, isStale,
   kstMidnight, kstToDate, minutesBetween, nextFit, phaseOf, scheduleBounds, scheduleRows, slotTimes, splitDuration, startFit, takeoverTargets, waitingAt,
@@ -111,6 +112,12 @@ function Section({ label, id, title, children }: { label: string; id: string; ti
     <h2 id={id} className={styles.h2}>{title}</h2>
     {children}
   </section>;
+}
+
+/** The help icon for one word of this screen. `max` is the limit that the DB gives for it. */
+export function ReserveHelp({ locale, copy, topic, max = 0 }: { locale: string; copy: ReserveCopy["help"]; topic: HelpTopic; max?: number }) {
+  const { name, text } = copy.topics[topic];
+  return <HelpTip label={fill(copy.label, { name })} text={fill(text, { max })} more={copy.more} href={`/${locale}/server/guides/${helpSection[topic]}`} />;
 }
 
 // ---------------------------------------------------------------- formatting
@@ -351,20 +358,23 @@ function Planner({ locale, copy, data, machine, now, fmt, reserve }: {
             </div>;
           })}
         </div>
-        {bundle && ramRes && <details className={styles.memoryBox}>
-          <summary><span>{fill(p.memory, { n: ram })}{ram === bundle.ram && ` · ${p.memoryDefault}`}</span><span className={styles.linkLike}>{p.memoryChange}</span></summary>
-          <div className={styles.memory}>
-            <input type="range" min={1} max={ramRes.per_reservation} step={1} value={ram} onChange={(e) => setRam(Number(e.target.value))}
-                   aria-label={copy.stepMemory} />
-            <label className={styles.memoryValue}>
-              <input type="number" min={1} max={ramRes.per_reservation} value={ram}
-                     onChange={(e) => setRam(Math.max(1, Math.min(ramRes.per_reservation, Math.round(Number(e.target.value)) || 1)))}
-                     aria-label={`${copy.stepMemory} (GiB)`} />
-              <span>{copy.gib}</span>
-            </label>
-          </div>
-          <small className={styles.hint}>{fill(copy.memoryHint, { max: ramRes.per_reservation })}</small>
-        </details>}
+        {bundle && ramRes && <div className={styles.field}>
+          <div className={styles.labelRow}><h4>{copy.stepMemory}</h4><ReserveHelp locale={locale} copy={copy.help} topic="memory" max={ramRes.per_reservation} /></div>
+          <details className={styles.memoryBox}>
+            <summary><span>{fill(p.memory, { n: ram })}{ram === bundle.ram && ` · ${p.memoryDefault}`}</span><span className={styles.linkLike}>{p.memoryChange}</span></summary>
+            <div className={styles.memory}>
+              <input type="range" min={1} max={ramRes.per_reservation} step={1} value={ram} onChange={(e) => setRam(Number(e.target.value))}
+                     aria-label={copy.stepMemory} />
+              <label className={styles.memoryValue}>
+                <input type="number" min={1} max={ramRes.per_reservation} value={ram}
+                       onChange={(e) => setRam(Math.max(1, Math.min(ramRes.per_reservation, Math.round(Number(e.target.value)) || 1)))}
+                       aria-label={`${copy.stepMemory} (GiB)`} />
+                <span>{copy.gib}</span>
+              </label>
+            </div>
+            <small className={styles.hint}>{fill(copy.memoryHint, { max: ramRes.per_reservation })}</small>
+          </details>
+        </div>}
       </section>
 
       {/* ---------- 2. when (locked until a task is picked) */}
@@ -417,7 +427,7 @@ function Planner({ locale, copy, data, machine, now, fmt, reserve }: {
           </div>
 
           <div className={styles.field}>
-            <h4>{p.length}</h4>
+            <div className={styles.labelRow}><h4>{p.length}</h4><ReserveHelp locale={locale} copy={copy.help} topic="calculation" /></div>
             <div className={styles.chips} role="radiogroup" aria-label={p.length}>
               {p.lengths.map(([key, label]) => <button key={key} type="button" role="radio" aria-checked={lengthKey === key}
                 onClick={() => { setLengthKey(key); setExplain(null); }}>{label}</button>)}
@@ -647,7 +657,7 @@ function Status({ locale, copy, data, machine, isOperator, now, fmt, takeOver, o
     </div>
     {!machine.open && machine.closed_reason && <p className={styles.note}>{fill(copy.closedBecause, { reason: machine.closed_reason })}</p>}
 
-    <h3 className={styles.h3}>{copy.runningTitle}</h3>
+    <div className={styles.labelRow}><h3 className={styles.h3}>{copy.runningTitle}</h3><ReserveHelp locale={locale} copy={copy.help} topic="takeover" /></div>
     {running.length === 0 ? <p className={styles.muted}>{copy.runningEmpty}</p> : <ul className={styles.seats}>
       {running.map((r) => <RunningRow key={r.id} locale={locale} copy={copy} data={data} machine={machine}
         reservation={r} now={now} fmt={fmt} takeOver={takeOver} />)}

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { PageHead } from "@/components/page-head";
 import { SectionPage } from "@/components/section-pages";
-import { ServerReservation } from "@/components/server-reservation";
+import { ReserveHelp, ServerReservation } from "@/components/server-reservation";
 import { portalCopy } from "@/lib/portal-copy";
 import { fill, reserveCopy } from "@/lib/reserve-copy";
 import { scheduleBounds } from "@/lib/reserve-model.mjs";
@@ -71,7 +71,8 @@ export default async function ReservePage({ params }: RouteProps) {
         [copy.spec.machine, machine.name],
         [copy.spec.seats, String(seatCount)],
         [copy.spec.memory, `${ram?.capacity ?? 0} GiB`],
-        [copy.spec.mine, `${data!.my_waiting} / ${data!.my_waiting_max}`],
+        [copy.spec.mine, `${data!.my_waiting} / ${data!.my_waiting_max}`,
+          <ReserveHelp key="help" locale={locale} copy={copy.help} topic="waiting" max={data!.my_waiting_max} />],
       ] : undefined} />
     <section className={`section-v2 ${styles.page}`}>
       <div className="container">
