@@ -1,6 +1,8 @@
 // node --test tests/guides.test.mjs
+// SSC_TCAD_CLONE=/path/to/ssc-tcad node --test tests/guides.test.mjs   also compares the TCAD guide with its source
 import assert from "node:assert/strict";
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
@@ -39,7 +41,22 @@ for (const guide of guides) {
     const secret = /github|SNU-SSC-Lab|[\w.-]+@[\w-]+\.\w+|\b\d{1,3}(?:\.\d{1,3}){3}\b|\.ts\.net|ssh |비밀번호|암호|사물함/i;
     assert.equal(JSON.stringify(guide).match(secret)?.[0], undefined);
   });
+
+  test(`${guide.slug}: no command has a date that will be past`, () => {
+    assert.equal(JSON.stringify(guide).match(/"code":"(?:[^"\\]|\\.)*\d-\d\d \d\d:\d\d/)?.[0], undefined);
+  });
 }
+
+const tcadClone = process.env.SSC_TCAD_CLONE?.trim();
+test("the tables of the TCAD guide are those of its source, docs/guide/README.md of ssc-tcad", { skip: !tcadClone && "SSC_TCAD_CLONE not set" }, () => {
+  const lines = readFileSync(join(tcadClone, "docs/guide/README.md"), "utf8").split(/\r?\n/);
+  const isRule = (line) => /^\| ---/.test(line ?? "");
+  const source = lines.filter((line, i) => line.startsWith("|") && !isRule(line) && !isRule(lines[i + 1]))
+    .map((line) => line.replace(/\*\*|`/g, "").slice(2, -2).split(" | "));
+  const plain = (text) => typeof text === "string" ? text : text.map((part) => typeof part === "string" ? part : part.code ?? part.strong).join("");
+  const tcad = guides.find((one) => one.slug === "tcad");
+  assert.deepEqual(allSections(tcad.sections).flatMap((section) => section.table?.rows ?? []).map((row) => row.map(plain)), source);
+});
 
 test("every help icon has its texts and leads to a section that exists", () => {
   for (const locale of ["ko", "en"]) assert.deepEqual(Object.keys(reserveCopy[locale].help.topics).sort(), Object.keys(helpSection).sort());

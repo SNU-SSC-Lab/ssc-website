@@ -62,6 +62,8 @@ npm run build
 
 안내서는 `content/guides/`의 파일 하나다. `tcad.ts`를 본떠 `<slug>.ts`를 만들고 `content/guides/index.ts`의 목록에 넣는다. 형식은 `lib/guide.ts`에 있다. `pinned: true`이면 서버 포털 맨 위에 나온다. 그림은 `public/images/guides/<slug>/`에 `<이름>-light.webp`와 `<이름>-dark.webp`로 넣는다. 글자가 있는 그림은 무손실 WebP로, 보이는 너비의 두 배로 만든다. 섹션의 `id`는 주소로 쓰이므로 나중에 바꾸지 않는다. 넣은 뒤 `node --test tests/guides.test.mjs`를 돌린다.
 
+TCAD 안내서의 원본은 비공개 저장소 `ssc-tcad`의 `docs/guide/README.md`다. 원본을 먼저 고치고 같은 글을 `tcad.ts`로 옮긴다. `SSC_TCAD_CLONE=<ssc-tcad를 받은 폴더>`를 붙여 같은 시험을 돌리면 두 글의 표가 같은지 견준다.
+
 ## 폴더
 
 | 경로 | 내용 |
