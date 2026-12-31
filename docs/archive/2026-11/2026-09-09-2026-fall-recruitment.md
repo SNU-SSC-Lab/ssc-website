@@ -1,3 +1,5 @@
+> **쓰지 않는 문서다.** 2026년 9월에 끝난 모집 화면 작업의 계획이다. 지금의 화면과 글은 [README](../../../README.md)에서 찾는다.
+
 # SSC 2026 하반기 모집 정보 구조 Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
@@ -8,7 +10,7 @@
 
 **Tech Stack:** Next.js 16.2.4 App Router, React 19.2.4, TypeScript, CSS, Node built-in test runner, `next/image`, `next/link`.
 
-**Spec:** `docs/superpowers/specs/2026-09-09-2026-fall-recruitment-design.md`
+**Spec:** `2026-09-09-2026-fall-recruitment-design.md`
 
 ## Global Constraints
 
@@ -297,7 +299,7 @@ Expected: all commands pass with no errors.
 ### Task 5: Review, commit, and handoff
 
 **Files:**
-- Modify: `docs/superpowers/plans/2026-09-09-2026-fall-recruitment.md` to check completed boxes only.
+- Modify: `2026-09-09-2026-fall-recruitment.md` to check completed boxes only.
 
 **Interfaces:**
 - Consumes: verification output and changed files.

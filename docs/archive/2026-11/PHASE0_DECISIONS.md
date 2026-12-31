@@ -1,10 +1,12 @@
+> **쓰지 않는 문서다.** 2026년 11월의 계획이고 이대로 만들지 않았다. 지금의 구조는 [README](../../../README.md)에, 예약 규칙은 [`ssc-tcad`의 README](https://github.com/SNU-SSC-Lab/ssc-tcad/blob/main/README.md)에 있다. 서버의 계정 이름은 이 문서에서 지웠다.
+
 # Phase 0 — 확인 사항과 결정 목록 (Issue #13)
 
 - 상태: 2026-11-24 · Phase 0 **진행 중** (서버 실측과 운영진 결정이 남아 있어 #13은 열어 둔다)
-- 기준: 설계 Architecture Revision v2 (PR #10, `9b1c940`) — [전체 그림](../design/ARCHITECTURE_OVERVIEW.md) · [홈페이지 조사](../design/WEBSITE_ARCHITECTURE_AUDIT.md) · [갤러리](../design/GALLERY_AUTOMATION_DESIGN.md) · [서버 예약](../design/SERVER_RESERVATION_DESIGN.md) · [AX 연동](../design/SSC_AX_INTEGRATION_PLAN.md) · [로드맵](../design/IMPLEMENTATION_ROADMAP.md)
+- 기준: 설계 Architecture Revision v2 (PR #10, `9b1c940`) — [전체 그림](ARCHITECTURE_OVERVIEW.md) · [홈페이지 조사](WEBSITE_ARCHITECTURE_AUDIT.md) · [갤러리](GALLERY_AUTOMATION_DESIGN.md) · [서버 예약](SERVER_RESERVATION_DESIGN.md) · [AX 연동](SSC_AX_INTEGRATION_PLAN.md) · [로드맵](IMPLEMENTATION_ROADMAP.md)
 - Epic #12 · 이 문서가 다루는 이슈: #13
 - 이번 작업에서 하지 않은 것: 서버 접속·명령 실행, DB 생성, 외부 서비스 가입, Notion 수정, 코드 변경. **하드웨어 수치는 추정하지 않았다**(§2.1, 부록 A)
-- 용어: CPU = 논리 CPU, RAM = GiB, 물리 자원 ≠ 예약 가능 용량 ≠ 예약량 ≠ 실제 사용량 ≠ 계정별 상한 ([용어표](../design/ARCHITECTURE_OVERVIEW.md#용어-모든-문서-공통))
+- 용어: CPU = 논리 CPU, RAM = GiB, 물리 자원 ≠ 예약 가능 용량 ≠ 예약량 ≠ 실제 사용량 ≠ 계정별 상한 ([용어표](ARCHITECTURE_OVERVIEW.md#용어-모든-문서-공통))
 
 ## 0. 이번에 실제로 확인한 방법
 
@@ -23,7 +25,7 @@
 
 | 사실 | 근거 |
 | --- | --- |
-| `main` = `3181a8c` (PR #9 머지). 인증·DB·환경변수·Route Handler(`schedule.ics` 제외) 없음 | `origin/main`, [홈페이지 조사 §1](../design/WEBSITE_ARCHITECTURE_AUDIT.md) |
+| `main` = `3181a8c` (PR #9 머지). 인증·DB·환경변수·Route Handler(`schedule.ics` 제외) 없음 | `origin/main`, [홈페이지 조사 §1](WEBSITE_ARCHITECTURE_AUDIT.md) |
 | 갤러리 화면 PR **#11 열림, 리뷰 없음, 머지 전**. 빈 `data/gallery.json`이면 기존 3칸 그대로 | `gh pr view 11` |
 | 설계 PR **#10 열림** (v2 반영 `9b1c940`) — 설계이며 구현 아님 | `gh pr view 10` |
 | 로컬 `main`에 커밋 안 된 SEO 작업이 있음 (이번 작업과 무관, 손대지 않음) | `git status` |
@@ -71,7 +73,7 @@
 
 ### 1.5 CPU/RAM 동시 예약 알고리즘 (지금 환경에서 검증)
 
-[서버 예약 §5.2](../design/SERVER_RESERVATION_DESIGN.md#52-구간-검증-알고리즘-경계-시점-스윕)의 경계 시점 스윕 `fits`를 Python으로 옮겨 시험했다. 용량은 시험용 값(CPU 16, RAM 48 GiB, 동시 3)이며 **실제 서버 값이 아니다.**
+[서버 예약 §5.2](SERVER_RESERVATION_DESIGN.md#52-구간-검증-알고리즘-경계-시점-스윕)의 경계 시점 스윕 `fits`를 Python으로 옮겨 시험했다. 용량은 시험용 값(CPU 16, RAM 48 GiB, 동시 3)이며 **실제 서버 값이 아니다.**
 
 | 시험 | 결과 |
 | --- | --- |
@@ -96,7 +98,7 @@
 | HTTP 접속 | Data API(HTTP) | 연결 문자열로 일반 Postgres 클라이언트 접속 (포트·IPv4 여부는 문서에 없음) |
 | 지역(서울·도쿄 등) | 문서에 없음 | 문서에 없음 |
 
-**설계 문서 오류 (이 PR에서 수정)**: [서버 예약 §2.3](../design/SERVER_RESERVATION_DESIGN.md#23-phase-0-점검-목록-관리자가-각-장비에서-실행-결과에서-계정명ip키는-지우고-공유) 점검표의 AX 서비스 이름이 `ssc-ax.service`로 잘못 적혀 있었다. 실제는 사용자 유닛 `ax-server.service`(AX `deploy/README.md:16,49`).
+**설계 문서 오류 (이 PR에서 수정)**: [서버 예약 §2.3](SERVER_RESERVATION_DESIGN.md#23-phase-0-점검-목록-관리자가-각-장비에서-실행-결과에서-계정명ip키는-지우고-공유) 점검표의 AX 서비스 이름이 `ssc-ax.service`로 잘못 적혀 있었다. 실제는 사용자 유닛 `ax-server.service`(AX `deploy/README.md:16,49`).
 
 **설계와의 충돌 (새로 발견)**: 설계는 AX가 **1분마다** DB를 읽는다(a18 tick). Neon은 5분 유휴가 없으면 축소되지 않으므로 컴퓨트가 늘 켜진다. 한 달 720시간 × (최소 컴퓨트 크기) CU-hours가 쓰이며, 최소 크기가 0.25 CU라면 약 180 CU-hours로 **무료 한도 100을 넘는다**(최소 크기는 가입 화면에서 확인). Supabase는 1분 조회가 오히려 7일 정지를 막지만 자동 백업이 없다.
 
@@ -201,14 +203,14 @@
 ### 4.6 안전·실행 (D12, D13)
 
 - 이중 사용은 **알림만**: 해결하려면 기존 계정 상한을 바꿔야 하고, 그것은 이 프로젝트가 하지 않기로 한 일이다.
-- 온도 기준은 설계의 출발점(85°C 5분 주의, 92°C 3분 경고, [서버 예약 §7.3](../design/SERVER_RESERVATION_DESIGN.md#73-안전-정책-자동으로-프로세스를-죽이지-않는다))으로 두고, CPU 모델의 Tjmax를 본 뒤 경고가 스로틀링보다 먼저 오도록 조정한다. 실측 전에는 확정하지 않는다.
+- 온도 기준은 설계의 출발점(85°C 5분 주의, 92°C 3분 경고, [서버 예약 §7.3](SERVER_RESERVATION_DESIGN.md#73-안전-정책-자동으로-프로세스를-죽이지-않는다))으로 두고, CPU 모델의 Tjmax를 본 뒤 경고가 스로틀링보다 먼저 오도록 조정한다. 실측 전에는 확정하지 않는다.
 
 ### 4.7 갤러리 (D14–D17)
 
 - 동의는 **모집·OT 때 일괄 동의 + 거부자 명단**(운영진 Notion): A17 코드 변경 없이 운영 절차로 가능.
 - AX는 Notion에 쓰지 않는다: integration을 읽기 전용으로 둘 수 있다(쓰기 권한이 없으면 사고 범위가 줄어든다).
 - 대량 삭제 보호는 구현값(50%, 최소 3개) 유지.
-- 완전 삭제는 요청이 있을 때만, 운영 계정 보유자가 절차([갤러리 §6.3](../design/GALLERY_AUTOMATION_DESIGN.md#63-공개-취소와-완전-삭제))대로. 이전 Vercel 배포 삭제를 먼저 한다.
+- 완전 삭제는 요청이 있을 때만, 운영 계정 보유자가 절차([갤러리 §6.3](GALLERY_AUTOMATION_DESIGN.md#63-공개-취소와-완전-삭제))대로. 이전 Vercel 배포 삭제를 먼저 한다.
 
 ## 5. 구현 착수 가능 여부
 
@@ -279,7 +281,7 @@
 
 ## 부록 B. 예약 가능 용량 계산표 (실측 후 채움)
 
-[서버 예약 §4.3](../design/SERVER_RESERVATION_DESIGN.md#43-예약-가능-용량-정하는-법-값은-phase-0-후-확정)의 식: 예약 가능 = 물리 − 시스템 몫 − 예약 없는 작업 몫 − 열 여유
+[서버 예약 §4.3](SERVER_RESERVATION_DESIGN.md#43-예약-가능-용량-정하는-법-값은-phase-0-후-확정)의 식: 예약 가능 = 물리 − 시스템 몫 − 예약 없는 작업 몫 − 열 여유
 
 | | CPU (논리) | RAM (GiB) | 출처 |
 | --- | --- | --- | --- |

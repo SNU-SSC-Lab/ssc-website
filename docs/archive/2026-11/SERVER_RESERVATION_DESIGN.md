@@ -1,3 +1,5 @@
+> **쓰지 않는 문서다.** 2026년 11월의 계획이고 이대로 만들지 않았다. 지금의 예약 규칙은 [`ssc-tcad`의 README](https://github.com/SNU-SSC-Lab/ssc-tcad/blob/main/README.md)에, 화면은 [서버 예약 화면](../../../app/[locale]/server/reserve/README.md)에 있다. 서버의 주소, 포트, 계정 이름은 이 문서에서 지웠다.
+
 # 서버 예약·대기열·자원 보호 설계 (Feature B · SSC-A18 제안)
 
 - 상태: **Architecture Revision v2** · 2026-11-24 · 구현 전 (서버·코드 변경 없음, 서버에서 명령 실행 안 함). 구현 승인은 따로 받는다

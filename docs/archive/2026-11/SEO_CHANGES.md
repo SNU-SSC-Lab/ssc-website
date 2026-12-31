@@ -1,3 +1,5 @@
+> **쓰지 않는 문서다.** 2026년 9월과 12월에 검색 노출을 고친 기록이다. 지금의 상태는 [검색 노출](../../seo.md)에 있다.
+
 # Website SEO
 
 Production origin: `https://www.snussc.com`.

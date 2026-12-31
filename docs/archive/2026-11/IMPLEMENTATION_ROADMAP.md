@@ -1,3 +1,5 @@
+> **쓰지 않는 문서다.** 2026년 11월의 계획이고 이대로 만들지 않았다. 지금의 구조는 [README](../../../README.md)에, 남은 일은 운영진 저장소 [`ssc-infra`의 로드맵](https://github.com/SNU-SSC-Lab/ssc-infra/blob/main/docs/roadmap.md)에 있다.
+
 # 구현 로드맵 (Phase 0–4)
 
 - 상태: **Architecture Revision v2** · 2026-11-24 · 설계안, 구현 승인 별도 (v1: 2026-11-22)
