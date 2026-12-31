@@ -3,10 +3,11 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Page, PageHead } from "@/components/steel";
+import { Page, PageBody, PageHead } from "@/components/steel";
 import { categoryLabel, eventDate, generationLabel, localized } from "@/lib/gallery.mjs";
 import type { GalleryEvent } from "@/lib/gallery-data";
 import type { Locale } from "@/lib/site-data";
+import styles from "./gallery.module.css";
 
 const copy = {
   ko: { photos: "사진", back: "← 갤러리로", open: "크게 보기:", close: "닫기", prev: "이전 사진", next: "다음 사진",
@@ -49,34 +50,31 @@ export function GalleryAlbumPage({ locale, event }: { locale: Locale; event: Gal
 
   const photo = open === null ? null : event.photos[open];
 
-  return <>
-    <Page locale={locale} path="/gallery">
-      <PageHead id="album-title" crumb={<><Link className="ds-back" href={`/${locale}/gallery`}>{locale === "ko" ? "갤러리" : "Gallery"}</Link></>}
-        title={title} lead={localized(event.description, locale) as string | null} spec={spec} />
-      <section className="ds-section" aria-label={`${title} · ${text.photos}`}>
-        <div className="container">
-          <div className="gallery-album__grid">
-            {event.photos.map((item, index) => {
-              const alt = localized(item.alt, locale) as string;
-              const caption = localized(item.caption, locale) as string | null;
-              return <figure key={item.id}>
-                <button type="button" onClick={() => setOpen(index)}
-                  aria-label={`${text.open} ${caption ?? alt}`}>
-                  <Image src={item.thumb} alt={alt} width={item.width} height={item.height} unoptimized />
-                </button>
-                {caption && <figcaption>{String(index + 1).padStart(2, "0")} / {caption}</figcaption>}
-              </figure>;
-            })}
-          </div>
-          <p className="gallery-album__back"><Link className="ds-back" href={`/${locale}/gallery`}>{text.back}</Link></p>
-          {event.credit && <p className="gallery-album__credit">{text.credit}: {event.credit}</p>}
-        </div>
+  return <Page locale={locale} path="/gallery">
+    <PageHead id="album-title" crumb={<Link href={`/${locale}/gallery`}>← {locale === "ko" ? "갤러리" : "Gallery"}</Link>}
+      title={title} lead={localized(event.description, locale) as string | null} spec={spec} />
+    <PageBody>
+      <section className={styles.photos} aria-label={`${title} · ${text.photos}`}>
+        {event.photos.map((item, index) => {
+          const alt = localized(item.alt, locale) as string;
+          const caption = localized(item.caption, locale) as string | null;
+          return <figure key={item.id} className="st-sheet">
+            <button type="button" onClick={() => setOpen(index)} aria-label={`${text.open} ${caption ?? alt}`}>
+              <Image className="st-thumb" src={item.thumb} alt={alt} width={item.width} height={item.height} unoptimized />
+            </button>
+            {caption && <figcaption>{caption}</figcaption>}
+          </figure>;
+        })}
       </section>
-    </Page>
-    <dialog ref={dialog} className="gallery-lightbox" aria-label={title} onClose={() => setOpen(null)}
+      <div className={styles.after}>
+        <Link className="st-btn" href={`/${locale}/gallery`}>{text.back}</Link>
+        {event.credit && <p>{text.credit}: {event.credit}</p>}
+      </div>
+    </PageBody>
+    <dialog ref={dialog} className={styles.view} aria-label={title} onClose={() => setOpen(null)}
       onMouseDown={(e) => { if (e.target === e.currentTarget) setOpen(null); }}>
       {photo && open !== null && <figure>
-        <button className="modal-close" onClick={() => setOpen(null)} aria-label={text.close}>×</button>
+        <button type="button" className={`st-btn ${styles.close}`} onClick={() => setOpen(null)} aria-label={text.close}>×</button>
         <Image src={photo.src} alt={localized(photo.alt, locale) as string} width={photo.width} height={photo.height}
           unoptimized priority />
         <figcaption>
@@ -84,12 +82,10 @@ export function GalleryAlbumPage({ locale, event }: { locale: Locale; event: Gal
           {photo.caption && <span>{localized(photo.caption, locale)}</span>}
         </figcaption>
         {count > 1 && <>
-          <button className="gallery-lightbox__nav gallery-lightbox__nav--prev" aria-label={text.prev}
-            onClick={() => turn(-1)}>‹</button>
-          <button className="gallery-lightbox__nav gallery-lightbox__nav--next" aria-label={text.next}
-            onClick={() => turn(1)}>›</button>
+          <button type="button" className={`st-btn ${styles.prev}`} aria-label={text.prev} onClick={() => turn(-1)}>‹</button>
+          <button type="button" className={`st-btn ${styles.next}`} aria-label={text.next} onClick={() => turn(1)}>›</button>
         </>}
       </figure>}
     </dialog>
-  </>;
+  </Page>;
 }
