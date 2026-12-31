@@ -54,7 +54,7 @@ export async function startPortal({ port = 0 } = {}) {
     probe.close();
   }
   portal.url = `http://localhost:${port}`;
-  const site = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "--port", String(port)], {
+  const site = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "--hostname", "127.0.0.1", "--port", String(port)], {
     cwd: root, stdio: ["ignore", "pipe", "pipe"],
     env: {
       ...process.env, NEXT_TELEMETRY_DISABLED: "1", SSC_TEST_GOOGLE: source,
