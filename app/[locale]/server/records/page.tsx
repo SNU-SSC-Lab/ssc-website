@@ -7,7 +7,7 @@ import { Section, Teams } from "@/components/records";
 import { SectionPage } from "@/components/section-pages";
 import { dbProblem, portalCopy } from "@/lib/portal-copy";
 import { recordsCopy, type RecordsCopy } from "@/lib/records-copy";
-import { KINDS, listHref, pagesOf, readQuery } from "@/lib/records-model.mjs";
+import { KINDS, listHref, pagesOf, readQuery, talksIn } from "@/lib/records-model.mjs";
 import { fill } from "@/lib/reserve-copy";
 import { dateToKst } from "@/lib/reserve-model.mjs";
 import { readAsMember, webRecords, type RecordLine } from "@/lib/server/records-db";
@@ -37,13 +37,14 @@ export default async function RecordsPage({ params, searchParams }: RouteProps) 
   const { data: ready, code } = await readAsMember(locale, (hash) => webRecords(hash, asked));
   const pages = ready ? pagesOf(ready.total) : 1;
   if (ready && asked.page > pages) redirect(listHref(locale, { ...asked, page: pages }));
+  const talks = ready && talksIn(ready);
   const copied = ready?.copied_at ? dateToKst(new Date(ready.copied_at)) : null;
   const done = search.result === "withdrawn" || search.result === "already" ? copy.results[search.result] : null;
 
   return <SectionPage locale={locale} path="/server/records">
     <PageHead id="records-title"
       label={<><Link className="ds-back" href={`/${locale}/server`} aria-label={`${portal.kicker}: ${portal.back}`}>{portal.kicker}</Link> / {copy.crumb}</>}
-      title={copy.title} lead={copy.lead}
+      title={copy.title} lead={talks === "elsewhere" ? `${copy.lead} ${copy.talksElsewhere}` : copy.lead}
       spec={ready ? [
         [copy.spec.generation, ready.generation ? fill(copy.generation, { n: ready.generation }) : "—"],
         [copy.spec.copied, copied ? `${copied.day} ${copied.time}` : copy.neverCopied],
@@ -53,12 +54,12 @@ export default async function RecordsPage({ params, searchParams }: RouteProps) 
         {done && <p className={styles.ok} role="status">{done}</p>}
         {!ready ? <p className={styles.alert} role="alert">{dbProblem(locale, code, copy.dbDown)}</p> : <>
           <div className={styles.list}>
-            <Filters locale={locale} copy={copy} asked={asked} generation={ready.generation} generations={ready.generations} kinds={ready.kinds} />
+            <Filters locale={locale} copy={copy} asked={asked} allKinds={talks === "apart" ? copy.allButTalks : copy.allKinds} generation={ready.generation} generations={ready.generations} kinds={ready.kinds} />
             <div className={styles.count}>
               <p role="status">{fill(asked.words ? copy.found : copy.total, { n: ready.total.toLocaleString("en-US"), words: asked.words })}</p>
               {ready.teams && <a className={styles.textLink} href="#records-teams">{copy.sections.teams} ↓</a>}
             </div>
-            {ready.records.length === 0 ? <p className="empty-state">{copy.emptyList}</p> : <ol id="records-list" className={styles.records}>
+            {ready.records.length === 0 ? <p className="empty-state">{talks === "elsewhere" && asked.kind === "chat" ? copy.talksElsewhere : copy.emptyList}</p> : <ol id="records-list" className={styles.records}>
               {ready.records.map((record) => <Line key={record.id} locale={locale} copy={copy} record={record} />)}
             </ol>}
             {pages > 1 && <nav className={styles.pager} aria-label={copy.pages}>
@@ -77,8 +78,8 @@ export default async function RecordsPage({ params, searchParams }: RouteProps) 
 }
 
 /** Everything the list shows is in its address, so these are links and a form that also work without a script. */
-function Filters({ locale, copy, asked, generation, generations, kinds }: {
-  locale: string; copy: RecordsCopy; asked: ReturnType<typeof readQuery>; generation: number | null; generations: number[]; kinds: string[];
+function Filters({ locale, copy, asked, allKinds, generation, generations, kinds }: {
+  locale: string; copy: RecordsCopy; asked: ReturnType<typeof readQuery>; allKinds: string; generation: number | null; generations: number[]; kinds: string[];
 }) {
   const choice = (label: string, on: boolean, change: Partial<typeof asked>) =>
     <li key={label}><Link prefetch={false} scroll={false} aria-current={on ? "page" : undefined} href={listHref(locale, { ...asked, page: 1, ...change })}>{label}</Link></li>;
@@ -87,7 +88,7 @@ function Filters({ locale, copy, asked, generation, generations, kinds }: {
       {generations.map((n) => choice(fill(copy.generation, { n }), n === generation, { generation: n, kind: null }))}
     </ul></nav>
     <nav aria-label={copy.kindFilter}><ul className={styles.choices}>
-      {choice(copy.allKinds, asked.kind === null, { kind: null })}
+      {choice(allKinds, asked.kind === null, { kind: null })}
       {KINDS.filter((kind) => kinds.includes(kind) || kind === asked.kind).map((kind) => choice(copy.kinds[kind], kind === asked.kind, { kind }))}
     </ul></nav>
     <Form key={asked.words} action={`/${locale}/server/records`} prefetch={false} scroll={false} role="search" className={styles.search}>

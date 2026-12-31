@@ -14,6 +14,8 @@ export const recordsCopy = {
     generations: "기수",
     kindFilter: "종류",
     allKinds: "전체",
+    allButTalks: "대화 제외 전체",
+    talksElsewhere: "대화는 이 목록에 없음. AI 도구(ssc-search)나 Q&A 봇에서 검색.",
     kinds: {
       session: "세션", project: "프로젝트", progress: "진행 상황", notice: "공지", solved: "해결 기록", photos: "사진",
       archive: "지난 자료", chat: "대화", document: "문서",
@@ -98,6 +100,8 @@ export const recordsCopy = {
     generations: "Generation",
     kindFilter: "Kind",
     allKinds: "All",
+    allButTalks: "All but chats",
+    talksElsewhere: "Chats are not in this list. Search them with your AI tool (ssc-search) or the Q&A bot.",
     kinds: {
       session: "Session", project: "Project", progress: "Progress", notice: "Notice", solved: "Solved problem", photos: "Photos",
       archive: "Archive", chat: "Chat", document: "Document",

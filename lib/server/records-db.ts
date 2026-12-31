@@ -27,6 +27,8 @@ export type RecordsAnswer = {
   copied_at: string | null;
   /** Only an owner gets the teams. */
   teams: Team[] | null;
+  /** The kinds that a list without a kind leaves out. An older database does not answer it and leaves nothing out. */
+  left_out?: string[];
 };
 
 export type RecordFile = {
