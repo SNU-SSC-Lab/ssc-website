@@ -200,28 +200,13 @@ button, input, select, textarea { font-family: inherit; }
 /* program card art: a straight die-tile grid instead of a tilted glow pattern */
 
 /* ---- 6. controls: square buttons, chips and tags -------------------------------------------------------- */
-.cta, .filter-row button {
+.cta {
   border-radius: 0;
 }
 .cta { min-height: 46px; padding: 0 20px; font-weight: 600; letter-spacing: 0; transition: background .15s, color .15s, border-color .15s; }
 .cta:hover { transform: none; }
 /* primary = ink fill / paper text (both themes); secondary = 1px ink rule */
-.filter-row button.is-active {
-  border-color: var(--ink);
-  background: var(--ink);
-  color: var(--paper);
-}
 
-.filter-row button {
-  border-color: var(--line-strong);
-  color: var(--ink);
-  font-family: var(--font-label);
-  font-size: var(--fs-micro);
-  font-weight: 500;
-  letter-spacing: .08em;
-  text-transform: uppercase;
-}
-.filter-row button:hover { border-color: var(--ink); }
 /* tags: outlined, mono, readable in both themes */
 
 /* every control edge is the strong line; content edges the normal line */

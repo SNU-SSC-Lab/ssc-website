@@ -14,7 +14,7 @@ const copy = {
 export function UnknownPage() {
   return <div className="st-page">
     <header className="topbar st-bar"><div className="st-wrap st-bar__in">
-      <Link className="wordmark" href="/" aria-label="SNU SemiCon"><Image src="/images/brand/logo-letter-alpha.png" alt="SNU SemiCon" width={240} height={100} loading="eager" /></Link>
+      <Link className="wordmark" href="/" aria-label="SNU SemiCon"><Image src="/images/brand/wordmark.png" alt="SNU SemiCon" width={640} height={119} sizes="180px" loading="eager" /></Link>
     </div></header>
     <main>
       {locales.map((locale) => <div key={locale} lang={locale}>

@@ -32,6 +32,6 @@ export async function generateMetadata({ params }: ProgramRouteProps): Promise<M
 export default async function ProgramRoute({ params }: ProgramRouteProps) {
   const { locale, program } = await resolveProgram(params);
   // chip design lists its projects; each has its own page under it ([project]/page.tsx)
-  if (program.slug === "chip-design") return <ProjectListPage locale={locale} program={program} />;
+  if (program.slug === "chip-design") return <ProjectListPage locale={locale} />;
   return <ProgramDetailPage locale={locale} program={program} />;
 }

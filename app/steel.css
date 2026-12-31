@@ -141,7 +141,7 @@ textarea.st-field { padding-block: 10px; line-height: 1.6; resize: vertical; }
 .st-thumb { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; }
 .st-thumb--die { aspect-ratio: 1; }
 /* 구조도: 두 테마 모두 은색 판에 남색 선. 색을 뒤집지 않는다. <span class="st-drawing"><img …></span> */
-.st-drawing { display: grid; place-items: center; aspect-ratio: 3 / 2; padding: 8% 4% 4%; border: 1px solid var(--steel-drawing-edge); background: var(--steel-drawing); border-radius: 2px; /* design-ok: 철판의 모서리 */ }
+.st-drawing { box-sizing: border-box; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; aspect-ratio: 3 / 2; padding: 8% 4% 4%; border: 1px solid var(--steel-drawing-edge); background: var(--steel-drawing); border-radius: 2px; /* design-ok: 철판의 모서리 */ }
 .st-drawing > :is(img, svg) { display: block; width: 100%; height: 100%; object-fit: contain; }
 
 /* ---- 8. 메뉴 바: 라이트는 짙은 남색 유리, 다크는 은색 유리 ------------------------------------------------- */

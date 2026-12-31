@@ -9,7 +9,7 @@ export function SiteFooter({ locale }: { locale: Locale }) {
   return <footer className="site-footer st-foot">
     <div className="st-wrap site-footer__in">
       <div>
-        <Image src="/images/brand/logo-letter-alpha.png" alt="SNU SemiCon" width={240} height={100} />
+        <Image src="/images/brand/wordmark.png" alt="SNU SemiCon" width={640} height={119} sizes="180px" />
         <p>{landing[locale].school}</p>
       </div>
       <nav className="site-footer__map" aria-label={locale === "ko" ? "사이트맵" : "Site map"}>

@@ -97,7 +97,7 @@ export function SiteHeader({ locale, path = "", member }: { locale: Locale; path
     <div className="st-wrap st-bar__in">
       <Link className="wordmark" href={`/${locale}`} aria-label={ui.home} onNavigate={(e) => chip.intercept(e, `/${locale}`)}>
         {/* always above the fold: load it up front, never lazily (phones sometimes never started the lazy load) */}
-        <Image src="/images/brand/logo-letter-alpha.png" alt="SNU SemiCon" width={240} height={100} preload loading="eager" />
+        <Image src="/images/brand/wordmark.png" alt="SNU SemiCon" width={640} height={119} sizes="180px" preload loading="eager" />
       </Link>
       <nav id="primary-navigation" ref={navRef} className={`st-nav${menuOpen ? " is-open" : ""}`} aria-label={ui.primaryNavigation}>
         {groups.map((group) => {

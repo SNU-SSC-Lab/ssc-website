@@ -18,7 +18,7 @@ type LandingCopy = {
   hero: { title: string; lede: string; primary: string; secondary: string };
   metrics: [string, string][];
   about: { title: string; description: string; values: { icon: string; title: string; description: string }[] };
-  programSection: { title: string; description: string }; categories: string[];
+  programSection: { description: string };
   gallerySection: { title: string; description: string }; gallery: Gallery[];
   newsSection: { title: string; description: string }; searchPlaceholder: string; noticeTypes: string[]; notices: Notice[];
   faqSection: { title: string; description: string }; faq: { question: string; answer: string }[];
@@ -35,7 +35,7 @@ export const landing: Record<Locale, LandingCopy> = {
     hero: { title: "반도체의 내일을\n함께 설계합니다.", lede: "SNU SemiCon은 배우고, 만들고, 연결하며\n차세대 반도체 리더로 성장하는 서울대학교 학생 커뮤니티입니다.", primary: "프로그램 살펴보기", secondary: "SSC 소개" },
     metrics: [["06", "CORE AREAS"], ["20+", "MEMBERS"], ["∞", "POSSIBILITIES"]],
     about: { title: "호기심을 회로로,\n아이디어를 현실로.", description: "SSC는 전공과 경험의 경계를 넘어 반도체를 깊이 있게 탐구하는 커뮤니티입니다. 함께 질문하고, 직접 구현하며, 산업의 미래와 연결됩니다.", values: [{ icon: "◌", title: "Learn", description: "기초 이론부터 최신 기술까지. 서로의 관점으로 더 깊게 이해합니다." }, { icon: "⌁", title: "Build", description: "아이디어를 설계와 검증으로 이어 실제 결과물로 완성합니다." }, { icon: "↗", title: "Connect", description: "연구실과 산업 현장을 만나 더 넓은 가능성을 발견합니다." }] },
-    programSection: { title: "관심이 기술이 되는\n모든 과정", description: "스터디부터 프로젝트, 현장 경험까지. 원하는 만큼 깊이 들어갈 수 있습니다." }, categories: ["All", "Study", "Project", "Industry"],
+    programSection: { description: "스터디부터 프로젝트, 현장 경험까지. 원하는 만큼 깊이 들어갈 수 있습니다." },
     gallerySection: { title: "배움의 순간이\n우리의 다음 장면이 됩니다.", description: "작은 질문에서 시작해 서로의 성장을 기록하는 SSC의 현장입니다." },
     gallery: [{ label: "WORKSHOP", title: "Jeju Technical Workshop", image: workshop, alt: "노트북으로 기술 워크숍을 진행하는 SSC 구성원", detail: "기술에 몰입하고 서로의 아이디어를 나눈 SSC의 제주 테크니컬 워크숍입니다." }, { label: "FIELD NOTE", title: "2026 Technical Workshop", image: "/images/activities/jeju-technical-workshop-2026.jpg", alt: "기술 워크숍 현장에서 단체 사진을 촬영한 SSC 구성원", detail: "2026 기술 기반 창업동아리 기술 워크숍에서 함께한 SSC 구성원들의 기록입니다." }, { label: "PROJECT", title: "From Idea to Silicon", alt: "회로 패턴으로 표현한 SSC 프로젝트", detail: "구현과 검증을 반복하며 아이디어를 실제 설계로 이어갑니다.", visual: "circuit" }],
     newsSection: { title: "지금 SSC에서\n일어나고 있는 일", description: "SSC의 새로운 소식을 빠르게 확인하세요. 전체 일정은 일정 메뉴에 있습니다." }, searchPlaceholder: "소식 검색", noticeTypes: ["All", "Event", "Notice"],
@@ -50,7 +50,7 @@ export const landing: Record<Locale, LandingCopy> = {
     hero: { title: "Designing the future\nof semiconductors, together.", lede: "SNU SemiCon is a student community at Seoul National University\nwhere curiosity becomes capability and ideas become silicon.", primary: "Explore programs", secondary: "About SSC" },
     metrics: [["06", "CORE AREAS"], ["20+", "MEMBERS"], ["∞", "POSSIBILITIES"]],
     about: { title: "From curiosity to circuits,\nfrom ideas to impact.", description: "SSC is a community for students who want to explore semiconductors beyond boundaries. We question together, build with intention, and connect with the future of industry.", values: [{ icon: "◌", title: "Learn", description: "Build a stronger foundation by studying the fundamentals and emerging technology together." }, { icon: "⌁", title: "Build", description: "Carry ideas through design, validation, and iteration into something real." }, { icon: "↗", title: "Connect", description: "Meet the labs and industries shaping what comes next." }] },
-    programSection: { title: "Every step where\ninterest becomes technology.", description: "From study groups to projects and field visits: go as deep as you want." }, categories: ["All", "Study", "Project", "Industry"],
+    programSection: { description: "From study groups to projects and field visits: go as deep as you want." },
     gallerySection: { title: "The moments we learn\nbecome our next move.", description: "A record of shared questions, focused work, and growth at SSC." },
     gallery: [{ label: "WORKSHOP", title: "Jeju Technical Workshop", image: workshop, alt: "SSC members working on laptops during a technical workshop", detail: "A focused SSC technical workshop in Jeju: bright ideas and conversations that continued beyond the room." }, { label: "FIELD NOTE", title: "2026 Technical Workshop", image: "/images/activities/jeju-technical-workshop-2026.jpg", alt: "SSC members at a technical workshop", detail: "A record of SSC members at the 2026 technology-based startup club workshop." }, { label: "PROJECT", title: "From Idea to Silicon", alt: "Circuit-inspired visual for an SSC project", detail: "Turning a question into a real design through repeated implementation and validation.", visual: "circuit" }],
     newsSection: { title: "What is happening\nat SSC now.", description: "Stay current with SSC news. The full schedule lives under Schedule." }, searchPlaceholder: "Search news", noticeTypes: ["All", "Event", "Notice"],
