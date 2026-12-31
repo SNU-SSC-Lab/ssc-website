@@ -14,11 +14,11 @@
 | --- | --- |
 | `records/page.tsx` | 목록. 기수, 종류, 찾는 말, 쪽이 모두 주소에 있어서 링크와 폼만으로 움직임. 운영진에게는 팀의 마지막 날 |
 | `records/[id]/page.tsx` | 기록 하나. 파일 주소에 서명해서 넘김 |
-| `records/actions.ts` | Server Action 두 개. 내리기, 팀의 마지막 날 |
+| `records/actions.ts` | Server Action 세 개. 내리기, 팀의 마지막 날, 그날로 정하면 지워질 대화가 며칠치인지 묻기 |
 | `components/records.tsx` | 기록의 글과 파일, 확인 단계, 팀의 줄 |
 | `lib/records-model.mjs` | 순수 함수. 목록의 주소, 글 속의 링크, 입력값 확인 |
 | `lib/server/file-link.mjs` | 파일 주소의 서명과 파일마다 할 수 있는 일 |
-| `lib/server/records-db.ts` | `web_records`, `web_record`, `op_withdraw`, `op_end_team` 호출 |
+| `lib/server/records-db.ts` | `web_records`, `web_record`, `op_withdraw`, `op_days_after`, `op_end_team` 호출 |
 
 ## 지키는 것
 
