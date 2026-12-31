@@ -4,10 +4,10 @@
 
 - 상태: **Architecture Revision v2** · 2026-11-24 · 구현 전 (서버·코드 변경 없음, 서버에서 명령 실행 안 함). 구현 승인은 따로 받는다
 - 확정 (사용자, 2026-11-24)
-  - **인증**: Slack OAuth/OIDC 로그인 + 기존 Linux 서버 계정(`ssc01`~`ssc30`) 매핑 (§6)
+  - **인증**: Slack OAuth/OIDC 로그인 + 기존 Linux 서버 계정 매핑 (§6)
   - **예약**: CPU/RAM 자원 기반 동시 예약 (Resource-Aware Concurrent Reservations) (§5). v1의 "서버당 한 예약"(`EXCLUDE USING gist (server_id WITH =, during WITH &&)`)은 **폐기**
   - **예약 DB**: PostgreSQL이 원본 (공급자 Neon / Supabase 선택과 가입은 승인 대기, §9)
-- 이전 결정 (2026-11-22): 로그인 수단 = Slack. "노트북은 ssc30과 관련, 데스크톱은 아직 설정 전" → §2의 해석을 Phase 0에서 확인
+- 이전 결정 (2026-11-22): 로그인 수단 = Slack. "노트북은 봇의 계정과 관련, 데스크톱은 아직 설정 전" → §2의 해석을 Phase 0에서 확인
 - 함께 보기: [AX 연동](SSC_AX_INTEGRATION_PLAN.md) · [로드맵 Phase 0·2–4](IMPLEMENTATION_ROADMAP.md) · [전체 그림](ARCHITECTURE_OVERVIEW.md) · [홈페이지 조사 §6](WEBSITE_ARCHITECTURE_AUDIT.md#6-인증예약-엔진이-홈페이지에-더하는-요구사항-v2)
 
 > **핵심 전제: 예약은 자원을 제한하지 않는다(Phase 2).** 이 문서는 세 가지 숫자를 끝까지 구분한다.
@@ -34,7 +34,7 @@
 
 ### 2.1 Server A — 동아리 서버 (노트북으로 해석)
 
-사용자 답 "노트북은 ssc30과 관련"을, **AX가 돌고 A14가 감시하는 그 기계**(Tailscale `100.108.250.99`, AX 문서에 이미 있는 주소)가 노트북이라는 뜻으로 해석했다. **Phase 0에서 확인한다.**
+사용자 답 "노트북은 봇의 계정과 관련"을, **AX가 돌고 A14가 감시하는 그 기계**(주소는 지웠다)가 노트북이라는 뜻으로 해석했다. **Phase 0에서 확인한다.**
 
 | 항목 | 알려진 값 | 근거 |
 | --- | --- | --- |
@@ -42,14 +42,14 @@
 | CPU | **논리 CPU 20개** (AX 문서의 "20코어"는 `os.cpu_count()` 값 = 논리 CPU). 물리 코어 수·SMT 여부는 **미확인** | AX `SPEC/ssc/A14-server-watch.md:8`, `sngd_ax/provider/host.py:144` |
 | RAM | 62.3 GiB 실측 (안내문은 64GiB) | A14 PoC, `comsol-run.md:64` |
 | GPU | 없음 | A14 l.8 |
-| 접속 | Tailscale + SSH(22) + RDP(SSH 터널 3389), X11 | `comsol-run.md:10-13`, `member-access-*.md` |
-| 계정 | `ssc01`~`ssc30` (부원별), `ssc30` = AX 실행 계정 | A14 l.20 |
+| 접속 | (지웠다) | `comsol-run.md:10-13`, `member-access-*.md` |
+| 계정 | 부원별 계정과 AX의 실행 계정 (이름은 지웠다) | A14 l.20 |
 | 이미 있는 자원 보호 | 계정별 cgroup 메모리: **16 GiB부터 억제(`MemoryHigh`), 20 GiB 상한(`MemoryMax`)** — "16GiB가 개인에게 예약되는 것은 아님" · 디스크 쿼터 20/25 GiB · `ssc-comsol` 실행기(코어 4개 기본, 디스크 거의 차면 새 실행 거부) · `ssc-memory request <GiB> <시간> "<사유>"`(20 GiB 초과 임시 승인) | `comsol-run.md:16-19, 62-78`, AX `PLAN.md:216` |
 | 운영 규칙(수동) | 큰 계산 1인 1개, 서버 전체 2개까지 "시간을 협의" — **자동 대기열 아님** | `comsol-run.md:67-68`, AX `config.toml` `[server] big_jobs = 3`(3개에서 알림) |
 | 감시 | A14: 1분 샘플, 메모리·디스크·큰 계산(8 GiB 이상 COMSOL)·계정 상한, Slack 알림, Notion 콕핏, `/server` | AX `routers/a14_server_watch.py`, `config.toml` `[routers.a14_server_watch]` |
 | 백업 | 외장/NAS 자동 백업 **없음** | `comsol-run.md:41` |
 | 온도 센서 | **미확인** (A14는 읽지 않음) | AX `sngd_ax/provider/host.py` |
-| 관리자 권한 | AX(ssc30)는 일반 계정. 관리자는 따로 있음(서버 알림 담당은 AX `[server.operators]`에 지정) | AX `docs/architecture.md` §2, A14 l.23 |
+| 관리자 권한 | AX의 계정은 일반 계정. 관리자는 따로 있음(서버 알림 담당은 AX `[server.operators]`에 지정) | AX `docs/architecture.md` §2, A14 l.23 |
 
 **노트북을 서버로 쓸 때의 위험**: 노트북은 냉각 여유가 작아 장시간 전 코어 부하에서 **스로틀링·과열**이 데스크톱보다 먼저 온다. 배터리 팽창, 덮개 닫힘 시 절전, 무선 연결 끊김(eduroam 점검, `comsol-run.md:98`)도 고려해야 한다. 그래서 **온도 감시와 과열 시 신규 실행 중단은 노트북에서 필수**이고, 노트북의 예약 가능 CPU는 물리값보다 보수적으로 잡는다(§4.3).
 
@@ -57,7 +57,7 @@
 
 아직 설정되지 않았으므로 **사양을 가정하지 않는다.** 예약 가능 용량도 설정 후 Phase 0 점검을 다시 해서 정한다. 설정할 때 권장:
 
-- Server A와 같은 OS(Rocky Linux, 같은 메이저 버전)와 같은 계정 체계(`sscNN`), cgroup v2, systemd
+- Server A와 같은 OS(Rocky Linux, 같은 메이저 버전)와 같은 계정 체계, cgroup v2, systemd
 - Tailscale로만 접속(공인 포트 없음), SSH 키 또는 비밀번호 정책은 Server A와 동일
 - GPU가 있으면 NVIDIA 드라이버 + `nvidia-smi` (GPU 예약 단위는 이번 범위 밖, §5.1)
 - `lm_sensors` 설치(온도), 디스크 쿼터, 같은 `ssc-comsol`·`ssc-memory` 도구 배포
@@ -76,8 +76,8 @@
 | 노트북 여부·배터리 | `cat /sys/class/dmi/id/chassis_type; upower -e` | |
 | 온도 센서 | `sensors` (없으면 `ls /sys/class/thermal/; cat /sys/class/thermal/thermal_zone*/type`) | 온도 기준 |
 | cgroup v2·위임 | `stat -fc %T /sys/fs/cgroup; cat /sys/fs/cgroup/cgroup.controllers; systemctl --version; cat /sys/fs/cgroup/user.slice/cgroup.subtree_control` | Phase 3 가능 여부 |
-| 계정별 상한 현황 | `systemctl show user-1002.slice -p MemoryHigh -p MemoryMax -p CPUQuotaPerSecUSec` (계정 하나 예시) | 요청 상한(§5.6) |
-| 시스템 몫 | (ssc30으로) `systemctl --user show ax-server.service -p MemoryMax` (AX는 2 GiB, AX `deploy/README.md:16,78`), 유휴 시 `free -g` | 예약 가능 용량 |
+| 계정별 상한 현황 | `systemctl show user-<UID>.slice -p MemoryHigh -p MemoryMax -p CPUQuotaPerSecUSec` (계정 하나 예시) | 요청 상한(§5.6) |
+| 시스템 몫 | (봇의 계정으로) `systemctl --user show ax-server.service -p MemoryMax` (AX는 2 GiB, AX `deploy/README.md:16,78`), 유휴 시 `free -g` | 예약 가능 용량 |
 | 평소 사용량 | A14 지표 8일치의 메모리·부하 95백분위 (AX SQLite, 계정명 없이 합계만) | 예약 없는 작업 몫 |
 | Docker·컨테이너 | `docker info 2>/dev/null \| head; podman --version` | |
 | SSH·RDP | `systemctl is-active sshd xrdp; ss -tlnp` (외부 공개 포트 확인) | |
@@ -86,7 +86,7 @@
 | 관리자 권한 보유자 | `getent group wheel` (보고서에는 인원수만) | |
 | 전원·절전 | `systemctl status sleep.target; cat /etc/systemd/logind.conf \| grep -i lid` | |
 
-**보고서에 넣지 않는 것**: 계정 비밀번호, SSH 키, 토큰, 개인별 계정 배정표(Slack ID ↔ `sscNN`), 실제 IP 전체 목록.
+**보고서에 넣지 않는 것**: 계정 비밀번호, SSH 키, 토큰, 개인별 계정 배정표(Slack ID ↔ 서버 계정), 실제 IP 전체 목록.
 
 ## 3. 다섯 계층
 
@@ -452,7 +452,7 @@ Slack DM 버튼(AX가 받음)과 웹 버튼이 동시에 눌리거나, 같은 �
 | 때 | 받는 사람 | 방법 |
 | --- | --- | --- |
 | 예약 확정·취소·운영진 변경 | 본인 | DM (예약한 CPU·RAM 포함) |
-| 시작 10분 전 | 본인 | DM (접속 방법, 본인 계정 `sscNN`, Phase 2에서는 "자원은 보장되지 않습니다") |
+| 시작 10분 전 | 본인 | DM (접속 방법, 본인 계정, Phase 2에서는 "자원은 보장되지 않습니다") |
 | 종료 15분 전 · 종료 | 본인 | DM (저장 안내, 연장 가능 여부) |
 | 대기 제안 | 대기자 | DM + 버튼 |
 | 예약 없는 큰 작업 · 예약보다 많이 쓰는 작업 | 운영진 | 운영 채널 (A14 스레드 방식, 계정명) |
@@ -467,7 +467,7 @@ Slack DM 버튼(AX가 받음)과 웹 버튼이 동시에 눌리거나, 같은 �
 - Slack OpenID Connect ("Sign in with Slack"), `openid profile` scope만 (이메일 불필요)
 - SSC Slack 워크스페이스 확인 + **별도 허용 목록**(활성 부원) 확인
 - 내부 사용자 식별자 = Slack 사용자 ID (`U…`)
-- 서버 계정 = 기존 `ssc01`~`ssc30`. 웹사이트는 SSH·Linux 비밀번호를 **받지도 보내지도 않는다**
+- 서버 계정 = 기존 계정. 웹사이트는 SSH·Linux 비밀번호를 **받지도 보내지도 않는다**
 - 별도 회원가입 없음
 
 v1의 GitHub OAuth·자체 가입 비교는 결정이 끝났으므로 지웠다(사유: 부원 전원 보유, 알림과 같은 계정, 비밀번호 저장 부담 없음).
@@ -507,7 +507,7 @@ sequenceDiagram
 
 **현재 AX 설정 (읽어서 확인)**
 
-- `consumers/ssc/config.toml:226`: `# [server.accounts] ssc02 = "U..."  # config.local: account -> Slack user (from 계정배정)` — 키가 **Linux 계정**, 값이 Slack 사용자 ID. 실제 값은 Git 밖 `config.local.toml`에만 있다.
+- `consumers/ssc/config.toml:226`: `# [server.accounts] <서버 계정> = "U..."  # config.local: account -> Slack user (from 계정배정)` — 키가 **Linux 계정**, 값이 Slack 사용자 ID. 실제 값은 Git 밖 `config.local.toml`에만 있다.
 - `consumers/ssc/server.py:121` `ServerRules.accounts_of(user_id)`(한 사람의 계정 목록), `owner_of(account)`. A14·A15·`/server`가 이미 이 매핑으로 "본인 것만" 보여 준다.
 - `[server.operators]` = 서버 알림 담당(운영진) 이름 → Slack ID.
 - 지금 매핑은 **서버 하나**(Server A) 기준이다.
@@ -535,7 +535,7 @@ flowchart LR
 | 수정 | **운영진만**, 그리고 원본(`config.local`)에서만. 웹 운영진 화면은 매핑을 **읽기 전용**으로 보여 주고 `blocked`만 바꾼다 |
 | 누락 | 예약 확정 거부 + "이 서버에 연결된 계정이 없습니다. 운영진에게 문의하세요" (Slack 운영진 링크) |
 | 저장하지 않는 것 | Linux 비밀번호, SSH 키, UID, 홈 경로 |
-| Git | 매핑은 어떤 저장소에도 커밋하지 않는다. 시드·테스트는 가짜 값(`ssc99`, `U000TEST`)만 |
+| Git | 매핑은 어떤 저장소에도 커밋하지 않는다. 시드·테스트는 가짜 값만 |
 
 **v1과 달라진 점·남는 쟁점**: v1은 "매핑은 AX `config.local`에만, 웹 DB에는 넣지 않는다"였다. v2는 "매핑 누락 시 예약 거부"와 "본인 계정 조회"를 위해 **매핑 복사본을 DB에 둔다.** 그만큼 클라우드 DB에 개인과 계정의 연결이 생긴다. 줄이는 방안: `member_accounts`에 계정명 대신 "연결됨" 여부만 두고, 계정명은 AX의 DM에서만 보여 주는 방식(본인 계정 조회는 Slack `/server`로). **운영진 결정 사항**(§13).
 
@@ -561,7 +561,7 @@ flowchart LR
 | --- | --- | --- |
 | 로그인 | Slack OIDC + 워크스페이스 + 허용 목록 | 워크스페이스만으로는 안 됨 |
 | 예약 | 로그인 + **그 서버의 계정 매핑** | 매핑 없으면 거부 |
-| 서버 접속(SSH·RDP) | 서버 계정 (`sscNN`, 지금 방식) | **예약과 별개**. 예약이 접속 권한을 만들지 않는다 |
+| 서버 접속(SSH·RDP) | 서버 계정 (지금 방식) | **예약과 별개**. 예약이 접속 권한을 만들지 않는다 |
 | 큰 작업 실행 | 실행기 + 예약 파일 (Phase 3) | 실행기는 Linux 계정으로 예약을 찾는다(AX가 매핑으로 변환해 예약 파일에 기록) |
 | 상세 예약 보기 | 본인 + 운영진 | 다른 부원에게는 "예약됨"·시간·CPU/RAM 합계만 (이름 없음) |
 | 매핑 보기 | 본인 것만 / 운영진 전체 | |
@@ -734,7 +734,7 @@ AX의 `host` 공급자는 **자기 기계만** 읽는다(`sngd_ax/provider/host.
 
 ## 13. 결정이 필요한 것
 
-1. "노트북 = 동아리 서버(100.108.250.99)" 해석이 맞는지, 데스크톱 설정 일정과 GPU 유무
+1. "노트북 = 동아리 서버" 해석이 맞는지, 데스크톱 설정 일정과 GPU 유무
 2. Postgres 공급자(Neon / Supabase / Vercel Marketplace)와 가입 승인
 3. 서버별 **예약 가능 CPU·RAM, 최대 동시 작업 수**(Phase 0 후). 특히 최대 동시 수를 지금 수동 규칙(2)으로 시작할지
 4. 예약 1건 범위와 공정 사용 정책 §5.6의 시작값, 20 GiB 초과 예약의 승인 흐름

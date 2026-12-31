@@ -17,7 +17,7 @@
 
 ## 2. 현재 Notion 구조 (실측, 2026-11-22)
 
-DB **SSC Photo Gallery** (`collection://41a64378-17b6-8169-842a-000b202f2a74`, 페이지 "SSC Moments | Photo Gallery" 아래). 설명: "행사 하나당 항목 하나. 사진은 각 행사 페이지 안에 올립니다."
+DB **SSC Photo Gallery** (페이지 "SSC Moments | Photo Gallery" 아래). 설명: "행사 하나당 항목 하나. 사진은 각 행사 페이지 안에 올립니다."
 
 | 속성 | 종류 | 값 |
 | --- | --- | --- |
@@ -199,7 +199,7 @@ sequenceDiagram
 | 시험(PoC) | 시험은 테스트 브랜치에서만 하고 끝나면 브랜치와 Vercel Preview 배포를 지운다. 브랜치를 지워도 커밋은 SHA로 한동안 남을 수 있다(아래 기록) |
 | 켜는 조건 | 서버 설정(`scope.toml`, `config.local.toml`, 토큰)과 Notion integration 읽기 권한이 확인되고 공개 동의가 확인되기 전까지 A17은 `enabled = false` |
 
-**2026-11-25 PoC 기록**: 실제 사진 25장으로 테스트 브랜치 `poc/a17-gallery`에 커밋(`49e9cf6`, `6fbc41b`)한 뒤 브랜치를 지웠다. 두 커밋은 비공개 저장소 안에서 SHA로 한동안 남을 수 있고(GitHub가 정리할 때까지, 완전 제거는 GitHub 지원 요청), Vercel Preview 배포 2개는 Vercel 대시보드에서 따로 지워야 한다. `main`에는 커밋하지 않았다.
+**2026-11-25 PoC 기록**: 실제 사진 25장으로 테스트 브랜치 `poc/a17-gallery`에 커밋한 뒤 브랜치를 지웠다. 두 커밋은 비공개 저장소 안에서 SHA로 한동안 남을 수 있고(GitHub가 정리할 때까지, 완전 제거는 GitHub 지원 요청), Vercel Preview 배포 2개는 Vercel 대시보드에서 따로 지워야 한다. `main`에는 커밋하지 않았다.
 
 **Notion integration 권한 확인** (켜기 전, Phase 0·1)
 

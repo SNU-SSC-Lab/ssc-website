@@ -37,7 +37,7 @@
 | --- | --- |
 | `main` = `55290de`. 예약(`reserve`) 관련 코드 **없음** | `git grep reserve origin/main` |
 | A17 갤러리 PR **#47 열림, CI 성공, 리뷰 없음**, `enabled = false` | `gh pr view 47` |
-| 계정 매핑 `[server.accounts]`: 키 = `sscNN`, 값 = Slack ID, 실제 값은 `config.local`(Git 밖). 운영진 `[server.operators]` | `consumers/ssc/config.toml:211-212`(main 기준 주석) |
+| 계정 매핑 `[server.accounts]`: 키 = 서버 계정, 값 = Slack ID, 실제 값은 `config.local`(Git 밖). 운영진 `[server.operators]` | `consumers/ssc/config.toml:211-212`(main 기준 주석) |
 | 매핑을 쓰는 코드: `ServerRules.accounts_of(user_id)`, `owner_of(account)`, `operators()`, `big_jobs_allowed` | `consumers/ssc/server.py` (`ServerRules`) |
 | 지금 매핑은 **서버 하나(Server A)** 기준 | 같은 곳 |
 | 큰 계산 규칙 `[server] big_jobs = 3` (3개에서 알림, 부원에게는 "2까지") | `config.toml:215` |
@@ -108,7 +108,7 @@
 
 | 항목 | 왜 필요한가 | 문서 값(참고, 확정 아님) |
 | --- | --- | --- |
-| "노트북 = 동아리 서버(ssc30이 도는 기계)" 해석 | 서버 A의 정체 | 사용자 답 "노트북은 ssc30과 관련" |
+| "노트북 = 동아리 서버(봇이 도는 기계)" 해석 | 서버 A의 정체 | 사용자 답 "노트북은 봇의 계정과 관련" |
 | 물리 코어 수, SMT, 논리 CPU 수 | `physical_cores`, `logical_cpus`, COMSOL `-np` 안내 | 논리 CPU 20 |
 | `MemTotal` | `total_ram_gib` | 62 GiB(PoC) / 64 GiB(안내문) |
 | 계정 slice 실제 값 | Phase 2 요청 상한, Phase 3 충돌 | 16 GiB / 20 GiB |
@@ -147,7 +147,7 @@
 | D3 | Postgres 공급자 | Neon / Supabase / Vercel Marketplace(Neon) | **Supabase Free** (조건부) | #15, #16, #49 |
 | D4 | Slack 로그인 앱 | 별도 앱 / 기존 SSCAgent | **별도 앱** | #15 |
 | D5 | 허용 목록 원천 | 매핑 + 운영진 / + `[server.members]` | **매핑 + 운영진** | #15, #49 |
-| D6 | DB의 매핑 복사본 | 계정명(`sscNN`) / "연결됨" 여부만 | **"연결됨"만** (Phase 2) | #15, #49 |
+| D6 | DB의 매핑 복사본 | 계정명 / "연결됨" 여부만 | **"연결됨"만** (Phase 2) | #15, #49 |
 | D7 | 대기열 정책 | 엄격한 FIFO / 백필 + `max_skips` | **백필 + `max_skips = 3`** | #17, #50 |
 | D8 | `admission paused` 동안 새 예약 | 모두 거부 / paused 중 시작하는 예약만 거부 | **paused 중 시작하는 예약만** | #16 |
 | D9 | 공정 사용 시작값 | 설계 §5.6 | 설계값 그대로 시작 | #16 |
@@ -266,8 +266,8 @@
 | A-1 | 기계 정체 | `cat /sys/class/dmi/id/chassis_type; hostnamectl` (호스트명은 지우고) | 노트북/데스크톱, OS 버전 |
 | A-2 | CPU | `lscpu \| grep -E 'Model name\|Socket\|Core\|Thread\|^CPU\(s\)'; nproc` | 물리 코어, 스레드/코어, 논리 CPU |
 | A-3 | RAM | `free -g; grep MemTotal /proc/meminfo; swapon --show` | MemTotal(GiB), 스왑 |
-| A-4 | 계정 상한 | `systemctl show user-$(id -u ssc02).slice -p MemoryHigh -p MemoryMax -p CPUQuotaPerSecUSec` (계정 하나) | MemoryHigh, MemoryMax, CPU 상한 |
-| A-5 | 시스템 몫 | (ssc30으로) `systemctl --user show ax-server.service -p MemoryMax` (AX `deploy/README.md:16,49`); 아무도 계산하지 않을 때 `free -g`의 used | AX 상한, 유휴 사용량 |
+| A-4 | 계정 상한 | `systemctl show user-$(id -u <서버 계정>).slice -p MemoryHigh -p MemoryMax -p CPUQuotaPerSecUSec` (계정 하나) | MemoryHigh, MemoryMax, CPU 상한 |
+| A-5 | 시스템 몫 | (봇의 계정으로) `systemctl --user show ax-server.service -p MemoryMax` (AX `deploy/README.md:16,49`); 아무도 계산하지 않을 때 `free -g`의 used | AX 상한, 유휴 사용량 |
 | A-6 | 외부 DB 접속 | (가입 후) `psql "<연결 문자열>" -c 'select 1'` 또는 `python3 -c "import socket; socket.create_connection(('<host>', 5432), 5)"` | 성공/실패 (연결 문자열은 기록하지 않음) |
 | A-7 | 온도 | `sensors`; 없으면 `cat /sys/class/thermal/thermal_zone*/type /sys/class/thermal/thermal_zone*/temp` | 센서 이름, 유휴 온도, CPU 모델 Tjmax |
 | A-8 | 스로틀링 | `ls /sys/devices/system/cpu/cpu0/thermal_throttle/ 2>/dev/null` | 있음/없음 |
