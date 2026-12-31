@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
-  formatRange, fromDay, kstToday, layoutLane, monthsCovering, timelineScale, toDay, toIcs, upcoming, validateSchedule,
+  calendarPath, formatRange, fromDay, kstToday, layoutLane, monthsCovering, timelineScale, toDay, toIcs, upcoming, validateSchedule,
 } from "../lib/schedule.mjs";
 
 const data = (items, extra = {}) => ({
@@ -17,7 +17,7 @@ const item = (id, start, end = null, more = {}) => ({ id, lane: "events", title:
 test("days are calendar days, independent of time zones", () => {
   assert.equal(fromDay(toDay("2026-11-17")), "2026-11-17");
   assert.equal(toDay("2026-03-01") - toDay("2026-02-28"), 1);
-  assert.throws(() => toDay("2026-02-30"));
+  for (const wrong of ["2026-02-30", "2026-13-05", "2026-00-10", "2026-01-00", "2026-1-5", ""]) assert.throws(() => toDay(wrong), /Invalid date/, wrong);
   // 2026-11-17 15:30 UTC is already 11/18 in Korea.
   assert.equal(fromDay(kstToday(new Date("2026-11-17T15:30:00Z"))), "2026-11-18");
 });
@@ -32,6 +32,9 @@ test("validation rejects what the page cannot show", () => {
   assert.throws(() => validateSchedule(data([{ ...item("a", "2026-09-10"), lane: "x" }])), /unknown lane/);
   assert.throws(() => validateSchedule(data([item("a", "2026-09-10", null, { url: "http://x" })])), /https/);
   assert.throws(() => validateSchedule({ ...data([]), version: 2 }), /version/);
+  assert.throws(() => validateSchedule(data([item("a", "2026-13-05")])), /Invalid date: 2026-13-05/);
+  for (const time of ["99:99", "24:00", "10:60", "9:00"]) assert.throws(() => validateSchedule(data([item("a", "2026-09-10", null, { time })])), /a has an invalid time/, time);
+  for (const time of ["00:00", "19:30", "23:59"]) validateSchedule(data([item("a", "2026-09-10", null, { time })]));
 });
 
 test("months cover every item from the first to the last month", () => {
@@ -123,6 +126,21 @@ test("the iCalendar feed has all-day and timed events, escaped and folded", () =
   assert.match(ics, /LOCATION:301동 118호/);
   for (const line of ics.split("\r\n")) assert.ok(new TextEncoder().encode(line).length <= 75, line);
   assert.equal(ics.split("BEGIN:VEVENT").length - 1, 3);
+});
+
+test("an event over several days that starts at a time covers all of its days", () => {
+  const ics = toIcs(data([item("trip", "2027-01-08", "2027-01-12", { time: "10:00" })]));
+  assert.match(ics, /DTSTART;TZID=Asia\/Seoul:20270108T100000\r\nDTEND;TZID=Asia\/Seoul:20270113T000000\r\n/);
+  assert.doesNotMatch(toIcs(data([item("talk", "2027-01-08", null, { time: "10:00" })])), /DTEND/); // nobody said how long it takes
+});
+
+test("the English calendar is in English, and in Korean only where nothing else is written", () => {
+  const items = [item("a", "2026-09-10", null, { title: { ko: "모집", en: "Recruitment" }, location: { ko: "301동" } })];
+  const ics = toIcs(data(items), { locale: "en" });
+  for (const line of ["PRODID:-//SNU SemiCon//Schedule//EN", "X-WR-CALNAME:SNU SemiCon Schedule", "SUMMARY:Recruitment", "CATEGORIES:Events", "LOCATION:301동"]) {
+    assert.ok(ics.split("\r\n").includes(line), line);
+  }
+  assert.notEqual(calendarPath("en"), calendarPath("ko"));
 });
 
 test("upcoming lists what has not ended yet, soonest first", () => {

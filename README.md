@@ -24,7 +24,7 @@
 | 소개와 모집 안내의 글 | `components/about-page.tsx`, `components/recruitment-cta.tsx` | PR |
 | 프로그램, 칩 설계 프로젝트 | `lib/program-data.ts`, `data/projects.ts` | PR |
 | 멤버 | `lib/site-data.ts` | PR |
-| 일정, 구독 달력 `/schedule.ics` | `data/schedule.json` | Notion. 봇이 이 파일을 다시 쓴다 |
+| 일정, 구독 달력 `/schedule.ics`(한국어), `/en/schedule.ics`(영어) | `data/schedule.json` | Notion. 봇이 이 파일을 다시 쓴다 |
 | 갤러리 | `data/gallery.json`, `public/gallery/` | Notion. 봇이 다시 쓴다. [규칙](docs/design/GALLERY_AUTOMATION_DESIGN.md) |
 | 서버 포털 | 동아리 PC 안의 DB(PostgreSQL). PostgREST를 거쳐 HTTPS로 함수를 부른다 | 포털의 화면. [연결](db/README.md) |
 | 안내서 | `content/guides/` | PR |

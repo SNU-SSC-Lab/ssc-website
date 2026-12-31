@@ -276,8 +276,15 @@ async function verifySeo(baseUrl) {
     if (locale === "en" && !event.description?.en) assert.match(meta("description")[0], /^Photos from /, path);
     assert.doesNotMatch(meta("robots").join(","), /noindex/);
   }
-  const schedule = await (await fetch(`${baseUrl}/ko/schedule`)).text();
-  assert.match(schedule, /<link[^>]*rel="alternate"[^>]*type="text\/calendar"[^>]*href="[^"]*\/schedule\.ics"/);
+  for (const [locale, address, name] of [["ko", "/schedule.ics", "SNU SemiCon 일정"], ["en", "/en/schedule.ics", "SNU SemiCon Schedule"]]) {
+    const page = await (await fetch(`${baseUrl}/${locale}/schedule`)).text();
+    const link = [...page.matchAll(/<link\b[^>]*>/g)].map(([tag]) => attributes(tag)).find(({ type }) => type === "text/calendar");
+    assert.equal(link.href, `${production}${address}`);
+    assert.match(page, new RegExp(`<a href="${address}"`));
+    const calendar = await fetch(`${baseUrl}${address}`);
+    assert.match(calendar.headers.get("content-type"), /^text\/calendar/);
+    assert.ok((await calendar.text()).includes(`X-WR-CALNAME:${name}\r\n`), address);
+  }
 
   for (const [language, target] of [["ko-KR,ko;q=0.9", "/ko"], ["en-US,en;q=0.9", "/en"], ["", "/en"]]) {
     const root = await fetch(`${baseUrl}/`, { redirect: "manual", headers: { "accept-language": language } });

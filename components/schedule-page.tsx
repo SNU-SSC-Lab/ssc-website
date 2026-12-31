@@ -7,7 +7,7 @@ import { SectionPage } from "@/components/section-pages";
 import type { Locale } from "@/lib/site-data";
 import scheduleData from "@/data/schedule.json";
 import {
-  formatRange, kstToday, layoutLane, localized, monthsCovering, span, timelineScale, upcoming, validateSchedule,
+  calendarPath, formatRange, kstToday, layoutLane, localized, monthsCovering, span, timelineScale, upcoming, validateSchedule,
 } from "@/lib/schedule.mjs";
 
 type Text = { ko: string; en?: string };
@@ -147,7 +147,7 @@ export function SchedulePage({ locale }: { locale: Locale }) {
   const showToday = today !== null && months.length > 0 && today >= origin && today <= months.at(-1)!.end;
 
   const subscribe = async () => {
-    const url = `${window.location.origin}/schedule.ics`;
+    const url = `${window.location.origin}${calendarPath(locale)}`;
     try {
       await navigator.clipboard.writeText(url);
       setCopied(true);
@@ -161,7 +161,7 @@ export function SchedulePage({ locale }: { locale: Locale }) {
   <PageHead id="schedule-title" label={text.kicker} title={text.title} lead={text.lead}>
     <div className="schedule-subscribe">
       <button type="button" className="cta schedule-cta" onClick={subscribe}>{copied ? text.copied : text.subscribe} <span>↗</span></button>
-      <a href="/schedule.ics" className="schedule-subscribe__file">.ics</a>
+      <a href={calendarPath(locale)} className="schedule-subscribe__file">.ics</a>
       <small>{text.subscribeHint}</small>
     </div>
   </PageHead>
