@@ -2,7 +2,7 @@ name: Check
 on:
   pull_request:
   push:
-    branches: [main] # the bot writes data/ and public/gallery/ without a pull request
+    branches: [main, "proof/check-turns-red"]
 permissions:
   contents: read
 jobs:
