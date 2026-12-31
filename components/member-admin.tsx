@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { assignableRoles, canEditMember, isOwnerOrAbove, type Role } from "@/lib/member-roles.mjs";
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
+import { ACCOUNT_PATTERN, assignableRoles, canEditMember, endsAtOnce, isOwnerOrAbove, type Role } from "@/lib/member-roles.mjs";
 import type { AdminCopy } from "@/lib/portal-copy";
 import styles from "@/app/[locale]/server/portal.module.css";
 
@@ -89,12 +89,22 @@ function MemberRow({ member, myRole, copy, locale, save, touched }: {
   const [generation, setGeneration] = useState(member.generation?.toString() ?? "");
   const editable = canEditMember(myRole, member.role);
   const roles = editable ? assignableRoles(myRole) : [member.role];
+  const [asked, setAsked] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+  const ends = endsAtOnce({ active: member.active, account: member.linux_account ?? "" }, { active, account: account.trim() });
+  const isAsking = asked && ends.length > 0;
+  const askFirst = (event: FormEvent<HTMLFormElement>) => {
+    const { submitter } = event.nativeEvent as SubmitEvent;
+    if (ends.length === 0 || submitter?.dataset.confirmed) return;
+    event.preventDefault();
+    setAsked(true);
+  };
   const dirty = role !== member.role || account.trim().toLowerCase() !== (member.linux_account ?? "") || active !== member.active
     || division.trim() !== (member.division ?? "") || generation !== (member.generation?.toString() ?? "");
   const form = `member-${member.member_id}`;
   const rowClass = [!member.active && styles.inactive, touched && styles.touched].filter(Boolean).join(" ") || undefined;
 
-  return <tr className={rowClass}>
+  return <><tr className={rowClass}>
     <td data-label={copy.columns.member}>
       <div className={styles.who}>
         <strong>{member.display_name || "—"}</strong>
@@ -109,7 +119,7 @@ function MemberRow({ member, myRole, copy, locale, save, touched }: {
     </td>
     <td data-label={copy.columns.account}>
       <input disabled={!editable} name="linux_account" form={form} value={account} onChange={(e) => setAccount(e.target.value)}
-             placeholder="ssc00" pattern="[sS][sS][cC][0-9]{2}" size={7} className={styles.mono}
+             placeholder="ssc01" pattern={ACCOUNT_PATTERN} size={7} className={styles.mono}
              aria-label={`${copy.columns.account} · ${member.display_name}`} />
     </td>
     <td data-label={copy.columns.division}>
@@ -134,11 +144,34 @@ function MemberRow({ member, myRole, copy, locale, save, touched }: {
       </span>
     </td>
     <td className={styles.saveCell}>
-      {editable ? <form id={form} action={save}>
+      {editable ? <form id={form} action={save} onSubmit={askFirst}>
         <input type="hidden" name="locale" value={locale} />
         <input type="hidden" name="member_id" value={member.member_id} />
-        <button className={styles.saveButton} type="submit" disabled={!dirty}>{copy.save}</button>
+        <button ref={button} className={styles.saveButton} type="submit" disabled={!dirty} aria-expanded={ends.length > 0 ? isAsking : undefined}>{copy.save}</button>
       </form> : <span className={styles.badge} data-tone="muted">{copy.readOnly}</span>}
     </td>
-  </tr>;
+  </tr>
+  {isAsking && <EndsAtOnce copy={copy} form={form} name={member.display_name} ends={ends} onClose={() => { setAsked(false); button.current?.focus(); }} />}</>;
+}
+
+/** The row under a member: what saving ends for good, before anything is saved. */
+function EndsAtOnce({ copy, form, name, ends, onClose }: {
+  copy: AdminCopy; form: string; name: string; ends: ReturnType<typeof endsAtOnce>; onClose: () => void;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  const explain = useId();
+  useEffect(() => box.current?.focus(), []);
+  return <tr className={styles.askRow}><td colSpan={8}>
+    <div ref={box} className={styles.ask} role="group" tabIndex={-1} aria-label={`${copy.ends.save} · ${name}`} aria-describedby={explain}
+      onKeyDown={(event) => { if (event.key === "Escape") onClose(); }}>
+      <div id={explain}>
+        {ends.map((what) => <p key={what}>{copy.ends[what]}</p>)}
+        <p>{copy.ends.forGood}</p>
+      </div>
+      <div className={styles.askActions}>
+        <button type="submit" form={form} data-confirmed="yes" className={styles.saveButton}>{copy.ends.save}</button>
+        <button type="button" className={styles.ghostButton} onClick={onClose}>{copy.ends.close}</button>
+      </div>
+    </div>
+  </td></tr>;
 }

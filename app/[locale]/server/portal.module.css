@@ -100,6 +100,13 @@
 .saveButton { min-height: 34px; padding: 0 16px; border-color: var(--ink); background: var(--ink); color: var(--paper); }
 .saveButton:disabled { border-color: var(--line-strong); background: transparent; color: var(--muted); cursor: default; }
 
+/* what saving a member ends for good, in a row under the member */
+.table .askRow td { border-left: 3px solid var(--signal); background: color-mix(in srgb, var(--signal) 7%, var(--surface)); }
+.ask { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-3); outline: 0; }
+.ask p { margin: 0; }
+.askActions { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.askActions .ghostButton { min-height: 34px; }
+
 /* active switch */
 .switch { position: relative; display: inline-flex; vertical-align: middle; }
 .switch input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }

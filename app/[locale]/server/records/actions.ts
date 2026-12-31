@@ -23,8 +23,9 @@ async function ask(locale: string, act: (hash: Buffer) => Promise<OwnerAnswer>):
     return await act(hash);
   } catch (error) {
     if (error instanceof DbAuthError) redirect(`/${locale}/server`);
-    console.error("records action failed", (error as { code?: string }).code ?? error);
-    return { result: "unreachable" };
+    const { code } = error as { code?: string | null };
+    console.error("records action failed", code ?? error);
+    return { result: code ? "db_error" : "unreachable" };
   }
 }
 

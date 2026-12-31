@@ -13,6 +13,7 @@ export const portalCopy = {
     signInSoon: "로그인 준비 중. 서버 계정은 Slack에서 운영진에게 문의.",
     signOut: "로그아웃",
     hello: (name: string) => `${name || "부원"}님`,
+    dbError: (code: string) => `동아리 DB 오류 (${code}). 운영진에게 문의.`,
     cards: {
       account: "내 계정",
       reserve: "서버 예약",
@@ -29,9 +30,8 @@ export const portalCopy = {
     soon: "준비 중",
     reserveBody: "TCAD PC의 프로그램 자리와 메모리 예약. 예약한 시간에만 TCAD 실행 가능.",
     reserveOpen: "예약 화면 열기",
-    reserveReady: "열림",
     reservePoints: ["시작·종료 시각 직접 지정", "프로그램별 빈 자리 현황", "내 예약 연장·종료·취소"],
-    recordsBody: "Notion과 Slack에서 복사한 동아리의 지난 활동.",
+    recordsBody: "Notion, Slack, 카카오톡에서 복사한 동아리의 지난 활동.",
     recordsPoints: ["기수·종류별 목록과 검색", "발표 자료와 행사 사진", "마지막 날이 정해진 대회 팀의 대화"],
     recordsOpen: "기록 목록 열기",
     adminBody: "부원 단계·서버 계정·분과·기수·활성 여부 관리.",
@@ -51,6 +51,7 @@ export const portalCopy = {
       cancelled: "로그인 취소.",
       failed: "로그인 실패. 재시도 필요.",
       unavailable: "서버 포털 DB 연결 실패. 잠시 후 재시도.",
+      db_error: "DB 오류로 로그인 실패. 운영진에게 문의.",
     } as Record<string, string>,
     adminTitle: "회원 관리",
     adminLead: "새 부원은 Slack 입장 알림의 [등록] 버튼으로 등록. 이 화면에서 본인보다 낮은 단계의 부원 정보 관리(빈 칸 저장 시 해당 항목 비움).",
@@ -63,6 +64,13 @@ export const portalCopy = {
     generationPlaceholder: "기수",
     readOnly: "수정 불가",
     save: "저장",
+    ends: {
+      reservations: "진행 중인 TCAD 예약 바로 종료. 예정된 TCAD 예약 모두 취소.",
+      login: "바로 로그아웃. 아직 받지 않은 보드 예약 취소.",
+      forGood: "되돌리기 불가. 저장 뒤에 다시 고쳐도 예약은 돌아오지 않음.",
+      save: "종료하고 저장",
+      close: "취소",
+    },
     linked: "연결됨",
     notLinked: "로그인 전",
     inactiveBadge: "비활성",
@@ -76,10 +84,11 @@ export const portalCopy = {
       last_operator: "활성 superadmin 최소 1명 유지 필요",
       forbidden: "본인보다 낮은 단계만 수정 가능",
       invalid: "입력값 오류",
-      invalid_account: "서버 계정은 ssc01 형식만 가능",
+      invalid_account: "서버 계정은 ssc01부터 ssc30까지만 가능",
       invalid_division: "분과는 50자 이내 입력",
       invalid_generation: "기수는 1~99 사이 정수만 가능",
       unavailable: "서버 포털 DB 연결 실패. 잠시 후 재시도.",
+      db_error: "DB 오류로 저장 실패. 운영진에게 문의.",
     } as Record<string, string>,
   },
   en: {
@@ -93,6 +102,7 @@ export const portalCopy = {
     signInSoon: "Sign-in is coming soon. Ask the organizers on Slack about your server account.",
     signOut: "Sign out",
     hello: (name: string) => name || "Member",
+    dbError: (code: string) => `The club database reported an error (${code}). Please tell an organizer.`,
     cards: {
       account: "My account",
       reserve: "Reservations",
@@ -109,9 +119,8 @@ export const portalCopy = {
     soon: "Coming soon",
     reserveBody: "Reserve program seats and memory on the TCAD PC for the time you need. Programs run only inside a reservation.",
     reserveOpen: "Open reservations",
-    reserveReady: "Open",
     reservePoints: ["Choose your own start and end", "Live program seats", "Extend or cancel your own"],
-    recordsBody: "What the club did, copied from Notion and Slack.",
+    recordsBody: "What the club did, copied from Notion, Slack and KakaoTalk.",
     recordsPoints: ["Lists by generation and kind, with search", "Slides and event photos", "Chats of competition teams that have finished"],
     recordsOpen: "Open the records",
     adminBody: "Manage member tiers, server accounts, divisions, generations and access.",
@@ -131,6 +140,7 @@ export const portalCopy = {
       cancelled: "Sign-in was cancelled.",
       failed: "Sign-in failed. Please try again.",
       unavailable: "The server portal database is temporarily unavailable. Please try again in a moment.",
+      db_error: "Sign-in failed because the database reported an error. Please tell an organizer.",
     } as Record<string, string>,
     adminTitle: "Members",
     adminLead: "New members join via the Slack [Register] button. You can edit members strictly below your tier (blank clears a field).",
@@ -143,6 +153,13 @@ export const portalCopy = {
     generationPlaceholder: "Gen",
     readOnly: "View only",
     save: "Save",
+    ends: {
+      reservations: "The running TCAD reservation ends at once, and all later ones are cancelled.",
+      login: "The member is signed out, and boards that are not picked up yet are cancelled.",
+      forGood: "This cannot be undone. Changing the member back does not bring the reservations back.",
+      save: "End them and save",
+      close: "Cancel",
+    },
     linked: "Linked",
     notLinked: "Not yet",
     inactiveBadge: "Inactive",
@@ -156,16 +173,21 @@ export const portalCopy = {
       last_operator: "At least one active superadmin must remain.",
       forbidden: "You can only edit tiers below your own.",
       invalid: "Invalid input.",
-      invalid_account: "A server account looks like ssc01.",
+      invalid_account: "Server accounts go from ssc01 to ssc30.",
       invalid_division: "Division must be 50 characters or fewer.",
       invalid_generation: "Generation must be a whole number from 1 to 99.",
       unavailable: "The server portal database is temporarily unavailable. Please try again in a moment.",
+      db_error: "Nothing was saved because the database reported an error. Please tell an organizer.",
     } as Record<string, string>,
   },
 } satisfies Record<Locale, unknown>;
 
 export type PortalCopy = (typeof portalCopy)[Locale];
-export type AdminCopy = Omit<PortalCopy, "hello">;
+export type AdminCopy = Omit<PortalCopy, "hello" | "dbError">;
+
+/** Why a page has no data: the database reported the error `code`, or no answer came and `away` says so. */
+export const dbProblem = (locale: Locale, code: string | null | undefined, away: string) =>
+  code ? portalCopy[locale].dbError(code) : away;
 
 /** The copy without functions, for client components (functions cannot cross the server/client boundary). */
 export function plainCopy(copy: PortalCopy): AdminCopy {

@@ -35,6 +35,8 @@ test("every page with a place on the chip resolves to a block", () => {
   assert.equal(slugOf("/ko/members"), "members");
   assert.equal(slugOf("/en/programs/study"), "programs");
   assert.equal(slugOf("/ko"), "");
+  assert.equal(slugOf("/"), "");
+  assert.equal(slugOf("/galery"), "galery", "an unknown address is not the landing page");
 });
 
 test("every page lands on its own part of the chip (frames do not overlap; the gallery is the whole die)", () => {

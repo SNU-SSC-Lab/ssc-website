@@ -15,6 +15,10 @@ PostgreSQL TCP connection or hold a database password.
 - **Errors:** Expired sessions and non-operator calls throw `DbAuthError` (`code === "42501"`). Network,
   timeout (5 s) and every other failed answer (`401`, `404`, `429`, `5xx`) throw `DbUnavailableError`
   without logging secrets so portal pages and actions render a localized outage banner instead of HTTP 500.
+  Its `code` is the error that PostgreSQL or PostgREST reported. It is `null` when no answer came, and for
+  `503` and `504`, where PostgREST itself got none. Only without a code does a screen say "연결 실패". With
+  one it shows the code and sends the member to an organizer, because trying again does not help
+  (`dbProblem()` in `lib/portal-copy.ts`). The reservation screen does not tell the two apart yet.
 - **Dead entrances:** the host of `SSC_DB_REST_URL` can have several addresses, and some can be dead.
   `lib/server/entrance.mjs` first makes a TLS connection ready, with the certificate checked for that host.
   When an address fails, or is not ready after 0.3 s, the next one starts as well, and each gets 2 s. The
@@ -47,6 +51,9 @@ Google OAuth also requires `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
 ```bash
 # Pure unit + local mock HTTP server tests (no Docker required)
 node --test tests/db-postgrest.test.mjs
+
+# Whole portal pages of the built site, with a played database and a played Google (needs `npm run build`)
+node --test tests/portal.test.mjs
 
 # Dead, false and slow entrances, played by local TLS servers (needs openssl; Linux or Windows)
 node --test tests/db-entrance.test.mjs

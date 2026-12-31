@@ -276,8 +276,15 @@ async function verifySeo(baseUrl) {
     if (locale === "en" && !event.description?.en) assert.match(meta("description")[0], /^Photos from /, path);
     assert.doesNotMatch(meta("robots").join(","), /noindex/);
   }
-  const schedule = await (await fetch(`${baseUrl}/ko/schedule`)).text();
-  assert.match(schedule, /<link[^>]*rel="alternate"[^>]*type="text\/calendar"[^>]*href="[^"]*\/schedule\.ics"/);
+  for (const [locale, address, name] of [["ko", "/schedule.ics", "SNU SemiCon 일정"], ["en", "/en/schedule.ics", "SNU SemiCon Schedule"]]) {
+    const page = await (await fetch(`${baseUrl}/${locale}/schedule`)).text();
+    const link = [...page.matchAll(/<link\b[^>]*>/g)].map(([tag]) => attributes(tag)).find(({ type }) => type === "text/calendar");
+    assert.equal(link.href, `${production}${address}`);
+    assert.match(page, new RegExp(`<a href="${address}"`));
+    const calendar = await fetch(`${baseUrl}${address}`);
+    assert.match(calendar.headers.get("content-type"), /^text\/calendar/);
+    assert.ok((await calendar.text()).includes(`X-WR-CALNAME:${name}\r\n`), address);
+  }
 
   for (const [language, target] of [["ko-KR,ko;q=0.9", "/ko"], ["en-US,en;q=0.9", "/en"], ["", "/en"]]) {
     const root = await fetch(`${baseUrl}/`, { redirect: "manual", headers: { "accept-language": language } });
@@ -331,7 +338,15 @@ async function verifySeo(baseUrl) {
     assert.equal((html.match(/<h1\b/g) ?? []).length, 1);
     assert.equal(html.includes("This guide is written in Korean."), locale === "en");
   }
-  for (const path of ["/fr", "/ko/programs/missing", "/en/programs/missing", "/ko/server/guides/missing"]) {
-    assert.equal((await fetch(`${baseUrl}${path}`)).status, 404, `${path}: invalid routes stay 404`);
+  // the pages that Next.js knows beforehand; a program or a guide that does not exist, a wrong language, a page that is gone
+  for (const path of ["/fr", "/fr/about", "/galery", "/ko/nope", "/en/nope/deeper", "/ko/gallery/an-old-album", "/ko/programs/missing",
+    "/en/programs/missing", "/en/programs/chip-design/missing", "/ko/server/guides/missing"]) {
+    const response = await fetch(`${baseUrl}${path}`);
+    assert.equal(response.status, 404, `${path}: invalid routes stay 404`);
+    const html = await response.text();
+    assert.match(html, /<meta name="robots" content="noindex/, path);
+    for (const words of ["없는 페이지", "Page not found", 'href="/ko"', 'href="/en"', 'href="/ko/gallery"', 'href="/en/gallery"']) {
+      assert.ok(html.match(/<main\b[^>]*>[\s\S]*?<\/main>/)?.[0].includes(words), `${path}: ${words}`);
+    }
   }
 }

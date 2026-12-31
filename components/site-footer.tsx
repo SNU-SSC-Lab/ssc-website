@@ -30,7 +30,7 @@ export function SiteFooter({ locale, includeEmail = true }: { locale: Locale; in
     </div>
     <Draw className="container site-footer__mark"><SscTrace /></Draw>
     <div className="container site-footer__credit">
-      <small>© 2026 SNU SemiCon</small>
+      <small>© SNU SemiCon</small>
       <small>Made by <a href="https://github.com/Dojaegyum" target="_blank" rel="noreferrer">Dojaegyum<span className="sr-only"> (GitHub, opens in a new tab)</span></a></small>
     </div>
   </footer>;

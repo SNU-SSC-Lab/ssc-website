@@ -1,8 +1,7 @@
-name: Check
+name: Look (temporary)
 on:
-  pull_request:
   push:
-    branches: [main] # the bot writes data/ and public/gallery/ without a pull request
+    branches: ["proof/portal-look"]
 permissions:
   contents: read
 jobs:
@@ -35,3 +34,6 @@ jobs:
           curl --silent --show-error --fail --output /dev/null --retry 30 --retry-delay 1 --retry-connrefused http://127.0.0.1:3000/ko \
             || { cat server.log; exit 1; }
           SSC_TEST_BASE_URL=http://127.0.0.1:3000 node --test tests/*.test.mjs
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: site, path: .next, include-hidden-files: true, retention-days: 1 }

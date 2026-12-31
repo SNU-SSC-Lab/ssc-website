@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import { equipmentCopy } from "@/lib/equipment-copy";
 import { controlCopy } from "@/lib/control-copy";
-import { showControlLink } from "@/lib/control-model.mjs";
+import { listed, showControlLink } from "@/lib/control-model.mjs";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { GoogleMark } from "@/components/google-mark";
 import { PageHead } from "@/components/page-head";
 import { SectionPage } from "@/components/section-pages";
 import { guides } from "@/content/guides";
-import { memberStats, portalCopy } from "@/lib/portal-copy";
+import { dbProblem, memberStats, portalCopy } from "@/lib/portal-copy";
 import { DbAuthError, DbUnavailableError, isDbConfigured, isOwnerOrAbove, listMembers } from "@/lib/server/db";
 import { currentMember, sessionHash } from "@/lib/server/session";
 import { isLocale } from "@/lib/site-data";
@@ -34,38 +34,28 @@ export default async function ServerPortal({ params, searchParams }: RouteProps)
   // says so instead of offering a button that would fail, and never touches the database
   const signInReady = Boolean(process.env.GOOGLE_CLIENT_ID && isDbConfigured());
   let member = null;
-  let dbUnavailable = false;
+  let problem: DbUnavailableError | null = null;
   if (signInReady) {
     try {
       member = await currentMember();
     } catch (error) {
-      if (error instanceof DbUnavailableError) {
-        dbUnavailable = true;
-      } else {
-        throw error;
-      }
+      if (!(error instanceof DbUnavailableError)) throw error;
+      problem = error;
     }
   }
-  const message = dbUnavailable
-    ? copy.login.unavailable
-    : login
-      ? copy.login[login] ?? copy.login.failed
-      : null;
   const hash = member && isOwnerOrAbove(member.role) ? await sessionHash() : null;
   let stats = null;
   if (hash) {
     try {
       stats = memberStats(await listMembers(hash));
     } catch (error) {
-      if (error instanceof DbUnavailableError) {
-        dbUnavailable = true;
-      } else if (!(error instanceof DbAuthError)) {
-        throw error;
-      }
+      if (error instanceof DbUnavailableError) problem = error;
+      else if (!(error instanceof DbAuthError)) throw error;
     }
   }
   const pinned = guides.filter((guide) => guide.pinned);
-  const banner = dbUnavailable ? copy.login.unavailable : message;
+  const banner = problem ? dbProblem(locale, problem.code, copy.login.unavailable)
+    : login ? listed(copy.login, login) ?? copy.login.failed : null;
 
   return <SectionPage locale={locale} path="/server">
     <PageHead id="portal-title" label={copy.kicker} title={copy.title} lead={copy.lead} />
@@ -120,7 +110,6 @@ export default async function ServerPortal({ params, searchParams }: RouteProps)
           <article className={styles.card}>
             <header className={styles.cardHead}>
               <span className={styles.cardLabel}>{copy.cards.reserve}</span>
-              <span className={styles.badge} data-tone="blue">{copy.reserveReady}</span>
             </header>
             <p className={styles.body}>{copy.reserveBody}</p>
             <ul className={styles.points}>

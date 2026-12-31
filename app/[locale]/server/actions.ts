@@ -6,6 +6,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { SESSION_COOKIE, safeLocale } from "@/lib/auth/oidc.mjs";
+import { isServerAccount } from "@/lib/member-roles.mjs";
 import { DbAuthError, DbUnavailableError, isOwnerOrAbove, isRole, logout, updateMember } from "@/lib/server/db";
 import { currentMember, sessionCookieOptions, sessionHash } from "@/lib/server/session";
 
@@ -38,7 +39,7 @@ export async function saveMember(formData: FormData) {
   let result: string;
   if (!/^\d+$/.test(memberId) || !isRole(rawRole)) {
     result = "invalid";
-  } else if (account && !/^ssc\d{2}$/.test(account)) {
+  } else if (account && !isServerAccount(account)) {
     result = "invalid_account";
   } else if (division.length > 50) {
     result = "invalid_division";
@@ -60,7 +61,7 @@ export async function saveMember(formData: FormData) {
         if (!stillOwner) redirect(`/${locale}/server`);
         result = "forbidden";
       } else if (error instanceof DbUnavailableError) {
-        result = "unavailable";
+        result = error.code ? "db_error" : "unavailable";
       } else {
         throw error;
       }

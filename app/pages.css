@@ -13,9 +13,15 @@
 .ds-spec dt { font: 500 var(--fs-micro)/1.6 var(--font-mono), monospace; letter-spacing: .12em; color: var(--muted); }
 .ds-spec dd { margin: 0; font-size: var(--fs-sm); font-weight: 600; font-variant-numeric: tabular-nums; }
 
+/* the photo view: a <dialog> over the whole window, without the frame that browsers give it */
+.gallery-lightbox { width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 22px; border: 0; background: color-mix(in srgb, var(--band) 86%, transparent); }
+.gallery-lightbox[open] { display: grid; place-items: center; }
+.gallery-lightbox::backdrop { background: none; }
 .gallery-album__back { margin: var(--sp-5) 0 0; font-size: var(--fs-sm); }
 
 /* a page whose content is not split into numbered sections starts a step closer to its head */
+.unknown-links { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-4); }
+.unknown-home { margin-top: var(--sp-4); }
 .ds-head + .section-v2 { padding-top: clamp(40px, 5vw, 64px); }
 
 /* ---- numbered sections ---------------------------------------------------------------------------------- */

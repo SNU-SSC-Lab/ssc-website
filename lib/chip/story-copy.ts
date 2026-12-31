@@ -1,8 +1,8 @@
 import { memberGroups, type Locale } from "@/lib/site-data";
-import { filterCompleteMemberEntries } from "@/lib/member-directory.mjs";
+import { namedMembers } from "@/lib/member-directory.mjs";
 
 // active members, counted from the roster like the about page (past members left out)
-const MEMBERS = String(memberGroups.filter((g) => g.key !== "past").reduce((n, g) => n + filterCompleteMemberEntries(g.members).length, 0));
+const MEMBERS = String(memberGroups.filter((g) => g.key !== "past").reduce((n, g) => n + namedMembers(g.members).length, 0));
 
 // Landing story beside the chip stage. Scene i (1–3) is reached when the i-th section fills the screen.
 // Figures: members from the directory, programs from program-data, one chip (team 05's v_ternary8).
