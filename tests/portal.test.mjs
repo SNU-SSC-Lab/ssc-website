@@ -180,7 +180,7 @@ describe("the server portal", { skip: notBuilt }, () => {
       const talks = await open(true, true, "?kind=chat");
       assert.match(talks, /대화방 하루치/);
       assert.match(talks, />대화 제외 전체</);
-      assert.doesNotMatch(talks, /empty-state|목록에 없음/);
+      assert.doesNotMatch(talks, /조건에 맞는 기록 없음|목록에 없음/);
     });
   });
 
