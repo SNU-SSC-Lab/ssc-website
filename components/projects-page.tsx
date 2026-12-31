@@ -1,9 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
-import { PageHead } from "@/components/page-head";
+import { Page, PageHead } from "@/components/steel";
 import { RecruitmentCta } from "@/components/recruitment-cta";
-import { SiteFooter } from "@/components/site-footer";
-import { SiteHeader } from "@/components/site-header";
 import { BoardDiagram, CardDiagram, CheckOrderDiagram } from "@/components/projects-diagrams";
 import {
   commonPins, deviceTeam, overview, projects, relatedActivity, STEPS, timeline, verificationFlow,
@@ -94,9 +92,8 @@ export function ProjectsPage({ locale, project }: { locale: Locale; project: Pro
   const spec: [string, string][] = overview.facts.map(({ k, v }) => [tx(k), tx(v)]);
 
   return <>
-    <SiteHeader locale={locale} path={`/programs/chip-design/${project.slug}`} />
-    <main className="ds-page projects-v3">
-      <PageHead id="projects-title" label={<><Link className="ds-back" href={`/${locale}/programs/chip-design`}>2.2 / CHIP DESIGN</Link> / {project.term}</>} title={tx(overview.title)} lead={tx(overview.summary)} spec={spec} />
+    <Page locale={locale} path={`/programs/chip-design/${project.slug}`}>
+      <PageHead id="projects-title" crumb={<><Link className="ds-back" href={`/${locale}/programs/chip-design`}>{locale === "ko" ? "프로젝트" : "Projects"}</Link> / {project.term}</>} title={tx(overview.title)} lead={tx(overview.summary)} spec={spec} />
 
       <section className="ds-section ds-section--quote" aria-label={ko ? "동아리 비전" : "Club vision"}><div className="container">
         <p className="eyebrow">{CH}.1 / VISION</p>
@@ -182,7 +179,6 @@ export function ProjectsPage({ locale, project }: { locale: Locale; project: Pro
       </div></section>
 
       <RecruitmentCta locale={locale} />
-    </main>
-    <SiteFooter locale={locale} />
+    </Page>
   </>;
 }

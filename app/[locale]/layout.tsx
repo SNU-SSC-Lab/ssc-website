@@ -6,6 +6,7 @@ import { homeMetadata, siteUrl } from "@/lib/seo";
 import { SiteJsonLd } from "@/components/site-json-ld";
 import "../globals.css";
 import "../design-system.css";
+import "../steel.css";
 import "../chip.css";
 import "../pages.css";
 import { ChipStage } from "@/components/chip/chip-stage";

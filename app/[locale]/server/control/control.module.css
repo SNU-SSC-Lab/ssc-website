@@ -60,7 +60,7 @@
 @media (pointer: coarse) { .control :is(button, input) { min-height: 44px; } }
 
 .ended summary { min-height: 44px; align-content: center; font-size: var(--fs-sm); font-weight: 600; cursor: pointer; }
-.ended summary:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+.ended summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 @media (max-width: 900px) {
   .table td:empty { display: none; }

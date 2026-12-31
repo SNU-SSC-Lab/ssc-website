@@ -1,6 +1,4 @@
-import { PageHead } from "@/components/page-head";
-import { SiteFooter } from "@/components/site-footer";
-import { SiteHeader } from "@/components/site-header";
+import { Page, PageHead } from "@/components/steel";
 import { namedMembers } from "@/lib/member-directory.mjs";
 import { memberGroups, type Locale } from "@/lib/site-data";
 
@@ -15,8 +13,8 @@ export function MembersPage({ locale }: { locale: Locale }) {
   const copy = { title: "The people who learn,\nbuild, and connect together.", lead: "Different disciplines and perspectives come together to shape SSC's next circuit.", past: "The people who helped shape SSC's beginning." };
   const spec: [string, string][] = [["DIRECTORY", String(total)], ["ACTIVE", String(active)], ["LEADERSHIP", String(leaders).padStart(2, "0")], ["GROUPS", String(groups.length).padStart(2, "0")]];
 
-  return <><SiteHeader locale={locale} path="/members" /><main className="ds-page members-v3">
-    <PageHead id="members-title" label="7 / MEMBERS" title={copy.title} lead={copy.lead} spec={spec} />
+  return <><Page locale={locale} path="/members">
+    <PageHead id="members-title" title={copy.title} lead={copy.lead} spec={spec} />
     {groups.map(({ group, members }, gi) => {
       const lead = group.key === "leadership", past = group.key === "past";
       return <section className={`ds-section ds-roster-block${past ? " is-past" : ""}`} key={group.key} aria-labelledby={`members-${group.key}`}><div className="container">
@@ -33,5 +31,5 @@ export function MembersPage({ locale }: { locale: Locale }) {
         </ol>
       </div></section>;
     })}
-  </main><SiteFooter locale={locale} includeEmail={false} /></>;
+  </Page></>;
 }

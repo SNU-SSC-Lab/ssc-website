@@ -2,8 +2,7 @@
 
 import Link from "next/link";
 import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
-import { PageHead } from "@/components/page-head";
-import { SectionPage } from "@/components/section-pages";
+import { Page, PageHead } from "@/components/steel";
 import type { Locale } from "@/lib/site-data";
 import scheduleData from "@/data/schedule.json";
 import {
@@ -157,8 +156,8 @@ export function SchedulePage({ locale }: { locale: Locale }) {
     }
   };
 
-  return <SectionPage locale={locale} path="/schedule">
-  <PageHead id="schedule-title" label={text.kicker} title={text.title} lead={text.lead}>
+  return <Page locale={locale} path="/schedule">
+  <PageHead id="schedule-title" title={text.title} lead={text.lead}>
     <div className="schedule-subscribe">
       <button type="button" className="cta schedule-cta" onClick={subscribe}>{copied ? text.copied : text.subscribe} <span>↗</span></button>
       <a href={calendarPath(locale)} className="schedule-subscribe__file">.ics</a>
@@ -170,7 +169,7 @@ export function SchedulePage({ locale }: { locale: Locale }) {
       <NextUp today={today} locale={locale} />
       {schedule.sample && <p className="schedule-sample" role="note">{text.sample}</p>}
       {!months.length && <p className="empty-state">{text.empty}</p>}
-      {months.length > 0 && <div className="schedule-board" data-reveal style={{ "--lanes": schedule.lanes.length } as CSSProperties}>
+      {months.length > 0 && <div className="schedule-board" style={{ "--lanes": schedule.lanes.length } as CSSProperties}>
         <div className="schedule-board__head" aria-hidden="true">
           <span />
           {schedule.lanes.map((lane) => <span key={lane.id} className={`lane-dot lane-dot--${lane.id}`}>{localized(lane.label, locale)}</span>)}
@@ -191,7 +190,7 @@ export function SchedulePage({ locale }: { locale: Locale }) {
           {showToday && <div className="schedule-today" style={{ top: scale(today!) }}><span>{text.today}</span></div>}
         </div>
       </div>}
-      <ol className="schedule-list" data-reveal>
+      <ol className="schedule-list">
         {byMonth.map(({ month, items }) => <li key={month.key}>
           <h2>{month.year}. {text.month(month.month)}</h2>
           <ul>{items.map((item) => <li key={item.id}>
@@ -201,5 +200,5 @@ export function SchedulePage({ locale }: { locale: Locale }) {
         </li>)}
       </ol>
     </div>
-  </section></SectionPage>;
+  </section></Page>;
 }

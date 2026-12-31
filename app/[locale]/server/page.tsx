@@ -5,8 +5,7 @@ import { listed, showControlLink } from "@/lib/control-model.mjs";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { GoogleMark } from "@/components/google-mark";
-import { PageHead } from "@/components/page-head";
-import { SectionPage } from "@/components/section-pages";
+import { Page, PageHead } from "@/components/steel";
 import { guides } from "@/content/guides";
 import { dbProblem, memberStats, portalCopy } from "@/lib/portal-copy";
 import { DbAuthError, DbUnavailableError, isDbConfigured, isOwnerOrAbove, listMembers } from "@/lib/server/db";
@@ -57,8 +56,8 @@ export default async function ServerPortal({ params, searchParams }: RouteProps)
   const banner = problem ? dbProblem(locale, problem.code, copy.login.unavailable)
     : login ? listed(copy.login, login) ?? copy.login.failed : null;
 
-  return <SectionPage locale={locale} path="/server">
-    <PageHead id="portal-title" label={copy.kicker} title={copy.title} lead={copy.lead} />
+  return <Page locale={locale} path="/server">
+    <PageHead id="portal-title" title={copy.title} lead={copy.lead} />
     <section className={`section-v2 ${styles.portal}`}>
       <div className="container">
         {banner && <p className={styles.alert} role="alert">{banner}</p>}
@@ -164,5 +163,5 @@ export default async function ServerPortal({ params, searchParams }: RouteProps)
         </div>}
       </div>
     </section>
-  </SectionPage>;
+  </Page>;
 }

@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { PageHead } from "@/components/page-head";
-import { SectionPage } from "@/components/section-pages";
+import { Page, PageHead } from "@/components/steel";
 import { ServerEquipment } from "@/components/server-equipment";
 import { equipmentCopy } from "@/lib/equipment-copy";
 import { memberOptions } from "@/lib/equipment-model.mjs";
@@ -43,9 +42,9 @@ export default async function EquipmentPage({ params }: RouteProps) {
     };
   });
 
-  return <SectionPage locale={locale} path="/server/equipment">
+  return <Page locale={locale} path="/server/equipment">
     <PageHead id="equipment-title"
-      label={<><Link className="ds-back" href={`/${locale}/server`} aria-label={`${portal.kicker}: ${portal.back}`}>{portal.kicker}</Link> / {copy.crumb}</>}
+      crumb={<><Link className="ds-back" href={`/${locale}/server`} aria-label={`${portal.kicker}: ${portal.back}`}>{portal.kicker}</Link> / {copy.crumb}</>}
       title={copy.title} lead={copy.lead} />
     <section className={`section-v2 ${shared.page}`}>
       <div className={`container ${styles.screen}`}>
@@ -53,5 +52,5 @@ export default async function EquipmentPage({ params }: RouteProps) {
           : <p className={shared.alert} role="alert">{dbProblem(locale, code, copy.dbDown)}</p>}
       </div>
     </section>
-  </SectionPage>;
+  </Page>;
 }

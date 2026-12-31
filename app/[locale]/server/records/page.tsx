@@ -2,9 +2,8 @@ import type { Metadata } from "next";
 import Form from "next/form";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { PageHead } from "@/components/page-head";
+import { Page, PageHead } from "@/components/steel";
 import { Section, Teams } from "@/components/records";
-import { SectionPage } from "@/components/section-pages";
 import { dbProblem, portalCopy } from "@/lib/portal-copy";
 import { recordsCopy, type RecordsCopy } from "@/lib/records-copy";
 import { KINDS, listHref, pagesOf, readQuery, talksIn } from "@/lib/records-model.mjs";
@@ -41,9 +40,9 @@ export default async function RecordsPage({ params, searchParams }: RouteProps) 
   const copied = ready?.copied_at ? dateToKst(new Date(ready.copied_at)) : null;
   const done = search.result === "withdrawn" || search.result === "already" ? copy.results[search.result] : null;
 
-  return <SectionPage locale={locale} path="/server/records">
+  return <Page locale={locale} path="/server/records">
     <PageHead id="records-title"
-      label={<><Link className="ds-back" href={`/${locale}/server`} aria-label={`${portal.kicker}: ${portal.back}`}>{portal.kicker}</Link> / {copy.crumb}</>}
+      crumb={<><Link className="ds-back" href={`/${locale}/server`} aria-label={`${portal.kicker}: ${portal.back}`}>{portal.kicker}</Link> / {copy.crumb}</>}
       title={copy.title} lead={talks === "elsewhere" ? `${copy.lead} ${copy.talksElsewhere}` : copy.lead}
       spec={ready ? [
         [copy.spec.generation, ready.generation ? fill(copy.generation, { n: ready.generation }) : "—"],
@@ -74,7 +73,7 @@ export default async function RecordsPage({ params, searchParams }: RouteProps) 
         </>}
       </div>
     </section>
-  </SectionPage>;
+  </Page>;
 }
 
 /** Everything the list shows is in its address, so these are links and a form that also work without a script. */

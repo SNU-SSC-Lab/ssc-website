@@ -8,7 +8,6 @@ import { UpcomingSchedule } from "@/components/upcoming-schedule";
 import { HomeReveal } from "@/components/chip/home-reveal";
 import { landing, type Locale } from "@/lib/landing-data";
 import { storyCopy } from "@/lib/chip/story-copy";
-import "./home-page.module.css";
 
 // The landing page sits over the chip stage (components/chip/chip-stage.tsx): the hero, then three story
 // sections that move the camera (whole die → routing up close → the wafer), then the schedule and footer.

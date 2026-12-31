@@ -31,7 +31,7 @@
 .field { display: grid; gap: var(--sp-1); min-width: 0; }
 .field > span:first-child { color: var(--muted); font-size: var(--fs-label); font-weight: 600; }
 .field input, .search input { min-height: 40px; min-width: 0; padding: 0 var(--sp-3); border: 1px solid var(--line-strong); border-radius: 0; background: var(--paper); color: var(--ink); font-size: var(--fs-sm); }
-.field input:focus, .search input:focus { outline: 2px solid var(--signal); outline-offset: 1px; }
+.field input:focus, .search input:focus { outline: 2px solid var(--focus); outline-offset: 1px; }
 .field input[type="date"] { font-family: var(--font-label); }
 
 .confirm { flex: 1 0 100%; display: grid; gap: var(--sp-3); padding: var(--sp-4); border: 1px solid var(--line-strong); border-left: 3px solid var(--signal); background: var(--paper); text-align: left; }

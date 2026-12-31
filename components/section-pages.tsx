@@ -2,60 +2,19 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { LineFigure, programFigure } from "@/components/line-figures";
-import { PageHead } from "@/components/page-head";
-import { SiteHeader } from "@/components/site-header";
-import { SiteFooter } from "@/components/site-footer";
+import { Page, PageHead } from "@/components/steel";
 import { landing, type Locale } from "@/lib/landing-data";
 import { closeOverlayOnEscape } from "@/lib/overlay-state.mjs";
 import { filterPrograms } from "@/lib/program-filter.mjs";
 import { getProgram, getPrograms } from "@/lib/program-data";
 import { byMonth } from "@/lib/news.mjs";
 import { resolveNotice } from "@/lib/notice-resolver.mjs";
-import { observeRevealNodes } from "@/lib/reveal-observer.mjs";
 import { getHomeUiCopy } from "@/lib/home-ui-copy.mjs";
 import { GalleryEventGrid } from "@/components/gallery-event-grid";
 import { eventDate } from "@/lib/gallery.mjs";
 import { galleryEvents } from "@/lib/gallery-data";
-import "./home-page.module.css";
-
-function useReveal() {
-  useEffect(() => {
-    const intersectionObserver = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) entry.target.classList.add("is-visible");
-        });
-      },
-      { threshold: 0.12 },
-    );
-    const observe = (node: Element) => intersectionObserver.observe(node);
-
-    document.querySelectorAll<HTMLElement>("[data-reveal]").forEach(observe);
-
-    const mutationObserver = new MutationObserver((records) => {
-      const addedNodes = records.flatMap((record) => Array.from(record.addedNodes));
-      observeRevealNodes(addedNodes, observe);
-    });
-    mutationObserver.observe(document.body, { childList: true, subtree: true });
-
-    return () => {
-      mutationObserver.disconnect();
-      intersectionObserver.disconnect();
-    };
-  }, []);
-}
-
-
-export function SectionPage({ locale, path, children }: { locale: Locale; path: string; children: ReactNode }) {
-  useReveal();
-  return <div className="site-shell">
-    <SiteHeader locale={locale} path={path} />
-    <main className="section-page">{children}</main>
-    <SiteFooter locale={locale} />
-  </div>;
-}
 
 export function ProgramsPage({ locale }: { locale: Locale }) {
   const copy = landing[locale];
@@ -64,8 +23,8 @@ export function ProgramsPage({ locale }: { locale: Locale }) {
   const [active, setActive] = useState(0);
   const programs = getPrograms(locale);
   const filteredPrograms = filterPrograms(programs, program) as typeof programs;
-  return <SectionPage locale={locale} path="/programs">
-        <PageHead id="programs-title" label="2 / PROGRAMS" title={copy.programSection.title} lead={copy.programSection.description}
+  return <Page locale={locale} path="/programs">
+        <PageHead id="programs-title" title={copy.programSection.title} lead={copy.programSection.description}
           spec={[["PROGRAMS", String(programs.length).padStart(2, "0")], ["CATEGORIES", copy.categories.slice(1).join(" · ")]]} />
         <section id="programs" className="section-v2 programs-v2">
           <div className="container">
@@ -111,7 +70,7 @@ export function ProgramsPage({ locale }: { locale: Locale }) {
               </figure>
             </div>
           </div>
-        </section></SectionPage>;
+        </section></Page>;
 }
 
 export function GalleryPage({ locale }: { locale: Locale }) {
@@ -132,8 +91,8 @@ export function GalleryPage({ locale }: { locale: Locale }) {
     const trigger = lastFocusedElement.current;
     if (trigger) requestAnimationFrame(() => trigger.focus());
   }, [galleryItem]);
-  return <SectionPage locale={locale} path="/gallery">
-        <PageHead id="gallery-title" label="4 / GALLERY" title={copy.gallerySection.title} lead={copy.gallerySection.description}
+  return <Page locale={locale} path="/gallery">
+        <PageHead id="gallery-title" title={copy.gallerySection.title} lead={copy.gallerySection.description}
           spec={galleryEvents.length > 0 ? [
             ["ALBUMS", String(galleryEvents.length).padStart(2, "0")],
             ["PHOTOS", String(galleryEvents.reduce((n, event) => n + event.photos.length, 0)).padStart(2, "0")],
@@ -171,7 +130,7 @@ export function GalleryPage({ locale }: { locale: Locale }) {
           </section>
         </div>
       )}
-  </SectionPage>;
+  </Page>;
 }
 
 export function NewsPage({ locale }: { locale: Locale }) {
@@ -192,8 +151,8 @@ export function NewsPage({ locale }: { locale: Locale }) {
   );
 
   const latest = byMonth(notices)[0]?.items[0];
-  return <SectionPage locale={locale} path="/news">
-        <PageHead id="news-title" label="5 / NEWS" title={copy.newsSection.title}
+  return <Page locale={locale} path="/news">
+        <PageHead id="news-title" title={copy.newsSection.title}
           lead={<>{copy.newsSection.description} <Link className="news-schedule-link" href={`/${locale}/schedule`}>{locale === "ko" ? "일정 보기 →" : "View schedule →"}</Link></>}
           spec={[["UPDATES", String(notices.length).padStart(2, "0")], ...(latest ? [["LATEST", latest.date.replaceAll("-", ".")]] : [])]} />
         <section id="news" className="section-v2 news-v2">
@@ -229,7 +188,7 @@ export function NewsPage({ locale }: { locale: Locale }) {
             </section>)}
             {filteredNotices.length === 0 && <p className="empty-state">{ui.emptyState}</p>}
           </div>
-        </section></SectionPage>;
+        </section></Page>;
 }
 
 const SSC_EMAIL = "snusemiconductor@gmail.com";
@@ -245,8 +204,8 @@ export function ContactPage({ locale }: { locale: Locale }) {
     catch { window.location.href = `mailto:${SSC_EMAIL}`; }
   };
   const newTab = ko ? " (새 탭에서 열림)" : " (opens in a new tab)";
-  return <SectionPage locale={locale} path="/contact">
-    <PageHead id="contact-title" label="6 / CONTACT" title={copy.contact.title} lead={copy.contact.description}>
+  return <Page locale={locale} path="/contact">
+    <PageHead id="contact-title" title={copy.contact.title} lead={copy.contact.description}>
         <ul className="ds-pins" aria-label={ko ? "연락 방법" : "Ways to reach SSC"}>
           <li>
             <span className="ds-pins__name">EMAIL</span>
@@ -278,5 +237,5 @@ export function ContactPage({ locale }: { locale: Locale }) {
         })}
       </ol>
     </div></section>
-  </SectionPage>;
+  </Page>;
 }

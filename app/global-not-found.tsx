@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 import "./globals.css";
 import "./design-system.css";
+import "./steel.css";
 import "./pages.css";
 import { UnknownPage } from "@/components/unknown-page";
 import { mono, themeScript } from "@/lib/fonts";

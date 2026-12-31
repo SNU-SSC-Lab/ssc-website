@@ -43,7 +43,7 @@
   font-family: var(--font-label); font-size: var(--fs-sm);
 }
 .pickers input:focus, .pickers select:focus, .inlineForm input:focus, .inlineForm select:focus, .memoryValue input:focus,
-.takeoverField input:focus, .takeoverField select:focus { outline: 2px solid var(--signal); outline-offset: 1px; }
+.takeoverField input:focus, .takeoverField select:focus { outline: 2px solid var(--focus); outline-offset: 1px; }
 .quick { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
 .quick .fieldLabel { flex-basis: 100%; }
 .quick button { min-height: 32px; padding: 0 var(--sp-3); border: 1px solid var(--line-strong); background: transparent; color: var(--ink); font-family: var(--font-label); font-size: var(--fs-label); cursor: pointer; }
@@ -82,7 +82,7 @@
 .task { display: grid; align-content: start; border: 2px solid transparent; border-radius: var(--r-md); background: var(--fill); transition: border-color var(--t-ui) var(--ease), background var(--t-ui) var(--ease); }
 .task[data-on] { border-color: var(--ink); background: var(--surface); }
 .taskPick { position: relative; display: grid; gap: var(--sp-2); padding: var(--sp-4) var(--sp-5) var(--sp-3) var(--sp-4); border: 0; border-radius: var(--r-md); background: transparent; color: var(--ink); text-align: left; font: inherit; cursor: pointer; }
-.taskPick:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+.taskPick:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .taskPick strong { font-size: var(--fs-lead); font-weight: 750; letter-spacing: -.02em; }
 .taskTags { display: flex; flex-wrap: wrap; gap: var(--sp-1); padding-right: var(--sp-6); min-height: 22px; }
 .taskBody { color: var(--muted); font-size: var(--fs-sm); }
@@ -136,7 +136,7 @@
 .date[aria-checked="true"] .dateW { color: color-mix(in srgb, var(--paper) 78%, var(--ink)); }
 .otherDate { position: relative; flex: none; display: grid; place-items: center; min-width: 88px; min-height: 76px; padding: 0 var(--sp-3); border-radius: var(--r-sm); outline: 1px dashed var(--line-strong); outline-offset: -1px; font-size: var(--fs-sm); font-weight: 600; cursor: pointer; }
 .otherDate input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
-.otherDate:focus-within { outline: 2px solid var(--signal); }
+.otherDate:focus-within { outline: 2px solid var(--focus); }
 
 .chips { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
 .chips button { min-height: 44px; padding: 0 var(--sp-4); border: 0; border-radius: var(--r-sm); background: var(--fill); color: var(--ink); font-size: var(--fs-sm); font-weight: 600; cursor: pointer; }
@@ -161,7 +161,7 @@
 .swOn { background: var(--ink); }
 .swOff { outline: 1px dashed var(--line-strong); outline-offset: -1px; }
 .date:focus-visible, .slot:focus-visible, .recoBtn:focus-visible, .chips button:focus-visible, .why button:focus-visible,
-.memoryBox summary:focus-visible, .programs summary:focus-visible, .timeline summary:focus-visible, .submit:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+.memoryBox summary:focus-visible, .programs summary:focus-visible, .timeline summary:focus-visible, .submit:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 .timeline { border-radius: var(--r-md); background: var(--surface); }
 .timeline summary { display: flex; align-items: center; min-height: 52px; padding: 0 var(--sp-5); font-weight: 650; cursor: pointer; }
@@ -171,7 +171,7 @@
 .takeover { display: grid; gap: var(--sp-2); margin: 0; padding: var(--sp-3) var(--sp-4); border-radius: var(--r-sm); background: var(--fill); font-size: var(--fs-sm); line-height: 1.6; }
 .takeover p { margin: 0; }
 .takeover a { justify-self: start; display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--sp-4); border-radius: var(--r-sm); background: var(--ink); color: var(--paper); font-weight: 650; text-decoration: none; }
-.takeover a:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+.takeover a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .takeoverMuted { margin: 0; color: var(--muted); font-size: var(--fs-sm); }
 .earliest .takeover, .earliest + .takeover { margin-top: 0; }
 

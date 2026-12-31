@@ -3,9 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { PageHead } from "@/components/page-head";
-import { SiteFooter } from "@/components/site-footer";
-import { SiteHeader } from "@/components/site-header";
+import { Page, PageHead } from "@/components/steel";
 import { categoryLabel, eventDate, generationLabel, localized } from "@/lib/gallery.mjs";
 import type { GalleryEvent } from "@/lib/gallery-data";
 import type { Locale } from "@/lib/site-data";
@@ -52,9 +50,8 @@ export function GalleryAlbumPage({ locale, event }: { locale: Locale; event: Gal
   const photo = open === null ? null : event.photos[open];
 
   return <>
-    <SiteHeader locale={locale} path="/gallery" />
-    <main className="ds-page">
-      <PageHead id="album-title" label={<><Link className="ds-back" href={`/${locale}/gallery`}>4 / GALLERY</Link> / ALBUM</>}
+    <Page locale={locale} path="/gallery">
+      <PageHead id="album-title" crumb={<><Link className="ds-back" href={`/${locale}/gallery`}>{locale === "ko" ? "갤러리" : "Gallery"}</Link></>}
         title={title} lead={localized(event.description, locale) as string | null} spec={spec} />
       <section className="ds-section" aria-label={`${title} · ${text.photos}`}>
         <div className="container">
@@ -75,8 +72,7 @@ export function GalleryAlbumPage({ locale, event }: { locale: Locale; event: Gal
           {event.credit && <p className="gallery-album__credit">{text.credit}: {event.credit}</p>}
         </div>
       </section>
-    </main>
-    <SiteFooter locale={locale} />
+    </Page>
     <dialog ref={dialog} className="gallery-lightbox" aria-label={title} onClose={() => setOpen(null)}
       onMouseDown={(e) => { if (e.target === e.currentTarget) setOpen(null); }}>
       {photo && open !== null && <figure>

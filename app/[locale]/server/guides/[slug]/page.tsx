@@ -3,8 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Fragment } from "react";
-import { PageHead } from "@/components/page-head";
-import { SectionPage } from "@/components/section-pages";
+import { Page, PageHead } from "@/components/steel";
 import { guides } from "@/content/guides";
 import { pictureFile, type Picture, type Section, type Table, type Text } from "@/lib/guide";
 import { portalCopy } from "@/lib/portal-copy";
@@ -35,10 +34,10 @@ export default async function GuidePage(props: RouteProps) {
   const { locale, guide } = await read(props);
   const portal = portalCopy[locale];
 
-  return <SectionPage locale={locale} path={`/server/guides/${guide.slug}`}><div lang="ko">
+  return <Page locale={locale} path={`/server/guides/${guide.slug}`}><div lang="ko">
     <GuideHash />
     <PageHead id="guide-title"
-      label={<><Link className="ds-back" href={`/${locale}/server`} aria-label={`${portal.kicker}: ${portal.back}`}>{portal.kicker}</Link> / GUIDE</>}
+      crumb={<><Link className="ds-back" href={`/${locale}/server`} aria-label={`${portal.kicker}: ${portal.back}`}>{portal.kicker}</Link> / GUIDE</>}
       title={guide.title}
       lead={<>{guide.lead}{locale === "en" && <span lang="en" className={styles.language}>This guide is written in Korean.</span>}</>}>
       {guide.notice && <p className={styles.notice} role="note"><strong>{guide.notice.badge}</strong> <Words text={guide.notice.text} /></p>}
@@ -58,7 +57,7 @@ export default async function GuidePage(props: RouteProps) {
         <Body section={section} />
       </div>
     </section>)}
-  </div></SectionPage>;
+  </div></Page>;
 }
 
 function Body({ section }: { section: Section }) {

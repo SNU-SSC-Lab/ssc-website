@@ -2,8 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { MemberAdmin } from "@/components/member-admin";
-import { PageHead } from "@/components/page-head";
-import { SectionPage } from "@/components/section-pages";
+import { Page, PageHead } from "@/components/steel";
 import { listed } from "@/lib/control-model.mjs";
 import { dbProblem, memberStats, plainCopy, portalCopy } from "@/lib/portal-copy";
 import { DbAuthError, DbUnavailableError, isOwnerOrAbove, listMembers } from "@/lib/server/db";
@@ -41,15 +40,15 @@ export default async function MembersAdmin({ params, searchParams }: RouteProps)
     code = error.code;
   }
   if (!rows) {
-    return <SectionPage locale={locale} path="/server/admin">
-      <PageHead id="admin-title" label={<><Link className="ds-back" href={`/${locale}/server`} aria-label={copy.back}>{copy.kicker}</Link> / MEMBERS</>}
+    return <Page locale={locale} path="/server/admin">
+      <PageHead id="admin-title" crumb={<><Link className="ds-back" href={`/${locale}/server`} aria-label={copy.back}>{copy.kicker}</Link> / MEMBERS</>}
         title={copy.adminTitle} lead={copy.adminLead} />
       <section className={`section-v2 ${styles.portal}`}>
         <div className="container">
           <p className={styles.alert} role="alert">{dbProblem(locale, code, copy.result.unavailable)}</p>
         </div>
       </section>
-    </SectionPage>;
+    </Page>;
   }
   const members = rows.map((m) => ({
     member_id: String(m.member_id), display_name: m.display_name, email: m.email, role: m.role,
@@ -61,8 +60,8 @@ export default async function MembersAdmin({ params, searchParams }: RouteProps)
   const message = result ? listed(copy.result, result) ?? copy.result.invalid : null;
   const ok = result === "updated" || result === "unchanged";
 
-  return <SectionPage locale={locale} path="/server/admin">
-    <PageHead id="admin-title" label={<><Link className="ds-back" href={`/${locale}/server`} aria-label={copy.back}>{copy.kicker}</Link> / MEMBERS</>}
+  return <Page locale={locale} path="/server/admin">
+    <PageHead id="admin-title" crumb={<><Link className="ds-back" href={`/${locale}/server`} aria-label={copy.back}>{copy.kicker}</Link> / MEMBERS</>}
       title={copy.adminTitle} lead={copy.adminLead} />
     <section className={`section-v2 ${styles.portal}`}>
       <div className="container">
@@ -74,5 +73,5 @@ export default async function MembersAdmin({ params, searchParams }: RouteProps)
         <MemberAdmin members={members} myRole={me!.role} copy={plainCopy(copy)} locale={locale} save={saveMember} touched={member} />
       </div>
     </section>
-  </SectionPage>;
+  </Page>;
 }

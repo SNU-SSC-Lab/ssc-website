@@ -2,9 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
-import { PageHead } from "@/components/page-head";
+import { Page, PageHead } from "@/components/steel";
 import { RecordView } from "@/components/records";
-import { SectionPage } from "@/components/section-pages";
 import { dbProblem, portalCopy } from "@/lib/portal-copy";
 import { recordsCopy } from "@/lib/records-copy";
 import { listHref, readRecordId } from "@/lib/records-model.mjs";
@@ -45,14 +44,14 @@ export default async function RecordPage({ params }: RouteProps) {
   const record = answer?.result === "ok" ? answer : null;
 
   const page = (head: { title: string; lead?: string; spec?: string[][]; children?: ReactNode }, body: ReactNode) =>
-    <SectionPage locale={locale} path={`/server/records/${id ?? 0}`}>
+    <Page locale={locale} path={`/server/records/${id ?? 0}`}>
       <PageHead id="record-title" {...head}
-        label={<>
+        crumb={<>
           <Link className="ds-back" href={`/${locale}/server`} aria-label={`${portal.kicker}: ${portal.back}`}>{portal.kicker}</Link>
           {" / "}<Link className="ds-back" prefetch={false} href={listHref(locale, { generation: record?.generation })} aria-label={`${copy.crumb}: ${copy.backToList}`}>{copy.crumb}</Link>
         </>} />
       <section className={`section-v2 ${styles.page}`}><div className="container">{body}</div></section>
-    </SectionPage>;
+    </Page>;
 
   if (!answer) return page({ title: copy.title }, <p className={styles.alert} role="alert">{dbProblem(locale, code, copy.dbDown)}</p>);
   if (!record) return page({ title: copy.notFound, lead: copy.notFoundLead },

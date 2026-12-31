@@ -2,11 +2,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { Draw } from "@/components/draw";
 import { LineFigure, programFigure } from "@/components/line-figures";
-import { PageHead } from "@/components/page-head";
+import { Page, PageHead } from "@/components/steel";
 import { RecruitmentCta } from "@/components/recruitment-cta";
 import { RelatedPrograms } from "@/components/related-programs";
-import { SiteFooter } from "@/components/site-footer";
-import { SiteHeader } from "@/components/site-header";
 import type { ProgramDetail } from "@/lib/program-data";
 import type { Locale } from "@/lib/site-data";
 
@@ -22,9 +20,8 @@ export function ProgramDetailPage({ locale, program }: { locale: Locale; program
   const spec: [string, string][] = [["PROGRAM", n], ["CATEGORY", program.category], ["TRACK", program.tag], ["SECTIONS", String(program.sections.length).padStart(2, "0")]];
 
   return <>
-    <SiteHeader locale={locale} path={`/programs/${program.slug}`} />
-    <main className="ds-page program-v3">
-      <PageHead id="detail-title" label={<><Link className="ds-back" href={`/${locale}/programs`}>2 / PROGRAMS</Link> / {program.category.toUpperCase()} · {program.tag.toUpperCase()}</>} title={program.title} lead={program.summary} spec={spec} />
+    <Page locale={locale} path={`/programs/${program.slug}`}>
+      <PageHead id="detail-title" crumb={<><Link className="ds-back" href={`/${locale}/programs`}>{locale === "ko" ? "프로그램" : "Programs"}</Link> / {program.category.toUpperCase()} · {program.tag.toUpperCase()}</>} title={program.title} lead={program.summary} spec={spec} />
 
       <section className="ds-section" aria-labelledby="program-overview-title"><div className={`container${figure ? " ds-overview" : ""}`}><div>
         <p className="eyebrow">{n}.1 / OVERVIEW</p>
@@ -56,7 +53,6 @@ export function ProgramDetailPage({ locale, program }: { locale: Locale; program
       </div></section>}
       <RelatedPrograms locale={locale} currentSlug={program.slug} index={hasPhotos ? 4 : 3} chapter={n} />
       <RecruitmentCta locale={locale} />
-    </main>
-    <SiteFooter locale={locale} />
+    </Page>
   </>;
 }

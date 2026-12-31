@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { PageHead } from "@/components/page-head";
-import { SectionPage } from "@/components/section-pages";
+import { Page, PageHead } from "@/components/steel";
 import { ReserveHelp, ServerReservation } from "@/components/server-reservation";
 import { portalCopy } from "@/lib/portal-copy";
 import { fill, reserveCopy } from "@/lib/reserve-copy";
@@ -63,9 +62,9 @@ export default async function ReservePage({ params }: RouteProps) {
   const seatCount = machine?.resources.filter((r) => r.name !== "ram_gib").reduce((n, r) => n + r.capacity, 0);
   const ram = machine?.resources.find((r) => r.name === "ram_gib");
 
-  return <SectionPage locale={locale} path="/server/reserve">
+  return <Page locale={locale} path="/server/reserve">
     <PageHead id="reserve-title"
-      label={<><Link className="ds-back" href={`/${locale}/server`} aria-label={portal.back}>{portal.kicker}</Link> / {copy.crumb}</>}
+      crumb={<><Link className="ds-back" href={`/${locale}/server`} aria-label={portal.back}>{portal.kicker}</Link> / {copy.crumb}</>}
       title={copy.title} lead={copy.lead}
       spec={machine ? [
         [copy.spec.machine, machine.name],
@@ -85,5 +84,5 @@ export default async function ReservePage({ params }: RouteProps) {
               takeOver={takeOverAction} opCancel={opCancelAction} opStopCalculation={opStopCalculationAction} />}
       </div>
     </section>
-  </SectionPage>;
+  </Page>;
 }

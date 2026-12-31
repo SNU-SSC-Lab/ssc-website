@@ -4,14 +4,6 @@
    ========================================================================================================== */
 
 /* ---- page head with a spec block ------------------------------------------------------------------------ */
-.ds-head { padding: clamp(56px, 8vw, 104px) 0 clamp(40px, 6vw, 72px); border-bottom: 1px solid var(--line-strong); }
-.ds-head__grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(260px, .8fr); gap: clamp(32px, 6vw, 96px); align-items: start; margin-top: 18px; }
-.ds-head h1 { margin: 0; font-size: var(--fs-h1); line-height: 1.08; letter-spacing: var(--ls-head); white-space: pre-line; }
-.ds-head__lead { max-width: 560px; margin: 22px 0 0; font-size: var(--fs-lead); line-height: 1.7; color: var(--muted); }
-.ds-spec { margin: 0; border-top: 2px solid var(--ink); }
-.ds-spec div { display: grid; grid-template-columns: 128px 1fr; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
-.ds-spec dt { font: 500 var(--fs-micro)/1.6 var(--font-mono), monospace; letter-spacing: .12em; color: var(--muted); }
-.ds-spec dd { margin: 0; font-size: var(--fs-sm); font-weight: 600; font-variant-numeric: tabular-nums; }
 
 /* the photo view: a <dialog> over the whole window, without the frame that browsers give it */
 .gallery-lightbox:modal { position: fixed; inset: 0; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 22px; border: 0; background: color-mix(in srgb, var(--band) 86%, transparent); }
@@ -22,7 +14,6 @@
 /* a page whose content is not split into numbered sections starts a step closer to its head */
 .unknown-links { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-4); }
 .unknown-home { margin-top: var(--sp-4); }
-.ds-head + .section-v2 { padding-top: clamp(40px, 5vw, 64px); }
 
 /* ---- numbered sections ---------------------------------------------------------------------------------- */
 .ds-section { padding: clamp(56px, 8vw, 112px) 0; border-bottom: 1px solid var(--line); }
@@ -80,7 +71,7 @@
 .prog-fig figcaption { position: absolute; z-index: 2; left: 20px; bottom: 18px; font: 500 var(--fs-micro)/1.4 var(--font-mono), monospace; letter-spacing: .08em; color: var(--on-band); }
 
 @media (max-width: 900px) {
-  .ds-head__grid, .prog-split { grid-template-columns: 1fr; }
+  .prog-split { grid-template-columns: 1fr; }
   .ds-rows li { grid-template-columns: 60px 1fr; }
   .ds-rows p { grid-column: 2; }
   .prog-fig { display: none; }
@@ -114,7 +105,7 @@ html:is([data-chip="page"], [data-chip="reveal"]) body::before {
     repeating-linear-gradient(0deg, var(--sheet-tick) 0 1px, transparent 1px 120px) right / 6px 100% no-repeat;
 }
 /* the page's own wrappers let the sheet show through; bands (ink sections, footer) keep their colour */
-html[data-chip] :is(.site-shell, .section-page, main, .ds-head, .ds-section:not(.ds-section--quote), .section-v2:not(.gallery-v2, .contact-v2)) { background-color: transparent; }
+
 @media (max-width: 900px) { html:is([data-chip="page"], [data-chip="reveal"]) body::before { display: none; } }
 @media print { html body::before { display: none; } }
 
@@ -416,34 +407,14 @@ a.rev-entry:not(:last-child)::after { content: ""; position: absolute; inset: au
 .prog-fig__panel--empty .line-fig { width: 78%; margin-bottom: 12%; }
 
 /* ---- page head: the spec table's lines are ruled one after another ------------------------------------------ */
-.ds-spec div { border-bottom: 0; background: linear-gradient(var(--line), var(--line)) left bottom / 100% 1px no-repeat; animation: rule-draw var(--t-enter) var(--ease) backwards; }
-.ds-spec div:nth-child(2) { animation-delay: .08s; }
-.ds-spec div:nth-child(3) { animation-delay: .16s; }
-.ds-spec div:nth-child(n + 4) { animation-delay: .24s; }
+
 @keyframes rule-draw { from { background-size: 0 1px; } }
 
 /* ---- section ruler at the right edge (components/section-rail.tsx) ------------------------------------------- */
-.ds-rail { position: fixed; z-index: 5; right: 10px; top: 50%; transform: translateY(-50%); border: 1px solid var(--line-strong); border-right: 0; background: var(--paper); }
-.ds-rail ol { margin: 0; padding: var(--sp-2) 0; list-style: none; }
-.ds-rail a { position: relative; display: flex; align-items: center; justify-content: flex-end; width: 34px; height: 26px; color: var(--ink); }
-.ds-rail a::after { content: ""; width: 10px; height: 1px; background: var(--line-strong); transition: width var(--t-trace) var(--ease), background var(--t-ui); }
-.ds-rail a:is(:hover, :focus-visible)::after { width: 18px; background: var(--ink); }
-.ds-rail a[aria-current]::after { width: 26px; height: 2px; background: var(--signal); }
-.ds-rail span { position: absolute; right: 100%; padding: 6px 10px; border: 1px solid var(--line-strong); background: var(--paper); white-space: nowrap;
-  font: 500 var(--fs-micro)/1.2 var(--font-label); letter-spacing: .08em; opacity: 0; pointer-events: none; transition: opacity var(--t-ui); }
-.ds-rail a:is(:hover, :focus-visible) span { opacity: 1; }
 
 /* ---- footer: site map, and the uniform's letters as a routed trace ------------------------------------------ */
-.site-footer__inner { align-items: start; }
-.site-footer .site-footer__map { display: flex; gap: clamp(28px, 5vw, 72px); }
-.site-footer__map p { margin: 0 0 var(--sp-3); font: 500 var(--fs-micro)/1.4 var(--font-label); letter-spacing: var(--ls-label); color: var(--on-band-muted); }
-.site-footer__map ul { display: grid; gap: var(--sp-2); margin: 0; padding: 0; list-style: none; font-size: var(--fs-sm); }
-.site-footer__map a { background: linear-gradient(currentColor, currentColor) left bottom / 0 1px no-repeat; transition: background-size var(--t-trace) var(--ease); }
-.site-footer__map a:is(:hover, :focus-visible) { background-size: 100% 1px; }
-.site-footer__links { flex-direction: column; }
-.site-footer .site-footer__links { gap: var(--sp-3); font-size: var(--fs-sm); }
-.site-footer__mark { margin-top: var(--sp-8); }
-.chip-home .site-footer__mark { display: none; }     /* the landing already has the letters, and its last scene is one screen */
+
+     /* the landing already has the letters, and its last scene is one screen */
 .ssc-trace { display: block; width: 100%; height: auto; }
 .ssc-trace__edge { stroke: var(--on-band-line); stroke-width: 10; }
 .ssc-trace__core { stroke: var(--band); stroke-width: 9.4; }
@@ -455,8 +426,6 @@ a.rev-entry:not(:last-child)::after { content: ""; position: absolute; inset: au
   .ds-trio li, .ds-trio li:first-child, .ds-trio li:last-child { padding: var(--sp-5) 0; }
   .ds-trio li + li { border-left: 0; border-top: 1px solid var(--line); }
   .ds-trio .draw, .ds-overview .draw { max-width: 280px; margin: var(--sp-4) auto; }
-  .site-footer__inner { flex-direction: column; gap: var(--sp-6); }
-  .site-footer__links { flex-direction: row; }
+
 }
 @media (prefers-reduced-motion: reduce) { :is(.draw, .prog-fig__panel) .traced { stroke-dashoffset: 0 !important; } }
-@media print { .ds-rail { display: none; } }

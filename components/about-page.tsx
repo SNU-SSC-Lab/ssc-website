@@ -1,10 +1,8 @@
 import { Draw } from "@/components/draw";
 import { LineFigure } from "@/components/line-figures";
-import { PageHead } from "@/components/page-head";
+import { Page, PageHead } from "@/components/steel";
 import { RecruitmentCta } from "@/components/recruitment-cta";
 import { ScrollWords } from "@/components/scroll-words";
-import { SiteFooter } from "@/components/site-footer";
-import { SiteHeader } from "@/components/site-header";
 import { namedMembers } from "@/lib/member-directory.mjs";
 import { landing, type Locale } from "@/lib/landing-data";
 import { getPrograms } from "@/lib/program-data";
@@ -28,9 +26,8 @@ export function AboutPage({ locale }: { locale: Locale }) {
         spec: [["ORGANIZATION", "SNU SemiCon · Seoul National University"], ["AREAS", "Circuit Design · Process & Device"], ["MEMBERS", String(members)], ["PROGRAMS", String(programs).padStart(2, "0")]] };
 
   return <>
-    <SiteHeader locale={locale} path="/about" />
-    <main className="ds-page about-v3">
-      <PageHead id="about-title" label="1 / ABOUT SSC" title={copy.title} lead={copy.summary} spec={copy.spec} />
+    <Page locale={locale} path="/about">
+      <PageHead id="about-title" title={copy.title} lead={copy.summary} spec={copy.spec} />
 
       <section className="ds-section" aria-labelledby="about-manifesto"><div className="container">
         <p className="eyebrow" id="about-manifesto">1.1 / {copy.manifesto.toUpperCase()}</p>
@@ -53,7 +50,6 @@ export function AboutPage({ locale }: { locale: Locale }) {
         <p className="ds-quote">{copy.missionBody}</p>
       </div></section>
       <RecruitmentCta locale={locale} />
-    </main>
-    <SiteFooter locale={locale} />
+    </Page>
   </>;
 }
