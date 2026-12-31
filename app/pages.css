@@ -14,7 +14,7 @@
 .ds-spec dd { margin: 0; font-size: var(--fs-sm); font-weight: 600; font-variant-numeric: tabular-nums; }
 
 /* the photo view: a <dialog> over the whole window, without the frame that browsers give it */
-.gallery-lightbox { width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 22px; border: 0; background: color-mix(in srgb, var(--band) 86%, transparent); }
+.gallery-lightbox:modal { position: fixed; inset: 0; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 22px; border: 0; background: color-mix(in srgb, var(--band) 86%, transparent); }
 .gallery-lightbox[open] { display: grid; place-items: center; }
 .gallery-lightbox::backdrop { background: none; }
 .gallery-album__back { margin: var(--sp-5) 0 0; font-size: var(--fs-sm); }

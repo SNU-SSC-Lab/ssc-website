@@ -155,7 +155,7 @@ export const portalCopy = {
     save: "Save",
     ends: {
       reservations: "The running TCAD reservation ends at once, and all later ones are cancelled.",
-      login: "The member is signed out, and boards that are not picked up yet are cancelled.",
+      login: "The member is signed out, and reservations of boards not picked up yet are cancelled.",
       forGood: "This cannot be undone. Changing the member back does not bring the reservations back.",
       save: "End them and save",
       close: "Cancel",
