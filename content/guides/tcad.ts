@@ -6,7 +6,7 @@ const shot = (name: string, width: number, height: number, alt: string): Picture
 export const tcad: Guide = {
   slug: "tcad",
   title: "TCAD 예약 안내서",
-  date: "2026-12-31",
+  date: "2027-01-01",
   pinned: true,
   lead: "동아리 PC의 TCAD(Synopsys Sentaurus)를 예약해서 나눠 쓰는 방법이에요.",
   action: { label: "예약하러 가기", path: "/server/reserve" },
@@ -19,6 +19,20 @@ export const tcad: Guide = {
           ["예약해야 켜져요", "예약 없이 켠 TCAD는 PC가 바로 닫아요. 파일을 보고 복사하는 일은 예약 없이도 돼요."],
           ["쓰는 동안은 내 자리예요", "쓰고 있는 예약은 다른 부원이 건드릴 수 없어요. 3시간 넘게 쓰지 않으면 다른 부원이 이어받을 수 있어요."],
           ["돌던 계산은 끊기지 않아요", "예약이 끝나도 이미 돌고 있는 계산은 끝까지 가요."],
+        ],
+      },
+    },
+    {
+      id: "words",
+      title: "용어 알아보기",
+      table: {
+        head: ["말", "뜻"],
+        rows: [
+          ["자리", ["한 프로그램을 동시에 켤 수 있는 수예요. 구조 편집(", { code: "sde" }, ")은 셋이고 나머지는 하나씩이에요"]],
+          ["전체 시뮬레이션", ["Workbench(", { code: "swb" }, ")를 켜서 구조 편집, 계산, 결과 보기까지 모두 하는 예약이에요"]],
+          ["구조 편집", "소자의 모양을 그리는 sde만 쓰는 예약이에요"],
+          ["창과 계산", "창은 화면에 열어 둔 프로그램이고, 계산은 시뮬레이션을 돌리는 일이에요. 예약이 끝나면 창은 닫힐 수 있지만 돌던 계산은 끝까지 가요"],
+          ["이어받기", "예약해 놓고 오래 쓰지 않는 사람의 예약을 내가 넘겨받는 거예요"],
         ],
       },
     },
@@ -44,6 +58,7 @@ export const tcad: Guide = {
           text: [
             ["예약한 시간에 PC에 접속해 ", { code: "swb" }, "를 켜면 돼요. 예약한 만큼 메모리를 더 받고 CPU도 먼저 받아요."],
             ["터미널에서 ", { code: "ssc-tcad" }, "를 치면 지금 자리와 예약이 보여요."],
+            "PC에 접속하는 방법은 Slack의 SSCAgent에게 물어보세요.",
           ],
           pictures: [shot("status", 880, 281, "ssc07의 터미널: [ssc07@pc ~]$ ssc-tcad / TCAD PC /   CPU 1%, 메모리 1/7 GiB /   swb        1/1 사용  [나, 사용 중] /   sdevice    1/1 사용  [나, 사용 중] /   sprocess   0/1 사용 /   svisual    0/1 사용 /   sparallel  0/1 사용 /   sde        0/3 사용 /   앞으로 2주의 예약 /     06c61d77  12-29 23:15 ~ 12-30 03:15  전체 시뮬레이션, 메모리 16 GiB  (나)")],
         },
@@ -59,7 +74,7 @@ export const tcad: Guide = {
           text: ["뒤에 다른 예약이 없으면 언제든 늘릴 수 있어요. 일찍 끝내면 다른 부원이 그 시간을 써요."],
           pictures: [
             shot("site-mine", 620, 223, "내 예약 화면: 종료 시각을 바꾸는 모습"),
-            shot("extend", 880, 104, "ssc07의 터미널: [ssc07@pc ~]$ ssc-tcad extend +2h / 종료 시각 변경 완료. 12-30 05:15까지."),
+            shot("extend", 880, 123, "ssc07의 터미널: [ssc07@pc ~]$ ssc-tcad extend +2h / 종료 시각 변경 완료. 12-30 05:15까지. / 자리를 비우기 전에 저장 필요. 예약이 끝난 창은 다음 예약 때 닫히고, 10분 전 알림은 PC의 터미널과 화면에만 표시."),
           ],
         },
         {
@@ -128,7 +143,7 @@ export const tcad: Guide = {
       id: "terminal",
       title: "터미널에서 예약하기",
       text: ["사이트와 같은 예약이에요. 어느 쪽에서 해도 돼요."],
-      pictures: [shot("reserve", 880, 321, "ssc07의 터미널: [ssc07@pc ~]$ ssc-tcad reserve all +4h / 예약 완료. 12-30 03:15까지. 예약 현황 명령: ssc-tcad / [ssc07@pc ~]$ ssc-tcad / TCAD PC /   CPU 1%, 메모리 1/7 GiB /   swb        0/1 사용 /   sdevice    0/1 사용 /   sprocess   0/1 사용 /   svisual    0/1 사용 /   sparallel  0/1 사용 /   sde        0/3 사용 /   앞으로 2주의 예약 /     06c61d77  12-29 23:15 ~ 12-30 03:15  전체 시뮬레이션, 메모리 16 GiB  (나)")],
+      pictures: [shot("reserve", 880, 340, "ssc07의 터미널: [ssc07@pc ~]$ ssc-tcad reserve all +4h / 예약 완료. 12-30 03:15까지. 예약 현황 명령: ssc-tcad / 자리를 비우기 전에 저장 필요. 예약이 끝난 창은 다음 예약 때 닫히고, 10분 전 알림은 PC의 터미널과 화면에만 표시. / [ssc07@pc ~]$ ssc-tcad / TCAD PC /   CPU 1%, 메모리 1/7 GiB /   swb        0/1 사용 /   sdevice    0/1 사용 /   sprocess   0/1 사용 /   svisual    0/1 사용 /   sparallel  0/1 사용 /   sde        0/3 사용 /   앞으로 2주의 예약 /     06c61d77  12-29 23:15 ~ 12-30 03:15  전체 시뮬레이션, 메모리 16 GiB  (나)")],
       table: {
         head: ["하고 싶은 것", "명령"],
         rows: [
@@ -156,7 +171,7 @@ export const tcad: Guide = {
           id: "one-too-many",
           title: "구조 편집만 예약하고 창을 둘 열었을 때",
           folded: true,
-          pictures: [shot("one-too-many", 880, 207, "ssc07의 터미널: [ssc07@pc ~]$ ssc-tcad reserve edit +2h / 예약 완료. 12-30 01:15까지. 예약 현황 명령: ssc-tcad / [ssc07@pc ~]$ sde & / [ssc07@pc ~]$ sde & / [ssc-tcad] 예약한 수를 넘어 나중에 켠 것을 종료: sde. /            먼저 켠 것은 그대로 사용 가능.")],
+          pictures: [shot("one-too-many", 880, 226, "ssc07의 터미널: [ssc07@pc ~]$ ssc-tcad reserve edit +2h / 예약 완료. 12-30 01:15까지. 예약 현황 명령: ssc-tcad / 자리를 비우기 전에 저장 필요. 예약이 끝난 창은 다음 예약 때 닫히고, 10분 전 알림은 PC의 터미널과 화면에만 표시. / [ssc07@pc ~]$ sde & / [ssc07@pc ~]$ sde & / [ssc-tcad] 예약한 수를 넘어 나중에 켠 것을 종료: sde. /            먼저 켠 것은 그대로 사용 가능.")],
         },
       ],
     },

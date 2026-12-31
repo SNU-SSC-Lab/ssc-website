@@ -15,7 +15,7 @@ export const recordsCopy = {
     kindFilter: "종류",
     allKinds: "전체",
     allButTalks: "대화 제외 전체",
-    talksElsewhere: "대화는 이 목록에 없음. AI 도구(ssc-search)나 Q&A 봇에서 검색.",
+    talksElsewhere: "대화는 이 목록에 없음. Slack의 SSCAgent에게 질문하거나 PC에 연결한 AI 도구로 검색.",
     kinds: {
       session: "세션", project: "프로젝트", progress: "진행 상황", notice: "공지", solved: "해결 기록", photos: "사진",
       archive: "지난 자료", chat: "대화", document: "문서",
@@ -86,7 +86,7 @@ export const recordsCopy = {
       changed_meanwhile: "그 사이에 지워질 날 수가 바뀜. 아무것도 저장하지 않음. 다시 확인 필요.",
       in_future: "오늘 이후의 날짜는 선택 불가",
       invalid: "입력값 확인 필요",
-      db_error: "DB 오류로 처리 실패. 운영진에게 문의.",
+      db_error: "서버 오류로 처리 실패. 운영진에게 문의.",
       unreachable: "기록 서버 연결 실패. 반영 여부 확인을 위해 새로 고침 필요.",
     } as Record<string, string>,
   },
@@ -101,7 +101,7 @@ export const recordsCopy = {
     kindFilter: "Kind",
     allKinds: "All",
     allButTalks: "All but chats",
-    talksElsewhere: "Chats are not in this list. Search them with your AI tool (ssc-search) or the Q&A bot.",
+    talksElsewhere: "Chats are not in this list. Ask SSCAgent on Slack, or search with an AI tool connected to the PC.",
     kinds: {
       session: "Session", project: "Project", progress: "Progress", notice: "Notice", solved: "Solved problem", photos: "Photos",
       archive: "Archive", chat: "Chat", document: "Document",

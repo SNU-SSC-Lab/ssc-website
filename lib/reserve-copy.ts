@@ -143,7 +143,7 @@ export const reserveCopy = {
     opAllTitle: "전체 예약",
     opAllEmpty: "진행 중이거나 예정된 예약 없음",
     opCancel: "예약 종료",
-    opCancelExplain: "운영자 권한으로 예약 종료. 진행 중인 예약도 즉시 종료되며 사유 입력 필수.",
+    opCancelExplain: "운영진 권한으로 예약 종료. 진행 중인 예약도 즉시 종료되며 사유 입력 필수.",
     opCancelSubmit: "예약 종료",
     opStopCalc: "계산 중단",
     opStopExplain: "예약 시간이 지난 계산의 중단을 PC에 요청. 당사자와 먼저 상의한 뒤 사유 입력.",

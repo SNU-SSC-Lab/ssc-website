@@ -77,7 +77,7 @@ describe("the server portal", { skip: notBuilt }, () => {
     test("a database that is away, one that reports an error and an unknown account are three answers", async () => {
       portal.google.token = async () => ({ id_token: await portal.idToken(claims) });
       for (const [answer, words] of [
-        [silent, /DB 연결 실패/], [unknownFunction, /DB 오류로 로그인 실패/], [[403, { code: "42501", message: "no" }], /DB 오류로 로그인 실패/],
+        [silent, /서버 연결 실패/], [unknownFunction, /서버 오류로 로그인 실패/], [[403, { code: "42501", message: "no" }], /서버 오류로 로그인 실패/],
         [[200, "not_registered"], /등록된 부원 아님/],
       ]) {
         portal.db.web_login = answer;
@@ -118,14 +118,14 @@ describe("the server portal", { skip: notBuilt }, () => {
       for (const answer of [silent, [503, { code: "PGRST001" }]]) {
         const away = await read(answer);
         assert.match(away, /연결 실패/, path);
-        assert.doesNotMatch(away, /DB 오류/, path);
+        assert.doesNotMatch(away, /서버 오류/, path);
       }
       const failed = await read([500, { code: "XX000", message: "made-up" }]);
-      assert.match(failed, /동아리 DB 오류 \(XX000\)\. 운영진에게 문의\./, path);
+      assert.match(failed, /서버 오류 \(XX000\)\. 운영진에게 문의\./, path);
       assert.doesNotMatch(failed, /연결 실패|made-up/, path);
     }
     portal.db = { web_session: [200, [owner]], op_members: unknownFunction };
-    for (const path of ["/ko/server", "/ko/server/admin"]) assert.match((await portal.get(path, { signedIn: true })).main, /동아리 DB 오류 \(PGRST202\)/, path);
+    for (const path of ["/ko/server", "/ko/server/admin"]) assert.match((await portal.get(path, { signedIn: true })).main, /서버 오류 \(PGRST202\)/, path);
   });
 
   test("a page of the records stays the same page while the database is away", async () => {
@@ -152,7 +152,7 @@ describe("the server portal", { skip: notBuilt }, () => {
       portal.db = { web_session: [200, [isOrganizer ? owner : member]], web_records: list(isRuled, isOrganizer) };
       return (await portal.get(`/ko/server/records${query}`, { signedIn: true })).main;
     };
-    const elsewhere = /대화는 이 목록에 없음\. AI 도구\(ssc-search\)나 Q&amp;A 봇에서 검색\./;
+    const elsewhere = /대화는 이 목록에 없음\. Slack의 SSCAgent에게 질문하거나 PC에 연결한 AI 도구로 검색\./;
 
     test("a database without the rule lists them, and the page says nothing else", async () => {
       for (const isOrganizer of [false, true]) {
