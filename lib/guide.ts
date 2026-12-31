@@ -10,9 +10,13 @@ export type Picture = { file: string; alt: string; width: number; height: number
 
 export type Table = { head?: string[]; rows: Text[][] };
 
-/** `id` is the address of the section (…/tcad#rules). Links lead to it from elsewhere, so it does not change. */
+/** `id` is the address of the section (…/tcad#rules). Links lead to it from elsewhere, so it does not change.
+ *  `place` is for a main section: "plate" for the few rules on the navy plate, "steps" for a list beside the step that is
+ *  picked, "half" for sheets in two columns, the last one alone at the right. They come in this order, then the others over the whole width.
+ *  The title of a step is "short name · what happens". */
 export type Section = {
   id: string;
+  place?: "plate" | "steps" | "half";
   title: string;
   text?: Text[];
   pictures?: Picture[];

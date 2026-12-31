@@ -13,6 +13,7 @@ export const tcad: Guide = {
   sections: [
     {
       id: "basics",
+      place: "plate",
       title: "세 가지 기억하기",
       table: {
         rows: [
@@ -24,6 +25,7 @@ export const tcad: Guide = {
     },
     {
       id: "words",
+      place: "half",
       title: "용어 알아보기",
       table: {
         head: ["말", "뜻"],
@@ -38,13 +40,14 @@ export const tcad: Guide = {
     },
     {
       id: "steps",
+      place: "steps",
       title: "예약하고 사용하기",
       sections: [
         {
           id: "first",
           title: "처음이라면 · 로그인과 접속을 먼저 확인해요",
           text: [
-            "사이트의 서버 포털에 Slack 이메일과 같은 Google 계정으로 로그인하고, 서버 계정이 배정됐는지 확인해요.",
+            "사이트의 멤버 페이지에 Slack 이메일과 같은 Google 계정으로 로그인하고, 서버 계정이 배정됐는지 확인해요.",
             "동아리 PC에 접속하는 방법은 Slack의 질문 봇 SSCAgent에게 DM으로 물어보세요. 예: '맥에서 PC 접속하는 법 알려줘'",
           ],
         },
@@ -52,13 +55,13 @@ export const tcad: Guide = {
           id: "reserve",
           title: "예약하기 · 할 일과 시간을 골라요",
           text: ["할 일을 고르면 필요한 프로그램이 함께 예약돼요. 가장 빠른 시간을 누르거나 날짜와 시각을 직접 골라요."],
-          pictures: [shot("site-pick", 880, 1010, "예약 화면: 작업, 시간, 확인을 차례로 고르는 모습")],
+          pictures: [shot("site-pick", 952, 1385, "예약 화면: 작업, 시간, 확인을 차례로 고르는 모습")],
         },
         {
           id: "reserved",
           title: "예약 완료 · 확정되면 바로 내 자리예요",
           text: ["먼저 확정된 예약이 우선이에요. 예약에 든 시간과 메모리를 화면에서 다시 볼 수 있어요."],
-          pictures: [shot("site-done", 400, 661, "예약 완료 화면: 예약한 시간과 다음에 할 일")],
+          pictures: [shot("site-done", 329, 662, "예약 완료 화면: 예약한 시간과 다음에 할 일")],
         },
         {
           id: "start",
@@ -80,7 +83,7 @@ export const tcad: Guide = {
           title: "더 필요하면 · 늘리고, 다 썼으면 일찍 끝내요",
           text: ["늘리려는 시간에 자리가 남아 있으면 언제든 늘릴 수 있어요. 일찍 끝내면 다른 부원이 그 시간을 써요."],
           pictures: [
-            shot("site-mine", 620, 223, "내 예약 화면: 종료 시각을 바꾸는 모습"),
+            shot("site-mine", 329, 525, "내 예약 화면: 종료 시각을 바꾸는 모습"),
             shot("extend", 880, 123, "ssc07의 터미널: [ssc07@pc ~]$ ssc-tcad extend +2h / 종료 시각 변경 완료. 12-30 05:15까지. / 자리를 비우기 전에 저장 필요. 예약이 끝난 창은 다음 예약 때 닫히고, 10분 전 알림은 PC의 터미널과 화면에만 표시."),
           ],
         },
@@ -92,7 +95,7 @@ export const tcad: Guide = {
             "창을 열어 두기만 한 것은 쓰는 것이 아니에요. 돌고 있는 계산은 쓰는 거예요. PC가 CPU 사용량으로 판단해요.",
           ],
           pictures: [
-            shot("site-takeover", 620, 539, "사용 현황 화면: 오래 쓰지 않은 예약의 이어받기"),
+            shot("site-takeover", 406, 434, "사용 현황 화면: 오래 쓰지 않은 예약의 이어받기"),
             shot("takeover-notice", 880, 167, "앞사람의 터미널에 뜬 알림: [ssc07@pc ~]$ / [ssc-tcad] 23:26에 예약과 창 종료 예정. /            이유: 오래 쓰지 않은 예약의 이어받기 요청. /            계속 쓰려면 그 전에 TCAD 창 사용 또는 계산 실행 필요. 예약 연장만으로는 취소 불가."),
           ],
         },
@@ -115,6 +118,7 @@ export const tcad: Guide = {
     },
     {
       id: "rules",
+      place: "half",
       title: "규칙 한눈에 보기",
       table: {
         head: ["무엇", "규칙"],
@@ -148,6 +152,7 @@ export const tcad: Guide = {
     },
     {
       id: "terminal",
+      place: "half",
       title: "터미널에서 예약하기",
       text: ["동아리 PC에 접속한 터미널에서 쳐요. 사이트와 같은 예약이라 어느 쪽에서 해도 돼요."],
       pictures: [shot("reserve", 880, 340, "ssc07의 터미널: [ssc07@pc ~]$ ssc-tcad reserve all +4h / 예약 완료. 12-30 03:15까지. 예약 현황 명령: ssc-tcad / 자리를 비우기 전에 저장 필요. 예약이 끝난 창은 다음 예약 때 닫히고, 10분 전 알림은 PC의 터미널과 화면에만 표시. / [ssc07@pc ~]$ ssc-tcad / TCAD PC /   CPU 1%, 메모리 1/7 GiB /   swb        0/1 사용 /   sdevice    0/1 사용 /   sprocess   0/1 사용 /   svisual    0/1 사용 /   sparallel  0/1 사용 /   sde        0/3 사용 /   앞으로 2주의 예약 /     06c61d77  12-29 23:15 ~ 12-30 03:15  전체 시뮬레이션, 메모리 16 GiB  (나)")],
