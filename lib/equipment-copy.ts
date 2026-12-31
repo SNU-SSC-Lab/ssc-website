@@ -127,7 +127,7 @@ export const equipmentCopy = {
       invalid: "입력값 확인 필요",
       hidden: "지금 볼 수 없는 사물함. 새로 고침 필요.",
       unauthorized: "로그인 만료. 다시 로그인 필요.",
-      db_error: "DB 오류로 처리 실패. 운영진에게 문의.",
+      db_error: "서버 오류로 처리 실패. 운영진에게 문의.",
       unreachable: "응답을 받지 못함. 처리 여부는 새로 고침 뒤 화면에서 확인 가능.",
       show_unreachable: "사물함 확인 실패. 잠시 후 다시 시도 필요.",
       locker_unreachable: "응답을 받지 못함. 변경 여부는 화면에서 확인 불가. 새 위치와 번호 다시 입력 필요.",
