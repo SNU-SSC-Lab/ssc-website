@@ -20,6 +20,8 @@
 
 /* ---- numbered sections ---------------------------------------------------------------------------------- */
 .ds-section { padding: clamp(56px, 8vw, 112px) 0; border-bottom: 1px solid var(--line); }
+.unknown-links { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-4); }
+.unknown-home { margin-top: var(--sp-4); }
 .ds-section__head { margin-bottom: 30px; }
 .ds-section h2 { margin: 14px 0 0; font-size: var(--fs-h2); letter-spacing: -.025em; }
 

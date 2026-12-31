@@ -24,3 +24,6 @@ const nextConfig: NextConfig = {
 };
 
 export default nextConfig;
+  experimental: {
+    globalNotFound: true, // app/global-not-found.tsx: there is no layout above [locale] that a 404 page could use
+  },
