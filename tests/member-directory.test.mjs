@@ -1,17 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { filterCompleteMemberEntries } from "../lib/member-directory.mjs";
+import { namedMembers } from "../lib/member-directory.mjs";
 
-test("excludes blank and partial member names from the directory", () => {
-  const entries = [
-    ["배성준", "회장", "President"],
-    ["김예", "부회장", "Vice President"],
-    ["", "Member", "Member"],
-    ["Ari", "Member", "Member"],
-  ];
-
-  assert.deepEqual(filterCompleteMemberEntries(entries), [
-    ["배성준", "회장", "President"],
-    ["Ari", "Member", "Member"],
-  ]);
+test("everybody with a name is in the directory, also with a name of two letters", () => {
+  const entries = [["홍길동", "회장", "President"], ["김솔", "부원", "Member"], ["", "Member", "Member"], ["  "], ["Ari"], ["Li"]];
+  assert.deepEqual(namedMembers(entries).map(([name]) => name), ["홍길동", "김솔", "Ari", "Li"]);
 });

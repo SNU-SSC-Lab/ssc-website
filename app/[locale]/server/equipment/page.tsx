@@ -7,7 +7,7 @@ import { ServerEquipment } from "@/components/server-equipment";
 import { equipmentCopy } from "@/lib/equipment-copy";
 import { memberOptions } from "@/lib/equipment-model.mjs";
 import { isOwnerOrAbove, roleRank } from "@/lib/member-roles.mjs";
-import { portalCopy } from "@/lib/portal-copy";
+import { dbProblem, portalCopy } from "@/lib/portal-copy";
 import { listMembers, sessionMember } from "@/lib/server/db";
 import { webEquipment } from "@/lib/server/equipment-db";
 import { readAsMember } from "@/lib/server/records-db";
@@ -31,7 +31,7 @@ export default async function EquipmentPage({ params }: RouteProps) {
   if (!isLocale(locale)) notFound();
   const copy = equipmentCopy[locale];
   const portal = portalCopy[locale];
-  const ready = await readAsMember(locale, async (hash) => {
+  const { data: ready, code } = await readAsMember(locale, async (hash) => {
     const session = sessionMember(hash);
     const [data, me, members] = await Promise.all([
       webEquipment(hash), session, session.then((member) => (member && isOwnerOrAbove(member.role) ? listMembers(hash) : [])),
@@ -50,7 +50,7 @@ export default async function EquipmentPage({ params }: RouteProps) {
     <section className={`section-v2 ${shared.page}`}>
       <div className={`container ${styles.screen}`}>
         {ready ? <ServerEquipment {...ready} copy={copy} locale={locale} version={crypto.randomUUID()} />
-          : <p className={shared.alert} role="alert">{copy.dbDown}</p>}
+          : <p className={shared.alert} role="alert">{dbProblem(locale, code, copy.dbDown)}</p>}
       </div>
     </section>
   </SectionPage>;

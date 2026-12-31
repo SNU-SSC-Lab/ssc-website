@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { PageHead } from "@/components/page-head";
 import { RecordView } from "@/components/records";
 import { SectionPage } from "@/components/section-pages";
-import { portalCopy } from "@/lib/portal-copy";
+import { dbProblem, portalCopy } from "@/lib/portal-copy";
 import { recordsCopy } from "@/lib/records-copy";
 import { listHref, readRecordId } from "@/lib/records-model.mjs";
 import { fill } from "@/lib/reserve-copy";
@@ -40,7 +40,7 @@ export default async function RecordPage({ params }: RouteProps) {
   const portal = portalCopy[locale];
   const id = readRecordId(rawId);
   // no record has the ID 0, and asking for it still checks the session
-  const answers = await readAsMember(locale, (hash) => Promise.all([webRecord(hash, id ?? 0), currentMember()]));
+  const { data: answers, code } = await readAsMember(locale, (hash) => Promise.all([webRecord(hash, id ?? 0), currentMember()]));
   const [answer, member] = answers ?? [null, null];
   const record = answer?.result === "ok" ? answer : null;
 
@@ -54,7 +54,7 @@ export default async function RecordPage({ params }: RouteProps) {
       <section className={`section-v2 ${styles.page}`}><div className="container">{body}</div></section>
     </SectionPage>;
 
-  if (!answer) return page({ title: copy.title }, <p className={styles.alert} role="alert">{copy.dbDown}</p>);
+  if (!answer) return page({ title: copy.title }, <p className={styles.alert} role="alert">{dbProblem(locale, code, copy.dbDown)}</p>);
   if (!record) return page({ title: copy.notFound, lead: copy.notFoundLead },
     <Link className="button" prefetch={false} href={listHref(locale, {})}>{copy.openList}</Link>);
 

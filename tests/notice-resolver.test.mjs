@@ -4,8 +4,7 @@ import { resolveNotice } from "../lib/notice-resolver.mjs";
 
 test("derives a Study notice summary and locale href from canonical program data", () => {
   const notice = {
-    date: "03",
-    month: "OCT",
+    date: "2026-10-03",
     type: "Notice",
     title: "Fall Study Program Guide",
     programSlug: "study",

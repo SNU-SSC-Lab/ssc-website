@@ -70,7 +70,8 @@ export async function equipmentAction(rawLocale: string, kind: string, values: R
   } catch (error) {
     if (error instanceof DbAuthError) redirect(`/${locale}/server`);
     console.error("equipment request failed");                             // never the error itself: it can hold what was typed for the locker
-    return { result: "unreachable" };                                      // the page stays as it is, with the request that may be sent again
+    // Without an answer the page stays as it is, with the request that may be sent again.
+    return { result: (error as { code?: string | null }).code ? "db_error" : "unreachable" };
   }
   refresh();                                                               // after a refusal too: the page may be older than the DB
   return answer;

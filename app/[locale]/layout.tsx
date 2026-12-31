@@ -16,6 +16,9 @@ type LocaleLayoutProps = {
   params: Promise<{ locale: string }>;
 };
 
+// "/galery" and "/fr/about" are no languages: app/global-not-found.tsx answers them.
+export const dynamicParams = false;
+
 export function generateStaticParams() {
   return locales.map((locale) => ({ locale }));
 }
