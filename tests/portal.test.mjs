@@ -89,6 +89,17 @@ describe("the server portal", { skip: notBuilt }, () => {
     });
   });
 
+  test("every answer carries the headers that protect a visitor", async () => {
+    for (const path of ["/ko", "/ko/server", "/ko/nope", "/schedule.ics", "/chip/chip.json", "/api/control", "/ko/server/equipment"]) {
+      const { headers } = await portal.get(path);
+      assert.match(headers.get("content-security-policy"), /frame-ancestors 'none'/, path);
+      assert.equal(headers.get("x-content-type-options"), "nosniff", path);
+      assert.equal(headers.get("referrer-policy"), "strict-origin-when-cross-origin", path);
+      assert.match(headers.get("permissions-policy"), /camera=\(\)/, path);
+    }
+    assert.match((await portal.get("/ko/server/equipment")).headers.get("cache-control"), /no-store/);
+  });
+
   test("a word in the address that every object knows is no message", async () => {
     portal.db = { web_session: [200, [owner]], op_members: [200, []] };
     for (const word of ["constructor", "toString", "__proto__"]) {
