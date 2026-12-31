@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 import {
   categoryLabel, coverOf, eventDate, findEvent, generationLabel, sortEvents, validateGallery,
@@ -15,8 +15,11 @@ const event = (id, start, more = {}) => ({
 });
 const data = (events) => ({ version: 1, events });
 
-test("the shipped gallery file is valid", () => {
-  validateGallery(JSON.parse(readFileSync(new URL("../data/gallery.json", import.meta.url), "utf8")));
+test("the shipped gallery file is valid and every photo in it is there", () => {
+  const { events } = validateGallery(JSON.parse(readFileSync(new URL("../data/gallery.json", import.meta.url), "utf8")));
+  const missing = events.flatMap(({ photos }) => photos).flatMap(({ src, thumb }) => [src, thumb])
+    .filter((path) => path.startsWith("/") && !existsSync(new URL(`../public${path}`, import.meta.url)));
+  assert.deepEqual(missing, [], "files that data/gallery.json names and public/ does not have");
 });
 
 test("a well-formed file passes unchanged", () => {
