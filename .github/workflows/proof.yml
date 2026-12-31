@@ -1,0 +1,39 @@
+name: Proof (temporary)
+on:
+  push:
+    branches: ["proof/**"]
+permissions:
+  contents: read
+jobs:
+  pages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GOOGLE_CLIENT_ID: made-up
+      GOOGLE_CLIENT_SECRET: made-up
+      SSC_DB_REST_URL: http://127.0.0.1:1
+      SSC_DB_JWT_SECRET: BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: new }
+      - uses: actions/checkout@v4
+        with: { path: old, ref: main }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: for d in old new; do (cd $d && npm ci --no-fund --no-audit && npx next build) || exit 1; done
+      - run: |
+          (cd old && npx next start -p 3001 > ../old.log 2>&1 &)
+          (cd new && npx next start -p 3002 > ../new.log 2>&1 &)
+          for p in 3001 3002; do timeout 60 sh -c "until curl -so /dev/null localhost:$p/ko; do sleep 1; done"; done
+          node new/proof/pages.mjs http://localhost:3001 old.txt
+          node new/proof/pages.mjs http://localhost:3002 new.txt
+      - name: Statuses on the new version
+        run: grep -A1 '^#####' new.txt | grep -v '^--' | paste - - | cut -c1-230
+      - name: Differences, old to new
+        run: diff -U1 old.txt new.txt | cut -c1-400 | head -300 || true
+      - name: Server logs
+        run: tail -n 40 old.log new.log
+      - name: The page test that needs a server
+        working-directory: new
+        run: SSC_TEST_BASE_URL=http://localhost:3002 node --test tests/locale-document.test.mjs
