@@ -1,36 +1,67 @@
+import Image from "next/image";
 import Link from "next/link";
-import { Page, PageHead } from "@/components/steel";
-import { RecruitmentCta } from "@/components/recruitment-cta";
-import { RelatedPrograms } from "@/components/related-programs";
-import { projectList } from "@/data/projects";
-import type { ProgramDetail } from "@/lib/program-data";
+import { SitePicture } from "@/components/site-picture";
+import { Page, PageBody, PageHead } from "@/components/steel";
+import { WorkTabs } from "@/components/work-tabs";
+import { chipEntries, otherProjects, overview, projectList } from "@/data/projects";
+import { landing } from "@/lib/landing-data";
 import type { Locale } from "@/lib/site-data";
+import { sitePicture } from "@/lib/site-pictures";
+import styles from "./project-list.module.css";
 
-// The chip-design program (2.2): what it is, then its projects as rows, newest first. Each row opens the project's
-// own page (/programs/chip-design/<slug>). A new semester is one more entry in projectList (data/projects.ts).
-export function ProjectListPage({ locale, program }: { locale: Locale; program: ProgramDetail }) {
+// The projects (/programs/chip-design): the newest one large with its chips, the others as cards under it. A server
+// component, like the project's own page: the data file also holds what must stay out of the browser.
+export function ProjectListPage({ locale }: { locale: Locale }) {
   const ko = locale === "ko";
-  const n = `2.${Number(program.index)}`;
-  const spec: [string, string][] = [["PROGRAM", n], ["CATEGORY", program.category], ["TRACK", program.tag], ["PROJECTS", String(projectList.length).padStart(2, "0")]];
+  const [project] = projectList;
+  const href = `/${locale}/programs/chip-design/${project.slug}`;
+  const { service, process, students, progress } = overview.facts;
 
-  return <>
-    <Page locale={locale} path={`/programs/${program.slug}`}>
-      <PageHead id="detail-title" crumb={<><Link className="ds-back" href={`/${locale}/programs`}>{locale === "ko" ? "프로그램" : "Programs"}</Link> / {program.category.toUpperCase()} · {program.tag.toUpperCase()}</>} title={program.title} lead={program.overview} spec={spec} />
-
-      <section className="ds-section" aria-labelledby="project-list-title"><div className="container">
-        <header className="ds-section__head"><p className="eyebrow">{n} / PROJECTS</p><h2 id="project-list-title">{ko ? "프로젝트 목록" : "Projects"}</h2></header>
-        <ol className="prog-list">
-          {projectList.map((project) => <li key={project.slug}>
-            <Link className="prog-row is-static" href={`/${locale}/programs/${program.slug}/${project.slug}`}>
-              <span className="prog-row__n">{n}.{project.number}</span>
-              <span className="prog-row__body"><small>{project.name} · {project.term}</small><b>{project.title[locale]}</b><span>{project.summary[locale]}</span></span>
-              <i aria-hidden="true">→</i>
+  return <Page locale={locale} path="/programs/chip-design">
+    <PageHead id="detail-title" above={<WorkTabs locale={locale} current="projects" />} title={landing[locale].nav.projects} />
+    <PageBody className="st-stack">
+      <article className={`st-sheet ${styles.featured}`} aria-labelledby="featured-title">
+        <div className={styles.lead}>
+          <div className={styles.package}>
+            <Image src="/images/projects/mychip-package-square.webp" alt={ko ? "SSC 로고가 새겨진 28핀 칩 패키지의 3D 그림" : "3D picture of a 28-pin chip package with the SSC logo"}
+              fill preload sizes="(max-width: 900px) 100vw, 578px" />
+          </div>
+          <div className={`st-gun ${styles.about}`}>
+            <p className={styles.status}>{project.status[locale]}</p>
+            <h2 id="featured-title">{project.name}<br />{project.term[locale]}</h2>
+            <p className={styles.chipCount}>{overview.chips[locale]}</p>
+            <dl className={styles.facts}>
+              {[service, process, students, progress].map(({ k, v }) => <div key={k.en}><dt>{k[locale]}</dt><dd>{v[locale]}</dd></div>)}
+            </dl>
+            <Link className={`st-btn st-btn--bright ${styles.open}`} href={href}>{ko ? "자세히 보기" : "See the project"}</Link>
+          </div>
+        </div>
+        <ul className={styles.chips} aria-label={ko ? "시험 칩" : "Test chips"}>
+          {chipEntries.map((entry) => <li key={entry.id} className={entry.track === "p-core" ? styles.wide : undefined}>
+            <Link href={`${href}?chip=${entry.id}`}>
+              <span className={`st-drawing ${styles.thumb}`} aria-hidden="true">
+                <Image src={`/images/projects/${entry.chips[0]}${ko ? "" : "-en"}-thumb.webp`} alt="" width={1080} height={720} sizes="(max-width: 900px) 90vw, 360px" />
+              </span>
+              <strong>{entry.name}</strong>
+              <span className={styles.stage}>{entry.stage[locale]}</span>
             </Link>
           </li>)}
-        </ol>
-      </div></section>
-      <RelatedPrograms locale={locale} currentSlug={program.slug} index={projectList.length + 1} chapter={n} />
-      <RecruitmentCta locale={locale} />
-    </Page>
-  </>;
+        </ul>
+      </article>
+
+      <ul className={styles.others}>
+        {otherProjects.map((other) => <li key={other.id} className={`st-sheet ${styles.other}`}>
+          <SitePicture picture={sitePicture(other.picture)} locale={locale} className={styles.photo} sizes="(max-width: 900px) 100vw, 588px" />
+          <div className={styles.otherText}>
+            <h2>{other.title[locale]}</h2>
+            <p>{other.text[locale]}</p>
+            <dl className={styles.facts}>
+              {other.facts.map(({ k, v }) => <div key={k.en}><dt>{k[locale]}</dt><dd>{v[locale]}</dd></div>)}
+            </dl>
+            <Link className="st-btn" href={`/${locale}${other.link.href}`}>{other.link.label[locale]}</Link>
+          </div>
+        </li>)}
+      </ul>
+    </PageBody>
+  </Page>;
 }

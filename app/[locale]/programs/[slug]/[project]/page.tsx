@@ -23,7 +23,7 @@ async function resolve(params: RouteProps["params"]) {
 
 export async function generateMetadata({ params }: RouteProps): Promise<Metadata> {
   const { locale, project } = await resolve(params);
-  return localizedMetadata(locale, `/programs/${PROGRAM}/${project.slug}`, project.title[locale], project.summary[locale]);
+  return localizedMetadata(locale, `/programs/${PROGRAM}/${project.slug}`, `${project.name} ${project.term[locale]}`, project.summary[locale]);
 }
 
 export default async function ProjectRoute({ params }: RouteProps) {

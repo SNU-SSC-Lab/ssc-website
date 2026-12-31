@@ -135,13 +135,15 @@
 | 세 칸 도해 | `.ds-trio` | 짝이 되는 개념 셋과 그 도해 | 도해 없이 글만 넣기 | `about-page.tsx` |
 | 섹션 눈금자 | `SectionRail` (`PageHead`가 자동으로 넣음) | 번호 섹션이 3개 이상인 페이지, 폭 1360px부터 | 페이지마다 목록을 따로 만들기 | `section-rail.tsx` |
 | 푸터 | `SiteFooter` | 모든 페이지. 사이트맵은 `lib/nav-groups.ts` 하나를 메뉴와 함께 쓴다 | 링크를 푸터에만 따로 추가 | `site-footer.tsx` |
-| 큰 문장 | `.ds-big`, `.ds-quote` | 섹션의 핵심 한 문장. `.ds-quote`는 남색 띠 위 | 여러 문단 | `projects-page.tsx` |
+| 큰 문장 | `.ds-big`, `.ds-quote` | 섹션의 핵심 한 문장. `.ds-quote`는 남색 띠 위 | 여러 문단 | `about-page.tsx` |
 | 주 버튼 | `.cta` + `--solid`(띠·랜딩 위), `.button--primary`(종이 위) | 화면의 주된 행동 하나 | 한 화면에 여러 개 | `home-page.tsx` |
 | 보조 버튼 | `.cta--line`(랜딩), `.cta--ghost`(띠), `.button`(종이) | 그 밖의 행동 | 알약형, 그림자 | `home-page.tsx` |
-| 필터 | `.filter-row`, `.notice-filter` | 목록 거르기. 선택됨 = 잉크 채움 | 색으로만 구분 | `section-pages.tsx` |
+| 필터 | `.notice-filter` | 목록 거르기. 선택됨 = 잉크 채움 | 색으로만 구분 | `section-pages.tsx` |
 | 태그 | `.notice-tag` | 종류 표시 | 누를 수 있는 것처럼 보이기 | `section-pages.tsx` |
 | 검색 | `.search-field` | 목록 검색 | 이름(`aria-label`) 빠뜨리기 | `section-pages.tsx` |
-| 카드 | `.pj-card` | 그림·표·단계가 한 묶음일 때만 | 짧은 글을 카드로 감싸기 | `projects-page.tsx` |
+| 붙은 탭 | `WorkTabs`(`work-tabs.tsx`) | 프로젝트와 Paper 페이지의 `above` | 다른 묶음의 페이지를 넣기 | `project-list-page.tsx` |
+| 자리마다 하나인 사진 | `SitePicture`(`site-picture.tsx`), 이름은 `lib/site-pictures.ts` | 프로그램·프로젝트 카드. 사진이 없으면 배선을 새긴 남색 판이 나온다 | 부원 사진을 `public/`에 넣기 | `programs-page.tsx` |
+| 구조도 | `.st-drawing` 안의 SVG(`public/images/projects`). 영어 그림은 `node scripts/translate-drawings.mjs`가 만든다 | 칩의 블록도 | 다크에서 색 뒤집기, 영어 그림을 손으로 고치기 | `projects-page.tsx` |
 | 표·폼 | `portal.module.css`의 `.table`, `.search`, `.badge` | 포털과 관리 화면 | 세로 줄무늬, 둥근 입력창 | `member-admin.tsx` |
 | 모달 | `<dialog>`와 `showModal()`, `.gallery-lightbox` | 사진 크게 보기. 초점은 브라우저가 창 안에 두고, 닫으면 누른 사진으로 돌려준다 | 본문 내용을 숨기기, `div`로 창을 흉내 내기 | `gallery-album-page.tsx` |
 | 평면도 | `control-plan.tsx`, `lib/control-map.mjs` | 기계와 프로그램이 서로 무엇을 주고받는지 보여 줄 때. 상태는 논리 파형(High 켜짐, 클록 주기 실행, Low 멈춤, X 고장, Z 확인 불가, 평평한 Low 실행 전)과 말을 함께 쓴다. 정상인 작은 칸은 파형만 보이고 말은 화면 읽기 프로그램에 남긴다. 설명 칸은 자리가 1140px보다 좁으면 아래에서 올라온다 | 통신이 저절로 흐르는 것처럼 그리기, 색으로만 상태 구분 | `server-control.tsx` |

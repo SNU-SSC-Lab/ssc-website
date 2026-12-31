@@ -116,13 +116,6 @@
     "shadow | 0 10px 24px rgba(0,32,75,.14)": 1,
     "shadow | 0 24px 100px rgba(0,0,0,.4)": 1
   },
-  "app/pages.css": {
-    "font-size | 11px": 4,
-    "font-size | 12px": 2,
-    "font-size | 13.5px": 1,
-    "font-size | 15px": 1,
-    "font-size | 4rem": 1
-  },
   "components/chip/chip-stage.tsx": {
     "raw-color | rgba(244,241,236,.1)": 1,
     "raw-color | rgba(244,241,236,.14)": 1,

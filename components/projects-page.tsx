@@ -1,184 +1,167 @@
-import Image from "next/image";
 import Link from "next/link";
-import { Page, PageHead } from "@/components/steel";
-import { RecruitmentCta } from "@/components/recruitment-cta";
-import { BoardDiagram, CardDiagram, CheckOrderDiagram } from "@/components/projects-diagrams";
-import {
-  commonPins, deviceTeam, overview, projects, relatedActivity, STEPS, timeline, verificationFlow,
-  type Project, type ProjectEntry, type Text,
-} from "@/data/projects";
+import { ProjectBoard, type ProjectBoardProps } from "@/components/project-board";
+import { Page, PageBody, PageHead } from "@/components/steel";
+import { WorkTabs } from "@/components/work-tabs";
+import { board, checkOrder, chipEntries, commonPins, overview, projects, STEPS, SUBMISSION_SOURCE, timeline, type Project, type ProjectEntry, type Text, type Track } from "@/data/projects";
+import { drawingFont } from "@/lib/fonts";
+import { projectDrawing } from "@/lib/project-drawings";
 import type { Locale } from "@/lib/site-data";
+import styles from "./projects.module.css";
 
-// The MyChip project (/programs/chip-design/mychip-2026-fall): spec block, timeline, the shared design method with two figures,
-// then one card per chip (V-Core, P-Core), the device team, and a related talk. A server component on purpose: the
-// data file also holds each number's source path and a hidden member list, and neither may reach the browser.
+// The MyChip project (/programs/chip-design/mychip-2026-fall): the test board, how far each chip is, the picked chip,
+// the dates. A server component on purpose: the data file also holds each number's source path and a hidden member list,
+// and neither may reach the browser. project-board.tsx gets finished panels and plain words, and only picks between them.
 
-const CH = "2.2.1";   // programs are chapter 2, chip design the second program, this its first project
+const TRACKS: Record<Track, { name: string; title: Text; tones: number[] }> = {
+  "v-core": { name: "V-Core", title: { ko: "V-Core · 영상 연산 칩", en: "V-Core · image-processing chips" }, tones: [1, 2, 3, 4] },
+  "p-core": { name: "P-Core", title: { ko: "P-Core · 전원 기준 회로 칩", en: "P-Core · power-reference chips" }, tones: [1, 3, 4] },
+};
 
-function ProjectCard({ locale, project, n, fig }: { locale: Locale; project: Project; n: string; fig: string }) {
+function Drawing({ locale, name, alt }: { locale: Locale; name: string; alt: string }) {
+  return <div className={`st-drawing ${styles.drawing}`} role="img" aria-label={alt} dangerouslySetInnerHTML={{ __html: projectDrawing(name, locale) }} />;
+}
+
+function PanelHead({ locale, code, stage, title, intro }: { locale: Locale; code: string; stage: Text; title: string; intro: string }) {
+  return <>
+    <div className={styles.panelTop}><p className={styles.code}>{code}</p><p className={styles.stage}>{stage[locale]}</p></div>
+    <h3>{title}</h3>
+    <p className={styles.intro}>{intro}</p>
+  </>;
+}
+
+function Metrics({ locale, metrics }: { locale: Locale; metrics: { label: Text; value: Text; note: Text }[] }) {
+  return <dl className={styles.metrics}>
+    {metrics.map((m) => <div key={m.label.en}><dt>{m.label[locale]}</dt><dd><b>{m.value[locale]}</b><small>{m.note[locale]}</small></dd></div>)}
+  </dl>;
+}
+
+/** While no chip is picked: the six on one board, and two folded lists for who wants to know more. */
+function WholePanel({ locale }: { locale: Locale }) {
   const ko = locale === "ko";
-  const tx = (t: Text) => t[locale];
-  const steps = STEPS[project.track];
-  const trackName = project.track === "v-core" ? "V-Core" : "P-Core";
-  return <article className="pj-card" aria-labelledby={`pj-${project.id}`}>
-    <header className="pj-card__head">
-      <p className="pj-card__n">{n}<span>{trackName} · {project.code}</span></p>
-      <h3 id={`pj-${project.id}`}>{ko ? project.title_ko : project.title_en}</h3>
-      <p className="pj-card__summary">{ko ? project.summary_ko : project.summary_en}</p>
-    </header>
-
-    <div className="pj-stage">
-      <ol className="pj-stage__steps" aria-label={ko ? "진행 단계" : "Progress"}>
-        {steps.map((step, i) => <li key={step.en} className={i <= project.stage.step ? "is-done" : undefined}
-          aria-current={i === project.stage.step ? "step" : undefined}>{tx(step)}</li>)}
-      </ol>
-      <p className="pj-stage__label"><b>{tx(project.stage.label)}</b><span>{tx(project.status)}</span></p>
+  return <>
+    <div className={styles.split}>
+      <Drawing locale={locale} name="all" alt={board.alt[locale]} />
+      <div className={styles.about}>
+        <PanelHead locale={locale} code={board.code[locale]} stage={board.stage} title={board.title[locale]} intro={board.intro[locale]} />
+        <Metrics locale={locale} metrics={board.metrics} />
+      </div>
     </div>
+    <div className={styles.folds}>
+      <details>
+        <summary>{ko ? "공통 13핀" : "The 13 common pins"}</summary>
+        <ul className={styles.pins}>
+          {commonPins.map((pin) => <li key={pin.name}><code>{pin.name}</code><span>{pin.dir === "in" ? "IN" : "OUT"}</span><span>{pin.desc[locale]}</span></li>)}
+        </ul>
+      </details>
+      <details>
+        <summary>{ko ? "칩 하나를 검사하는 순서" : "The order a chip is checked in"}</summary>
+        <p>{ko ? "먼저 Python으로 ‘정답’을 계산하는 모델을 만들고, 팀이 설계를 바꿀 때마다 회로가 그 정답과 비트 단위로 같은지 자동으로 확인합니다."
+          : "A Python model computes the right answer first. Every time a team changes its design, the circuit is checked automatically and has to match it bit for bit."}</p>
+        <ol className={styles.checks}>{checkOrder.map((step) => <li key={step.title.en}><b>{step.title[locale]}</b><span>{step.desc[locale]}</span></li>)}</ol>
+      </details>
+    </div>
+  </>;
+}
 
-    <p className="pj-card__intro">{ko ? project.intro_ko : project.intro_en}</p>
-
-    <figure className="pj-card__diagram">
-      <div className="pj-card__diagram-box"><CardDiagram locale={locale} id={project.id} /></div>
-      <figcaption><small>Fig. {fig}</small>{tx(project.diagram.basis)}</figcaption>
+function ChipPanel({ locale, project }: { locale: Locale; project: Project }) {
+  const ko = locale === "ko";
+  const team = ko ? `팀원 ${project.memberCount}명` : `${project.memberCount} members`;
+  return <div className={styles.split}>
+    <figure className={styles.plate}>
+      <Drawing locale={locale} name={project.id} alt={project.diagram.alt[locale]} />
+      <figcaption>{project.diagram.basis[locale]}</figcaption>
     </figure>
+    <div className={styles.about}>
+      <PanelHead locale={locale} code={`${TRACKS[project.track].name} · ${project.code} · ${team}`} stage={project.stage.label}
+        title={ko ? project.title_ko : project.title_en} intro={ko ? project.intro_ko : project.intro_en} />
+      <Metrics locale={locale} metrics={project.metrics} />
+    </div>
+  </div>;
+}
 
-    {project.image && <figure className="pj-card__fig">
-      <div className="pj-card__photo"><Image src={project.image.src} alt={tx(project.image.alt)} fill sizes="(max-width: 900px) 100vw, 40vw" /></div>
-    </figure>}
+type Pair = Project & { pair: NonNullable<Project["pair"]> };
 
-    <dl className="pj-metrics">
-      {project.metrics.map((m) => <div key={m.label.en}>
-        <dt>{tx(m.label)}</dt>
-        <dd><b>{tx(m.value)}</b><small>{tx(m.note)}</small></dd>
-      </div>)}
-    </dl>
-
-    <p className="pj-card__team">{ko ? `팀원 ${project.memberCount}명` : `${project.memberCount} members`}</p>
-  </article>;
+/** Two chips of one specification: both drawings, how each was made, and their results in one table. */
+function PairPanel({ locale, name, stage, chips }: { locale: Locale; name: string; stage: Text; chips: Pair[] }) {
+  const ko = locale === "ko", [first] = chips;
+  // the rows both have come first; a number only one chip has keeps its row, with a dash for the other
+  const labels = [...new Map(chips.flatMap((chip) => chip.metrics).map((m) => [m.label.en, m])).values()];
+  const has = (label: string) => chips.filter((chip) => chip.metrics.some((m) => m.label.en === label)).length;
+  const rows = [
+    { label: ko ? "회로 구성" : "Structure", cells: chips.map((chip) => chip.pair.structure[locale]) },
+    ...labels.sort((a, b) => has(b.label.en) - has(a.label.en)).map((m) => ({
+      label: m.label[locale], note: m.note[locale], cells: chips.map((chip) => chip.metrics.find((own) => own.label.en === m.label.en)?.value[locale] ?? "—"),
+    })),
+    { label: ko ? "팀원" : "Members", cells: chips.map((chip) => (ko ? `${chip.memberCount}명` : `${chip.memberCount} members`)) },
+  ];
+  return <div className={styles.pair}>
+    <PanelHead locale={locale} code={`${TRACKS[first.track].name} · ${name}`} stage={stage} title={ko ? first.title_ko : first.title_en} intro={ko ? first.intro_ko : first.intro_en} />
+    <div className={styles.halves}>
+      {chips.map((chip) => <section key={chip.id} className={styles.half} aria-label={chip.pair.name}>
+        <div className={styles.halfTop}><h4>{chip.pair.name}</h4><span>{chip.stage.label[locale]}</span></div>
+        <Drawing locale={locale} name={chip.id} alt={chip.diagram.alt[locale]} />
+        <ol className={styles.flow} aria-label={ko ? `${chip.pair.name} 설계 과정` : `How ${chip.pair.name} was made`}>
+          {STEPS[chip.track].map((step, i) => <li key={step.en}><span>{step[locale]}</span><b>{chip.pair.flow[i][locale]}</b></li>)}
+        </ol>
+      </section>)}
+    </div>
+    <p className={styles.basis}>{first.diagram.basis[locale]}</p>
+    <div className={styles.scroll}>
+      <table className={styles.results}>
+        <caption>{ko ? "두 칩의 결과" : "Results of the two chips"}</caption>
+        <thead><tr><th scope="col">{ko ? "항목" : "Item"}</th>{chips.map((chip) => <th key={chip.id} scope="col">{chip.pair.name}</th>)}</tr></thead>
+        <tbody>{rows.map((row) => <tr key={row.label}>
+          <th scope="row">{row.label}{"note" in row && <small>{row.note}</small>}</th>
+          {row.cells.map((cell, i) => <td key={chips[i].id}>{cell}</td>)}
+        </tr>)}</tbody>
+      </table>
+    </div>
+  </div>;
 }
 
 export function ProjectsPage({ locale, project }: { locale: Locale; project: ProjectEntry }) {
   const ko = locale === "ko";
-  const tx = (t: Text) => t[locale];
-  const vcore = projects.filter((p) => p.track === "v-core");
-  const pcore = projects.filter((p) => p.track === "p-core");
-  const t = ko
-    ? {
-      timeline: "타임라인", method: "공통 설계 방식", vcore: "V-Core · 영상 연산 칩", pcore: "P-Core · 전원 기준 회로 칩",
-      device: "공정소자팀", related: "관련 활동",
-      methodLead: "디지털 칩 네 개는 모두 같은 13핀 공통 인터페이스(CLK·RST_N·4비트 입출력과 valid/ready)를 따릅니다. 목표는 칩을 각각 만든 뒤 한 보드 위에서 FPGA와 이어, 여러 칩을 함께 동작시키는 것입니다.",
-      pins: "공통 13핀", flow: "검증 흐름",
-      flowLead: "모든 칩은 같은 순서로 확인합니다. 먼저 Python으로 '정답'을 계산하는 모델을 만들고, 설계한 회로가 단계마다 그 정답과 비트 단위로 같은지 비교합니다.",
-      fig1: "보드 연결. 실선은 모든 디지털 칩이 따르는 공통 13핀, 점선은 아직 정하지 않은 연결입니다.",
-      fig2: "칩 하나를 검사하는 순서. 팀이 설계를 바꿀 때마다 같은 정답 모델과 시험기로 자동 확인합니다.",
-      disclaimer: "카드의 수치는 모두 설계 단계의 시뮬레이션·합성·검증 도구 결과이며, 실리콘 측정값이 아닙니다. 수치마다 어떤 결과인지(공정 corner 포함)를 옆에 적었습니다.",
-      vcoreLead: "카메라 영상에서 특징을 뽑고, 비교하고, 가중합을 구하는 디지털 칩입니다.",
-      pcoreLead: "칩에 안정적인 기준전압과 전원을 공급하는 아날로그 회로입니다.",
-      dateLabel: "날짜",
-    }
-    : {
-      timeline: "Timeline", method: "Shared design method", vcore: "V-Core · image-processing chips", pcore: "P-Core · power-reference chips",
-      device: "Process & device team", related: "Related activity",
-      methodLead: "All four digital chips keep the same 13-pin interface (CLK, RST_N, 4-bit input and output with valid/ready). The goal is to build each chip on its own, then connect them to an FPGA on one board and run them together.",
-      pins: "The 13 common pins", flow: "Verification flow",
-      flowLead: "Every chip is checked in the same order. A Python model computes the right answer first, and at each step the circuit has to match it bit for bit.",
-      fig1: "Board connections. Solid lines are the 13 pins every digital chip shares; dashed lines are connections not decided yet.",
-      fig2: "The order a chip is checked in. Every time a team changes its design, the same reference model and tester check it automatically.",
-      disclaimer: "Every number on the cards is a design-stage result from simulation, synthesis or a verification tool, not a silicon measurement. Each one says what kind of result it is, corner included.",
-      vcoreLead: "Digital chips that extract features from camera images, compare them and compute weighted sums.",
-      pcoreLead: "Analog circuits that give a chip a steady reference voltage and supply.",
-      dateLabel: "Date",
-    };
-  const spec: [string, string][] = overview.facts.map(({ k, v }) => [tx(k), tx(v)]);
+  const byId = (id: string) => projects.find((p) => p.id === id)!;
+  const { process, service, progress, students, advisor } = overview.facts;
 
-  return <>
-    <Page locale={locale} path={`/programs/chip-design/${project.slug}`}>
-      <PageHead id="projects-title" crumb={<><Link className="ds-back" href={`/${locale}/programs/chip-design`}>{locale === "ko" ? "프로젝트" : "Projects"}</Link> / {project.term}</>} title={tx(overview.title)} lead={tx(overview.summary)} spec={spec} />
+  const tracks: ProjectBoardProps["tracks"] = (Object.keys(TRACKS) as Track[]).map((track) => ({
+    title: TRACKS[track].title[locale],
+    steps: STEPS[track].map((step) => step[locale]),
+    rows: chipEntries.filter((entry) => entry.track === track).map((entry) => {
+      const { stage } = byId(entry.chips[0]), last = STEPS[track].length - 1;
+      return {
+        id: entry.id, name: entry.name, short: entry.short[locale],
+        cells: STEPS[track].map((_, i) => i > stage.step ? { text: ko ? "남음" : "To do" }
+          : { tone: TRACKS[track].tones[i], text: i === last ? stage.result[locale] : ko ? "완료" : "Done" }),
+      };
+    }),
+  }));
 
-      <section className="ds-section ds-section--quote" aria-label={ko ? "동아리 비전" : "Club vision"}><div className="container">
-        <p className="eyebrow">{CH}.1 / VISION</p>
-        <p className="ds-quote pj-vision">“{tx(overview.vision)}”</p>
-      </div></section>
+  const panels: ProjectBoardProps["panels"] = [
+    { id: null, title: board.title[locale], node: <WholePanel locale={locale} /> },
+    ...chipEntries.map(({ id, name, chips, stage }) => {
+      const members = chips.map(byId), pair = members.filter((chip): chip is Pair => chip.pair !== undefined);
+      return { id, title: name, node: pair.length > 1 ? <PairPanel locale={locale} name={name} stage={stage} chips={pair} /> : <ChipPanel locale={locale} project={members[0]} /> };
+    }),
+  ];
 
-      <section className="ds-section" aria-labelledby="pj-timeline-title"><div className="container">
-        <header className="ds-section__head"><p className="eyebrow">{CH}.2 / TIMELINE</p><h2 id="pj-timeline-title">{t.timeline}</h2></header>
-        <ol className="pj-timeline">
-          {timeline.map((item, i) => <li key={item.when.en} className={i === timeline.length - 1 ? "is-future" : undefined}>
-            <span className="pj-timeline__when">{tx(item.when)}</span>
-            <span className="pj-timeline__what">{tx(item.what)}</span>
-          </li>)}
+  return <Page locale={locale} path={`/programs/chip-design/${project.slug}`}>
+    <PageHead id="projects-title" above={<WorkTabs locale={locale} current="projects" />}
+      crumb={<><Link className={styles.back} href={`/${locale}/programs/chip-design`}>{ko ? "프로젝트" : "Projects"}</Link> / {project.name}</>}
+      title={`${project.name} ${project.term[locale]}`} lead={project.summary[locale]}
+      spec={[process, service, progress, students, advisor].map(({ k, v }) => [k[locale], v[locale]])} />
+    <PageBody className={`st-stack ${styles.body} ${drawingFont.variable}`}>
+      <ProjectBoard locale={locale} tracks={tracks} panels={panels} chipNames={Object.fromEntries(projects.map((p) => [p.id, p.code]))}
+        disclaimer={ko
+          ? `단계와 수치는 모두 설계 단계의 시뮬레이션·합성·검증 도구 결과이며, 실리콘 측정값이 아닙니다. 모아팹 심사 통과는 ${SUBMISSION_SOURCE.ko} 기준입니다.`
+          : `Every step and number is a design-stage result from simulation, synthesis or a verification tool, not a silicon measurement. That the chips passed the MPW review was ${SUBMISSION_SOURCE.en}.`} />
+
+      <section className={`st-sheet ${styles.sheet}`} aria-labelledby="pj-timeline-title">
+        <h2 id="pj-timeline-title">{ko ? "진행 일정" : "Timeline"}</h2>
+        <ol className={styles.timeline}>
+          {timeline.map((item, i) => <li key={item.when.en} className={i === timeline.length - 1 ? styles.ahead : undefined}><b>{item.when[locale]}</b><span>{item.what[locale]}</span></li>)}
         </ol>
-      </div></section>
-
-      <section className="ds-section" aria-labelledby="pj-method-title"><div className="container">
-        <header className="ds-section__head"><p className="eyebrow">{CH}.3 / METHOD</p><h2 id="pj-method-title">{t.method}</h2></header>
-        <p className="ds-big pj-lead">{t.methodLead}</p>
-
-        <div className="pj-method">
-          <div>
-            <h3 className="pj-subhead">{t.pins}</h3>
-            <ul className="pj-pins">
-              {commonPins.map((pin) => <li key={pin.name}>
-                <code>{pin.name}</code>
-                <span className={`pj-pins__dir pj-pins__dir--${pin.dir}`}>{pin.dir === "in" ? "IN" : "OUT"}</span>
-                <span>{tx(pin.desc)}</span>
-              </li>)}
-            </ul>
-            <p className="pj-pins__count">{ko ? "1 + 1 + 4 + 1 + 1 + 4 + 1 = 13핀" : "1 + 1 + 4 + 1 + 1 + 4 + 1 = 13 pins"}</p>
-          </div>
-          <figure className="pj-fig">
-            <div className="pj-fig__scroll"><BoardDiagram locale={locale} id="pj-board" /></div>
-            <figcaption><small>Fig. {CH}.1</small>{t.fig1}</figcaption>
-          </figure>
-        </div>
-
-        <h3 className="pj-subhead">{t.flow}</h3>
-        <p className="pj-flow__lead">{t.flowLead}</p>
-        <ol className="pj-flow">{verificationFlow.map((step, i) => <li key={step.en}><span>{String(i + 1).padStart(2, "0")}</span>{tx(step)}</li>)}</ol>
-
-        <figure className="pj-fig pj-fig--wide">
-          <div className="pj-fig__scroll"><CheckOrderDiagram locale={locale} id="pj-check" /></div>
-          <figcaption><small>Fig. {CH}.2</small>{t.fig2}</figcaption>
-        </figure>
-      </div></section>
-
-      <section className="ds-section" aria-labelledby="pj-vcore-title"><div className="container">
-        <header className="ds-section__head pj-group-head">
-          <div><p className="eyebrow">{CH}.4 / V-CORE</p><h2 id="pj-vcore-title">{t.vcore}</h2></div>
-          <p>{t.vcoreLead}</p>
-        </header>
-        <p className="pj-disclaimer">{t.disclaimer}</p>
-        <div className="pj-cards">{vcore.map((p, i) => <ProjectCard key={p.id} locale={locale} project={p} n={`${CH}.4.${i + 1}`} fig={`${CH}.${3 + i}`} />)}</div>
-      </div></section>
-
-      <section className="ds-section" aria-labelledby="pj-pcore-title"><div className="container">
-        <header className="ds-section__head pj-group-head">
-          <div><p className="eyebrow">{CH}.5 / P-CORE</p><h2 id="pj-pcore-title">{t.pcore}</h2></div>
-          <p>{t.pcoreLead}</p>
-        </header>
-        <div className="pj-cards">{pcore.map((p, i) => <ProjectCard key={p.id} locale={locale} project={p} n={`${CH}.5.${i + 1}`} fig={`${CH}.${3 + vcore.length + i}`} />)}</div>
-      </div></section>
-
-      <section className="ds-section" aria-labelledby="pj-device-title"><div className="container">
-        <header className="ds-section__head"><p className="eyebrow">{CH}.6 / PROCESS &amp; DEVICE</p><h2 id="pj-device-title">{t.device}</h2></header>
-        <article className="pj-card pj-card--note" aria-label={tx(deviceTeam.title)}>
-          <p className="pj-card__n">{CH}.6.1<span>{tx(deviceTeam.title)}</span></p>
-          <p className="pj-card__note">{tx(deviceTeam.body)}</p>
-          <p className="pj-card__team"><Link className="ds-back" href={`/${locale}/programs/process-device`}>{ko ? "공정·소자 프로젝트 보기 →" : "Process & Device Project →"}</Link></p>
-        </article>
-      </div></section>
-
-      <section className="ds-section" aria-labelledby="pj-related-title"><div className="container">
-        <header className="ds-section__head"><p className="eyebrow">{CH}.7 / RELATED</p><h2 id="pj-related-title">{t.related}</h2></header>
-        <dl className="pj-related">
-          <div><dt>{t.dateLabel}</dt><dd><time dateTime={relatedActivity.date}>{relatedActivity.date}</time></dd></div>
-          <div><dt>{ko ? "발표" : "Talk"}</dt><dd>{tx(relatedActivity.title)}</dd></div>
-          <div><dt>{ko ? "주제" : "Topic"}</dt><dd>{tx(relatedActivity.topic)}</dd></div>
-        </dl>
-        <p className="pj-related__note">{tx(relatedActivity.note)}</p>
-      </div></section>
-
-      <RecruitmentCta locale={locale} />
-    </Page>
-  </>;
+      </section>
+    </PageBody>
+  </Page>;
 }

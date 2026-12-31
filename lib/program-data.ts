@@ -30,6 +30,8 @@ export type ProgramDetail = {
   readonly tag: string;
   readonly title: string;
   readonly summary: string;
+  /** the summary in two parts for the program's card: what it is, and under a line when it meets or starts */
+  readonly card?: { readonly text: string; readonly fact: string };
   readonly overview: string;
   readonly sections: readonly ProgramSection[];
   readonly images?: readonly ProgramImage[];
@@ -44,6 +46,7 @@ const programs: Record<Locale, readonly ProgramDetail[]> = {
       tag: "FUNDAMENTALS",
       title: "반도체 스터디",
       summary: "금 16:00–18:00, 토 11:00–13:00. 두 시간 모두 Circuit Design과 Process & Device 스터디가 함께 열립니다.",
+      card: { text: "Circuit Design과 Process & Device 스터디가 함께 열립니다.", fact: "금 16:00–18:00, 토 11:00–13:00" },
       overview: "기초 이론을 실제 사례와 연결하고, 서로의 질문을 통해 반도체 기술의 공통 언어를 만들어 갑니다.",
       sections: [
         {
@@ -85,6 +88,7 @@ const programs: Record<Locale, readonly ProgramDetail[]> = {
       tag: "DEVICE LAB",
       title: "공정·소자 프로젝트",
       summary: "TCAD로 소자를 분석하는 공정소자팀의 프로젝트. 2027년 본격 진행 예정",
+      card: { text: "TCAD로 소자를 분석하는 공정소자팀의 프로젝트", fact: "2027년 본격 진행 예정" },
       overview: "칩설계팀이 설계하고 공정소자팀이 구현한다는 목표 아래, 반도체 소자의 구조와 동작을 분석하는 프로젝트입니다.",
       sections: [
         {
@@ -144,6 +148,7 @@ const programs: Record<Locale, readonly ProgramDetail[]> = {
       tag: "FUNDAMENTALS",
       title: "Semiconductor Study",
       summary: "Circuit Design and Process & Device run in parallel Friday 16:00–18:00 and Saturday 11:00–13:00.",
+      card: { text: "Circuit Design and Process & Device study groups run in parallel.", fact: "Friday 16:00–18:00, Saturday 11:00–13:00" },
       overview: "Connect fundamental theory with real examples and build a shared technical language through thoughtful discussion.",
       sections: [
         {
@@ -185,6 +190,7 @@ const programs: Record<Locale, readonly ProgramDetail[]> = {
       tag: "DEVICE LAB",
       title: "Process & Device Project",
       summary: "The process & device team's TCAD-based device analysis, in earnest from 2027.",
+      card: { text: "The process & device team's TCAD-based device analysis.", fact: "In earnest from 2027" },
       overview: "The chip-design team designs, the process & device team builds: with that goal, this project analyses how semiconductor devices are structured and how they behave.",
       sections: [
         {
