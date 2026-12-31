@@ -186,7 +186,7 @@ describe("the server portal", { skip: notBuilt }, () => {
 
   test("the reservation card does not claim that reservations are open", async () => {
     const { main } = await portal.get("/ko/server", { signedIn: true });
-    assert.match(main, /서버 예약/);
+    assert.match(main, /TCAD 예약/);
     assert.doesNotMatch(main, />열림</);
   });
 

@@ -16,7 +16,7 @@ export const portalCopy = {
     dbError: (code: string) => `서버 오류 (${code}). 운영진에게 문의.`,
     cards: {
       account: "내 계정",
-      reserve: "서버 예약",
+      reserve: "TCAD 예약",
       records: "활동 기록",
       admin: "운영진",
       help: "도움말",
@@ -38,7 +38,7 @@ export const portalCopy = {
     adminLink: "회원 관리 열기",
     stats: { total: "전체", active: "활성", pending: "계정 대기", operators: "운영진" },
     helpItems: [
-      "PC와 노트북에 접속하는 방법은 Slack의 SSCAgent에게 질문.",
+      "동아리 PC와 노트북에 접속하는 방법은 Slack의 SSCAgent에게 DM으로 질문.",
       "계정·로그인 문제는 운영진에게 Slack으로 문의.",
     ],
     login: {

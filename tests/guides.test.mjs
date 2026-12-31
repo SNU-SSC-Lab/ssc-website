@@ -74,5 +74,5 @@ test("the TCAD guide tells the rules that the PC keeps since 2026-12-30, without
   assert.equal(tcad.notice, undefined);
   const rules = tcad.sections.find((s) => s.id === "rules");
   const changeRow = rules?.table?.rows.find(([name]) => name === "바꾸기");
-  assert.ok(changeRow && typeof changeRow[1] === "string" && changeRow[1].includes("늘리는 것은 뒤에 다른 예약이 없을 때만"));
+  assert.ok(changeRow && typeof changeRow[1] === "string" && changeRow[1].includes("늘리는 것은 그 시간에 자리와 메모리가 남아 있을 때만"));
 });
