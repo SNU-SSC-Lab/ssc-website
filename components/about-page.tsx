@@ -5,7 +5,7 @@ import { RecruitmentCta } from "@/components/recruitment-cta";
 import { ScrollWords } from "@/components/scroll-words";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
-import { filterCompleteMemberEntries } from "@/lib/member-directory.mjs";
+import { namedMembers } from "@/lib/member-directory.mjs";
 import { landing, type Locale } from "@/lib/landing-data";
 import { getPrograms } from "@/lib/program-data";
 import { memberGroups } from "@/lib/site-data";
@@ -14,7 +14,7 @@ import { memberGroups } from "@/lib/site-data";
 // and how we work as numbered rows (no cards).
 export function AboutPage({ locale }: { locale: Locale }) {
   const home = landing[locale];
-  const members = memberGroups.filter((g) => g.key !== "past").reduce((n, g) => n + filterCompleteMemberEntries(g.members).length, 0);
+  const members = memberGroups.filter((g) => g.key !== "past").reduce((n, g) => n + namedMembers(g.members).length, 0);
   const programs = getPrograms(locale).length;
   const ko = locale === "ko";
   const copy = ko

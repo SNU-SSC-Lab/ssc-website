@@ -1,12 +1,12 @@
 import { PageHead } from "@/components/page-head";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
-import { filterCompleteMemberEntries } from "@/lib/member-directory.mjs";
+import { namedMembers } from "@/lib/member-directory.mjs";
 import { memberGroups, type Locale } from "@/lib/site-data";
 
 // Members as a directory in the datasheet: a spec block, then each group as a numbered table of names (no cards).
 export function MembersPage({ locale }: { locale: Locale }) {
-  const groups = memberGroups.map((group) => ({ group, members: filterCompleteMemberEntries(group.members) as typeof group.members }))
+  const groups = memberGroups.map((group) => ({ group, members: namedMembers(group.members) as typeof group.members }))
     .filter(({ members }) => members.length > 0);
   const total = groups.reduce((n, { members }) => n + members.length, 0);
   const active = groups.filter(({ group }) => group.key !== "past").reduce((n, { members }) => n + members.length, 0);
