@@ -1,3 +1,5 @@
+> **쓰지 않는 문서다.** 2026년 11월의 계획이고 이대로 만들지 않았다. 봇이 이 사이트에 넣는 것은 [README의 "데이터가 오는 곳"](../../../README.md#데이터가-오는-곳)에 있다. 서버의 계정 이름은 이 문서에서 지웠다.
+
 # SSC AX 연동 계획 (A17 갤러리 · A18 서버 예약)
 
 - 상태: **Architecture Revision v2** · 2026-11-24 · 설계안 (v1: 2026-11-22, AX `main` = `55290de` 기준으로 읽음). v2는 A17 구현 브랜치 `feat/a17-gallery-publish`(`e31747a`)와 `consumers/ssc/config.toml`·`server.py`를 다시 읽고 고쳤다. AX 저장소는 이번에 수정하지 않았다
@@ -73,7 +75,7 @@ v1의 계획과 실제 구현이 다른 곳을 구현 기준으로 맞췄다. �
 | `slack.conversation.open` | U | `conversations.open` — 사용자에게 DM 채널 열기. 지금은 이미 있는 DM에 답하는 것만 가능 | tick |
 | `host.metrics.read` 확장 | R | CPU 사용률, 온도(hwmon/thermal), 스로틀링, 전원(노트북), (Phase 3) 예약 slice별 사용량 | A14 |
 | `host.remote.read` | R | 데스크톱의 수집 JSON을 Tailscale SSH(강제 명령)로 | A14 (데스크톱 설정 후) |
-| `host.file.write` | U | `/var/lib/ssc-reserve/active.json` 하나만 원자적으로(임시 파일 → rename). 관리자가 이 경로 쓰기 권한을 ssc30에 줌 | tick (Phase 3) |
+| `host.file.write` | U | `/var/lib/ssc-reserve/active.json` 하나만 원자적으로(임시 파일 → rename). 관리자가 이 경로 쓰기 권한을 봇의 계정에 줌 | tick (Phase 3) |
 
 각 operation은 ADR-0008/0009 규칙(검사 순서: 활성화 → 연결 → 허용 목록 → DTO → 리소스 권한 → 승인 → 실행)을 따르고, `contracts/providers/reserve.toml` manifest에 추가한다. DTO의 CPU는 정수(논리 CPU), RAM은 정수 GiB다.
 
@@ -141,8 +143,8 @@ exclude_guests = true                     # Slack users.info is_restricted / is_
 scopes = { reserve = "ssc-reserve", slack = "ssc-slack" }
 
 # config.local (Git 밖)
-# [server.accounts] ssc02 = "U..."        # 기존: Server A 계정 -> Slack 사용자 (원본)
-# [server.b.accounts] ssc02 = "U..."      # 데스크톱이 생기면 (형식은 A18 구현 때 확정)
+# [server.accounts] <서버 계정> = "U..."        # 기존: Server A 계정 -> Slack 사용자 (원본)
+# [server.b.accounts] <서버 계정> = "U..."      # 데스크톱이 생기면 (형식은 A18 구현 때 확정)
 # [server.members] extra = ["U..."]       # (선택) 계정 없이 로그인만 허용할 부원
 ```
 
@@ -169,18 +171,18 @@ Slack 로그인은 **새 Slack 앱**(OIDC 전용, `openid profile`)을 추천한
 
 | 단계 | 내용 |
 | --- | --- |
-| 원본 | `config.local`의 `[server.accounts]` (키 = `sscNN`, 값 = Slack ID). 지금 A14·A15·`/server`가 쓰는 바로 그 표 (`ServerRules.accounts_of`, `owner_of`) |
+| 원본 | `config.local`의 `[server.accounts]` (키 = 서버 계정, 값 = Slack ID). 지금 A14·A15·`/server`가 쓰는 바로 그 표 (`ServerRules.accounts_of`, `owner_of`) |
 | 읽기 | `a18_reserve_sync`가 설정에서 매핑과 `[server.operators]`를 읽음. Slack `users.info`로 각 사용자의 `deleted`·게스트 여부, 표시 이름 |
 | 만들기 | `{members: [{slack_user_id, display_name, role, status}], accounts: [{server_id, linux_account, slack_user_id}]}` |
 | 보내기 | `reserve.members.sync` → DB 함수 `sync_members(json)` 한 번 (한 트랜잭션). 함수가 전체를 맞추고(추가·갱신·삭제), `blocked`는 건드리지 않음 |
 | 보호 | 지난번보다 매핑이 절반 넘게 줄면(`max_remove_ratio`) 거부하고 운영진 알림 (설정 파일 실수·빈 `config.local` 방지) |
 | 사라진 사람 | `inactive` → DB 함수가 그 사람 세션 폐기. 미래 예약은 **취소하지 않고** 운영진에게 목록 알림 |
 | 보내지 않는 것 | 비밀번호, SSH 키, UID, 홈 경로, 디스크 사용량 |
-| 계정명을 보낼지 | 결정 대기: 계정명(`ssc07`) 또는 "연결됨"만 ([서버 예약 §6.3](SERVER_RESERVATION_DESIGN.md#63-서버-계정-매핑과-허용-목록-동기화)) |
+| 계정명을 보낼지 | 결정 대기: 계정명 또는 "연결됨"만 ([서버 예약 §6.3](SERVER_RESERVATION_DESIGN.md#63-서버-계정-매핑과-허용-목록-동기화)) |
 | 웹이 읽는 법 | 웹은 DB의 **본인 행만** 읽는다. AX 설정·AX 서버에는 접근하지 않는다 |
 | 수정 | 운영진이 서버의 `config.local`을 고친다(지금과 같음). 다음 동기화(최대 10분)에 반영 |
 
-**Phase 3에서 반대 방향**: 예약 파일(`active.json`)에는 Slack ID 대신 **Linux 계정**을 쓴다. AX가 예약의 Slack ID를 같은 매핑으로 `sscNN`으로 바꿔 쓴다. 실행기는 계정 이름만 본다.
+**Phase 3에서 반대 방향**: 예약 파일(`active.json`)에는 Slack ID 대신 **Linux 계정**을 쓴다. AX가 예약의 Slack ID를 같은 매핑으로 서버 계정으로 바꿔 쓴다. 실행기는 계정 이름만 본다.
 
 ## 6. A14 모니터링과의 충돌 방지
 
@@ -198,7 +200,7 @@ Slack 로그인은 **새 Slack 앱**(OIDC 전용, `openid profile`)을 추천한
 
 | 단계 | AX | 서버 (관리자) |
 | --- | --- | --- |
-| 예약 파일 | 1분마다 서버별 "지금·다음 30분 안에 시작하는 예약": `linux_account`, `reservation_id`(앞 8자), `cpu`, `ram_gib`, `starts_at`, `ends_at`, `admission`, `generated_at` | `/var/lib/ssc-reserve/` 관리자 소유, ssc30은 이 파일만 쓰기, 부원은 읽기 |
+| 예약 파일 | 1분마다 서버별 "지금·다음 30분 안에 시작하는 예약": `linux_account`, `reservation_id`(앞 8자), `cpu`, `ram_gib`, `starts_at`, `ends_at`, `admission`, `generated_at` | `/var/lib/ssc-reserve/` 관리자 소유, 봇의 계정은 이 파일만 쓰기, 부원은 읽기 |
 | 실행 | — | `ssc-comsol`/`ssc-run` → `sudo ssc-reserve-launch` → `systemd-run --uid=<계정> --slice=ssc-reserved-<id>.slice -p MemoryMax=<ram>G -p CPUQuota=<cpu×100>%` |
 | 합계 상한 | — | `ssc-reserved.slice`: `MemoryMax = 예약 가능 RAM`, `CPUQuota = 예약 가능 CPU × 100%` |
 | 계정 상한 | 건드리지 않음 | `user-UID.slice` 16/20 GiB **그대로** |

@@ -1,10 +1,12 @@
+> **쓰지 않는 문서다.** 2026년 11월의 계획이고 이대로 만들지 않았다. 지금의 구조는 [README](../../../README.md)에, 예약 규칙은 [`ssc-tcad`의 README](https://github.com/SNU-SSC-Lab/ssc-tcad/blob/main/README.md)에 있다. 서버의 계정 이름은 이 문서에서 지웠다.
+
 # Phase 0 — 확인 사항과 결정 목록 (Issue #13)
 
 - 상태: 2026-11-24 · Phase 0 **진행 중** (서버 실측과 운영진 결정이 남아 있어 #13은 열어 둔다)
-- 기준: 설계 Architecture Revision v2 (PR #10, `9b1c940`) — [전체 그림](../design/ARCHITECTURE_OVERVIEW.md) · [홈페이지 조사](../design/WEBSITE_ARCHITECTURE_AUDIT.md) · [갤러리](../design/GALLERY_AUTOMATION_DESIGN.md) · [서버 예약](../design/SERVER_RESERVATION_DESIGN.md) · [AX 연동](../design/SSC_AX_INTEGRATION_PLAN.md) · [로드맵](../design/IMPLEMENTATION_ROADMAP.md)
+- 기준: 설계 Architecture Revision v2 (PR #10, `9b1c940`) — [전체 그림](ARCHITECTURE_OVERVIEW.md) · [홈페이지 조사](WEBSITE_ARCHITECTURE_AUDIT.md) · [갤러리](GALLERY_AUTOMATION_DESIGN.md) · [서버 예약](SERVER_RESERVATION_DESIGN.md) · [AX 연동](SSC_AX_INTEGRATION_PLAN.md) · [로드맵](IMPLEMENTATION_ROADMAP.md)
 - Epic #12 · 이 문서가 다루는 이슈: #13
 - 이번 작업에서 하지 않은 것: 서버 접속·명령 실행, DB 생성, 외부 서비스 가입, Notion 수정, 코드 변경. **하드웨어 수치는 추정하지 않았다**(§2.1, 부록 A)
-- 용어: CPU = 논리 CPU, RAM = GiB, 물리 자원 ≠ 예약 가능 용량 ≠ 예약량 ≠ 실제 사용량 ≠ 계정별 상한 ([용어표](../design/ARCHITECTURE_OVERVIEW.md#용어-모든-문서-공통))
+- 용어: CPU = 논리 CPU, RAM = GiB, 물리 자원 ≠ 예약 가능 용량 ≠ 예약량 ≠ 실제 사용량 ≠ 계정별 상한 ([용어표](ARCHITECTURE_OVERVIEW.md#용어-모든-문서-공통))
 
 ## 0. 이번에 실제로 확인한 방법
 
@@ -23,7 +25,7 @@
 
 | 사실 | 근거 |
 | --- | --- |
-| `main` = `3181a8c` (PR #9 머지). 인증·DB·환경변수·Route Handler(`schedule.ics` 제외) 없음 | `origin/main`, [홈페이지 조사 §1](../design/WEBSITE_ARCHITECTURE_AUDIT.md) |
+| `main` = `3181a8c` (PR #9 머지). 인증·DB·환경변수·Route Handler(`schedule.ics` 제외) 없음 | `origin/main`, [홈페이지 조사 §1](WEBSITE_ARCHITECTURE_AUDIT.md) |
 | 갤러리 화면 PR **#11 열림, 리뷰 없음, 머지 전**. 빈 `data/gallery.json`이면 기존 3칸 그대로 | `gh pr view 11` |
 | 설계 PR **#10 열림** (v2 반영 `9b1c940`) — 설계이며 구현 아님 | `gh pr view 10` |
 | 로컬 `main`에 커밋 안 된 SEO 작업이 있음 (이번 작업과 무관, 손대지 않음) | `git status` |
@@ -35,7 +37,7 @@
 | --- | --- |
 | `main` = `55290de`. 예약(`reserve`) 관련 코드 **없음** | `git grep reserve origin/main` |
 | A17 갤러리 PR **#47 열림, CI 성공, 리뷰 없음**, `enabled = false` | `gh pr view 47` |
-| 계정 매핑 `[server.accounts]`: 키 = `sscNN`, 값 = Slack ID, 실제 값은 `config.local`(Git 밖). 운영진 `[server.operators]` | `consumers/ssc/config.toml:211-212`(main 기준 주석) |
+| 계정 매핑 `[server.accounts]`: 키 = 서버 계정, 값 = Slack ID, 실제 값은 `config.local`(Git 밖). 운영진 `[server.operators]` | `consumers/ssc/config.toml:211-212`(main 기준 주석) |
 | 매핑을 쓰는 코드: `ServerRules.accounts_of(user_id)`, `owner_of(account)`, `operators()`, `big_jobs_allowed` | `consumers/ssc/server.py` (`ServerRules`) |
 | 지금 매핑은 **서버 하나(Server A)** 기준 | 같은 곳 |
 | 큰 계산 규칙 `[server] big_jobs = 3` (3개에서 알림, 부원에게는 "2까지") | `config.toml:215` |
@@ -71,7 +73,7 @@
 
 ### 1.5 CPU/RAM 동시 예약 알고리즘 (지금 환경에서 검증)
 
-[서버 예약 §5.2](../design/SERVER_RESERVATION_DESIGN.md#52-구간-검증-알고리즘-경계-시점-스윕)의 경계 시점 스윕 `fits`를 Python으로 옮겨 시험했다. 용량은 시험용 값(CPU 16, RAM 48 GiB, 동시 3)이며 **실제 서버 값이 아니다.**
+[서버 예약 §5.2](SERVER_RESERVATION_DESIGN.md#52-구간-검증-알고리즘-경계-시점-스윕)의 경계 시점 스윕 `fits`를 Python으로 옮겨 시험했다. 용량은 시험용 값(CPU 16, RAM 48 GiB, 동시 3)이며 **실제 서버 값이 아니다.**
 
 | 시험 | 결과 |
 | --- | --- |
@@ -96,7 +98,7 @@
 | HTTP 접속 | Data API(HTTP) | 연결 문자열로 일반 Postgres 클라이언트 접속 (포트·IPv4 여부는 문서에 없음) |
 | 지역(서울·도쿄 등) | 문서에 없음 | 문서에 없음 |
 
-**설계 문서 오류 (이 PR에서 수정)**: [서버 예약 §2.3](../design/SERVER_RESERVATION_DESIGN.md#23-phase-0-점검-목록-관리자가-각-장비에서-실행-결과에서-계정명ip키는-지우고-공유) 점검표의 AX 서비스 이름이 `ssc-ax.service`로 잘못 적혀 있었다. 실제는 사용자 유닛 `ax-server.service`(AX `deploy/README.md:16,49`).
+**설계 문서 오류 (이 PR에서 수정)**: [서버 예약 §2.3](SERVER_RESERVATION_DESIGN.md#23-phase-0-점검-목록-관리자가-각-장비에서-실행-결과에서-계정명ip키는-지우고-공유) 점검표의 AX 서비스 이름이 `ssc-ax.service`로 잘못 적혀 있었다. 실제는 사용자 유닛 `ax-server.service`(AX `deploy/README.md:16,49`).
 
 **설계와의 충돌 (새로 발견)**: 설계는 AX가 **1분마다** DB를 읽는다(a18 tick). Neon은 5분 유휴가 없으면 축소되지 않으므로 컴퓨트가 늘 켜진다. 한 달 720시간 × (최소 컴퓨트 크기) CU-hours가 쓰이며, 최소 크기가 0.25 CU라면 약 180 CU-hours로 **무료 한도 100을 넘는다**(최소 크기는 가입 화면에서 확인). Supabase는 1분 조회가 오히려 7일 정지를 막지만 자동 백업이 없다.
 
@@ -106,7 +108,7 @@
 
 | 항목 | 왜 필요한가 | 문서 값(참고, 확정 아님) |
 | --- | --- | --- |
-| "노트북 = 동아리 서버(ssc30이 도는 기계)" 해석 | 서버 A의 정체 | 사용자 답 "노트북은 ssc30과 관련" |
+| "노트북 = 동아리 서버(봇이 도는 기계)" 해석 | 서버 A의 정체 | 사용자 답 "노트북은 봇의 계정과 관련" |
 | 물리 코어 수, SMT, 논리 CPU 수 | `physical_cores`, `logical_cpus`, COMSOL `-np` 안내 | 논리 CPU 20 |
 | `MemTotal` | `total_ram_gib` | 62 GiB(PoC) / 64 GiB(안내문) |
 | 계정 slice 실제 값 | Phase 2 요청 상한, Phase 3 충돌 | 16 GiB / 20 GiB |
@@ -145,7 +147,7 @@
 | D3 | Postgres 공급자 | Neon / Supabase / Vercel Marketplace(Neon) | **Supabase Free** (조건부) | #15, #16, #49 |
 | D4 | Slack 로그인 앱 | 별도 앱 / 기존 SSCAgent | **별도 앱** | #15 |
 | D5 | 허용 목록 원천 | 매핑 + 운영진 / + `[server.members]` | **매핑 + 운영진** | #15, #49 |
-| D6 | DB의 매핑 복사본 | 계정명(`sscNN`) / "연결됨" 여부만 | **"연결됨"만** (Phase 2) | #15, #49 |
+| D6 | DB의 매핑 복사본 | 계정명 / "연결됨" 여부만 | **"연결됨"만** (Phase 2) | #15, #49 |
 | D7 | 대기열 정책 | 엄격한 FIFO / 백필 + `max_skips` | **백필 + `max_skips = 3`** | #17, #50 |
 | D8 | `admission paused` 동안 새 예약 | 모두 거부 / paused 중 시작하는 예약만 거부 | **paused 중 시작하는 예약만** | #16 |
 | D9 | 공정 사용 시작값 | 설계 §5.6 | 설계값 그대로 시작 | #16 |
@@ -201,14 +203,14 @@
 ### 4.6 안전·실행 (D12, D13)
 
 - 이중 사용은 **알림만**: 해결하려면 기존 계정 상한을 바꿔야 하고, 그것은 이 프로젝트가 하지 않기로 한 일이다.
-- 온도 기준은 설계의 출발점(85°C 5분 주의, 92°C 3분 경고, [서버 예약 §7.3](../design/SERVER_RESERVATION_DESIGN.md#73-안전-정책-자동으로-프로세스를-죽이지-않는다))으로 두고, CPU 모델의 Tjmax를 본 뒤 경고가 스로틀링보다 먼저 오도록 조정한다. 실측 전에는 확정하지 않는다.
+- 온도 기준은 설계의 출발점(85°C 5분 주의, 92°C 3분 경고, [서버 예약 §7.3](SERVER_RESERVATION_DESIGN.md#73-안전-정책-자동으로-프로세스를-죽이지-않는다))으로 두고, CPU 모델의 Tjmax를 본 뒤 경고가 스로틀링보다 먼저 오도록 조정한다. 실측 전에는 확정하지 않는다.
 
 ### 4.7 갤러리 (D14–D17)
 
 - 동의는 **모집·OT 때 일괄 동의 + 거부자 명단**(운영진 Notion): A17 코드 변경 없이 운영 절차로 가능.
 - AX는 Notion에 쓰지 않는다: integration을 읽기 전용으로 둘 수 있다(쓰기 권한이 없으면 사고 범위가 줄어든다).
 - 대량 삭제 보호는 구현값(50%, 최소 3개) 유지.
-- 완전 삭제는 요청이 있을 때만, 운영 계정 보유자가 절차([갤러리 §6.3](../design/GALLERY_AUTOMATION_DESIGN.md#63-공개-취소와-완전-삭제))대로. 이전 Vercel 배포 삭제를 먼저 한다.
+- 완전 삭제는 요청이 있을 때만, 운영 계정 보유자가 절차([갤러리 §6.3](GALLERY_AUTOMATION_DESIGN.md#63-공개-취소와-완전-삭제))대로. 이전 Vercel 배포 삭제를 먼저 한다.
 
 ## 5. 구현 착수 가능 여부
 
@@ -264,8 +266,8 @@
 | A-1 | 기계 정체 | `cat /sys/class/dmi/id/chassis_type; hostnamectl` (호스트명은 지우고) | 노트북/데스크톱, OS 버전 |
 | A-2 | CPU | `lscpu \| grep -E 'Model name\|Socket\|Core\|Thread\|^CPU\(s\)'; nproc` | 물리 코어, 스레드/코어, 논리 CPU |
 | A-3 | RAM | `free -g; grep MemTotal /proc/meminfo; swapon --show` | MemTotal(GiB), 스왑 |
-| A-4 | 계정 상한 | `systemctl show user-$(id -u ssc02).slice -p MemoryHigh -p MemoryMax -p CPUQuotaPerSecUSec` (계정 하나) | MemoryHigh, MemoryMax, CPU 상한 |
-| A-5 | 시스템 몫 | (ssc30으로) `systemctl --user show ax-server.service -p MemoryMax` (AX `deploy/README.md:16,49`); 아무도 계산하지 않을 때 `free -g`의 used | AX 상한, 유휴 사용량 |
+| A-4 | 계정 상한 | `systemctl show user-$(id -u <서버 계정>).slice -p MemoryHigh -p MemoryMax -p CPUQuotaPerSecUSec` (계정 하나) | MemoryHigh, MemoryMax, CPU 상한 |
+| A-5 | 시스템 몫 | (봇의 계정으로) `systemctl --user show ax-server.service -p MemoryMax` (AX `deploy/README.md:16,49`); 아무도 계산하지 않을 때 `free -g`의 used | AX 상한, 유휴 사용량 |
 | A-6 | 외부 DB 접속 | (가입 후) `psql "<연결 문자열>" -c 'select 1'` 또는 `python3 -c "import socket; socket.create_connection(('<host>', 5432), 5)"` | 성공/실패 (연결 문자열은 기록하지 않음) |
 | A-7 | 온도 | `sensors`; 없으면 `cat /sys/class/thermal/thermal_zone*/type /sys/class/thermal/thermal_zone*/temp` | 센서 이름, 유휴 온도, CPU 모델 Tjmax |
 | A-8 | 스로틀링 | `ls /sys/devices/system/cpu/cpu0/thermal_throttle/ 2>/dev/null` | 있음/없음 |
@@ -279,7 +281,7 @@
 
 ## 부록 B. 예약 가능 용량 계산표 (실측 후 채움)
 
-[서버 예약 §4.3](../design/SERVER_RESERVATION_DESIGN.md#43-예약-가능-용량-정하는-법-값은-phase-0-후-확정)의 식: 예약 가능 = 물리 − 시스템 몫 − 예약 없는 작업 몫 − 열 여유
+[서버 예약 §4.3](SERVER_RESERVATION_DESIGN.md#43-예약-가능-용량-정하는-법-값은-phase-0-후-확정)의 식: 예약 가능 = 물리 − 시스템 몫 − 예약 없는 작업 몫 − 열 여유
 
 | | CPU (논리) | RAM (GiB) | 출처 |
 | --- | --- | --- | --- |

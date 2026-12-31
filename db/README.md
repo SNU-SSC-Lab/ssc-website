@@ -13,8 +13,8 @@ PostgreSQL TCP connection or hold a database password.
   `lib/server/db.ts` so separate server modules (such as `lib/server/reserve-db.ts`) can call `web_*`
   and `op_*` RPCs without modifying `lib/server/db.ts`.
 - **Errors:** Expired sessions and non-operator calls throw `DbAuthError` (`code === "42501"`). Network,
-  timeout (5 s), `401`, `429`, and `5xx` failures throw `DbUnavailableError` without logging secrets so
-  portal pages and actions render a localized outage banner instead of HTTP 500.
+  timeout (5 s) and every other failed answer (`401`, `404`, `429`, `5xx`) throw `DbUnavailableError`
+  without logging secrets so portal pages and actions render a localized outage banner instead of HTTP 500.
 - **Dead entrances:** the host of `SSC_DB_REST_URL` can have several addresses, and some can be dead.
   `lib/server/entrance.mjs` first makes a TLS connection ready, with the certificate checked for that host.
   When an address fails, or is not ready after 0.3 s, the next one starts as well, and each gets 2 s. The
@@ -52,5 +52,5 @@ node --test tests/db-postgrest.test.mjs
 node --test tests/db-entrance.test.mjs
 
 # Live integration against a disposable ssc-db stack (from an ssc-db clone)
-bash /path/to/ssc-db/dev/run.sh node --test /path/to/ssc_website/tests/db-postgrest.test.mjs
+bash /path/to/ssc-db/dev/run.sh node --test /path/to/ssc-website/tests/db-postgrest.test.mjs
 ```

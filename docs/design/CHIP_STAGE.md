@@ -1,67 +1,58 @@
-# Chip stage
+# 칩 무대
 
-The landing page sits over team 05's chip (`v_ternary8`, MyChip), drawn in WebGL2 with current running
-along its wires. Every page of the site is a place on that chip, and moving between pages is a flight over it.
+첫 화면은 5팀의 칩(`v_ternary8`, MyChip) 위에 있다. WebGL2로 칩을 그리고 배선을 따라 전류가 흐른다. 사이트의 화면마다 칩 위에 자리가 하나씩 있고, 화면을 옮기면 칩 위를 날아간다. 색과 글꼴의 규칙은 [디자인 시스템](DESIGN_SYSTEM.md)의 Stage다.
 
-## Where things are
+## 어디에 무엇이 있나
 
-| What | File |
+| 무엇 | 파일 |
 | --- | --- |
-| Renderer (shader, camera, flights, texture loading) | `lib/chip/engine.mjs` |
-| Camera maths (pure, tested) | `lib/chip/camera.mjs`, `tests/chip-camera.test.mjs` |
-| Page ↔ chip mapping, nav groups | `lib/chip/targets.mjs` |
-| Stage in the locale layout, transitions, still fallback | `components/chip/chip-stage.tsx` |
-| Map + location under the header | `components/chip/page-bar.tsx` |
-| Landing hero and story copy | `components/home-page.tsx`, `lib/chip/story-copy.ts`, `components/chip/home-motion.tsx` |
-| Styles | `app/chip.css` |
-| Textures | `public/chip/*.webp`, `public/chip/chip.json` |
+| 그리는 프로그램 (셰이더, 카메라, 비행, 그림 읽기) | `lib/chip/engine.mjs` |
+| 카메라의 계산. 시험이 있다 | `lib/chip/camera.mjs`, `tests/chip-camera.test.mjs` |
+| 화면과 칩 위의 자리 | `lib/chip/targets.mjs` |
+| 무대, 화면 전환, 멈춘 그림으로 바꾸기 | `components/chip/chip-stage.tsx` |
+| 휴대폰의 멈춘 그림 | `components/chip/chip-backdrop.tsx` |
+| 메뉴 아래의 칩 지도 | `components/chip/page-bar.tsx` |
+| 첫 화면의 글 | `components/home-page.tsx`, `lib/chip/story-copy.ts`, `components/chip/home-motion.tsx` |
+| 스타일 | `app/chip.css` |
+| 그림 | `public/chip/*.webp`, `public/chip/chip.json` |
 
-## Page ↔ chip
+## 화면과 칩의 자리
 
-| Group (category) | Page → block |
+| 묶음 | 화면 → 칩의 블록 |
 | --- | --- |
-| SSC · CORE LOGIC | about → `u_controller`, members → `u_weights`, contact → `u_rx` |
-| 활동 · DATAPATH · CLOCK | programs → `u_acc`, schedule → clock tree, news → `u_tx`, gallery → whole die |
-| 인프라 · POWER · IO | server → pad ring |
+| SSC · CORE LOGIC | 소개 → `u_controller`, 멤버 → `u_weights`, 연락 → `u_rx` |
+| 활동 · DATAPATH · CLOCK | 프로그램 → `u_acc`의 아래 절반, 일정 → 클록이 들어오는 핀, 소식 → `u_tx`, 갤러리 → 칩 전체 |
+| 인프라 · POWER · IO | 서버 → `u_acc`의 위 절반 |
 
-## Transitions
+화면에 보이는 블록 이름은 진짜 이름이 아니다. 화면의 내용에 맞춰 지은 이름이고 `lib/chip/targets.mjs`의 `as`에 있다.
 
-- **landing → page**: fly to the block (1.4 s) → its border is drawn → selection brackets → the selection grows
-  into the page (0.82 s; the route changes at 75 %) → the curtain lifts and the content enters from the side
-  of the chip the block sits on.
-- **page → page**: the page thins out (0.46 s) → a quicker flight (1.15 s, sine ease) → the same opening (0.72 s).
-- **page → landing** (logo or the small map): the page folds back onto its block → fly out.
-- Back/forward and typed URLs skip the animation; the stage just takes the right state.
+## 화면 전환
 
-## Load rules
+- **첫 화면 → 다른 화면.** 칩 전체가 보이게 물러났다가 블록으로 내려간다(1.8~2.1초). 블록에 테두리가 그려지고 잠깐 멈춘다. 그 자리에서 새 화면이 펼쳐진다(0.82초).
+- **다른 화면 → 다른 화면.** 보던 화면이 옅어지고, 크기를 바꾸지 않고 옆 블록으로 미끄러진다(0.56~0.8초). 새 화면이 펼쳐진다(0.4초).
+- **다른 화면 → 첫 화면.** 보던 화면이 자기 블록으로 접히고(0.64초) 카메라가 물러난다(1.4초).
+- 뒤로 가기, 앞으로 가기, 직접 친 주소는 비행 없이 바로 열린다.
 
-- Frames are drawn only while the landing page is showing or a transition runs. Behind a page: none
-  (measured: 0 rAF/s on a content page, one loop at 60/s on the landing).
-- Hidden tab: nothing is drawn.
-- Device-pixel ratio starts at ≤ 1.25 and steps down to 0.75 when frames run slow.
-- The engine starts after first paint (idle callback). The die textures (~0.9 MB) load first; the core detail
-  (~1 MB) loads when the browser is idle, decoded off the main thread (`createImageBitmap`).
-- Phones / coarse pointers, screens under 900 px, no WebGL2, or Data Saver: a still image
-  (`die-still.webp`, 156 KB) and plain navigation.
-- `prefers-reduced-motion`: no intro, no flights' motion beyond a cut, still pulses.
+## 가볍게 두는 규칙
 
-## The textures are an abstracted render
+- 첫 화면이 보이거나 화면을 옮기는 동안에만 그린다. 다른 화면 뒤에서는 그리지 않는다. 탭이 숨으면 멈춘다.
+- 화면의 화소 비율은 1.25까지만 쓴다. 느리면 0.75까지 내린다.
+- 첫 화면이 그려진 뒤에 시작한다. 칩 전체의 그림(약 0.9 MB)을 먼저 읽고, 코어의 자세한 그림(약 1 MB)은 브라우저가 한가할 때 읽는다.
+- 12초 안에 시작하지 못하면 멈춘 그림으로 바꾼다. 폭이 900px보다 좁은 화면, 손가락으로 쓰는 기기, WebGL2가 없는 브라우저, 데이터 절약도 멈춘 그림이고 화면 전환이 없다.
+- '동작 줄이기'를 켜면 카메라가 바로 그 자리로 가고 전류가 멈춰 있다.
 
-`public/chip/` is made by `hero-spike/render_abstract.py` from the team's GDS/DEF, without foundry geometry:
+## 첫 장면
 
-- standard cells and IO cells are generic boxes at their placed position and size; the IO ring, pads and
-  cell interiors are generated look-alike patterns, not the PDK's shapes;
-- routing is re-drawn from the DEF as centre lines of one stylised width per layer (no real widths/spacing);
-- what remains is the team's own placement and routing, and the pad and ring positions a die photo shows.
+칩이 뚜껑을 연 세라믹 패키지 안에 들어 있는 3D 장면이다. 같은 셰이더의 `scene3d`가 그린다. 스크롤하면 위에서 똑바로 내려다보는 평면 그림으로 이어진다(`lib/chip/camera.mjs`의 `orbitCam`). 화면의 오른쪽 절반을 끌면 패키지가 돌고, 놓으면 천천히 제자리로 온다.
 
-Before this is pushed to a public repository or deployed: team 05's consent, and the MyChip/ETRI terms.
+## 칩 그림은 원본이 아니다
 
-## The first scene: the packaged chip in 3D (2026-11-29)
+`public/chip/`의 그림은 5팀의 GDS와 DEF에서 만들었다. 공장의 도형은 넣지 않았다.
 
-The landing opens on team 05's die in an open-cavity ceramic package (dark alumina body, stepped cavity,
-gold die-attach floor, bond fingers, seal ring and castellations, 28 gold wires from the die pads). It is
-ray-traced in the same fragment shader (`scene3d` in `lib/chip/engine.mjs`: boxes + capsules), so the die's
-top face is the flat render itself. `orbitCam` (`lib/chip/camera.mjs`) blends the floating, angled view
-(td = 1) into straight-down on the die (td = 0), which equals scene 1's 2D camera pixel for pixel; from
-there the flat render takes over. td follows the scroll (scene 0 → 1); page flights first bring td to 0.
-Drag (right half of the hero) turns the package; it coasts, then settles back. The pointer tilts it.
+- 표준 셀과 IO 셀은 놓인 자리와 크기만 맞는 상자다. IO 고리, 패드, 셀의 속은 비슷하게 지어낸 무늬다.
+- 배선은 DEF의 가운데 선만 층마다 한 가지 굵기로 다시 그렸다. 진짜 굵기와 간격이 아니다.
+- 남은 진짜 정보는 5팀이 정한 배치와 배선의 모양, 그리고 칩 사진에도 보이는 패드의 자리다.
+
+그림을 만드는 프로그램은 이 저장소에 없다. 만든 사람의 컴퓨터에 있다. 그림을 다시 만들려면 책임자에게 묻는다.
+
+**공개 조건.** 이 그림을 공개하려면 5팀의 동의와 MyChip·ETRI의 조건 확인이 필요하다. 그림은 2026-11-29부터 사이트에 있고, 저장소는 2026-12-22부터 공개다. 확인한 날짜와 답은 아직 여기에 적지 않았다. 책임자가 적는다.
