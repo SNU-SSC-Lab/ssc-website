@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { ContactPage } from "@/components/section-pages";
+import { ContactPage } from "@/components/contact-page";
 import { isLocale } from "@/lib/site-data";
 import { sectionMetadata } from "@/lib/seo";
 

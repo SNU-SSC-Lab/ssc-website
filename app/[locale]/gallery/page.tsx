@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { GalleryPage } from "@/components/section-pages";
+import { GalleryPage } from "@/components/gallery-page";
 import { isLocale } from "@/lib/site-data";
 import { sectionMetadata } from "@/lib/seo";
 

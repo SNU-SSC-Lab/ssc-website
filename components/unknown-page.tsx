@@ -3,6 +3,7 @@ import Link from "next/link";
 import { PageHead } from "@/components/steel";
 import { getNavGroups } from "@/lib/nav-groups";
 import { locales } from "@/lib/site-data";
+import styles from "./content.module.css";
 
 const copy = {
   ko: { title: "없는 페이지", lead: "주소가 바뀌었거나 지워진 페이지. 메뉴나 첫 화면에서 다시 찾기.", home: "첫 화면 열기", menu: "메뉴" },
@@ -15,17 +16,17 @@ export function UnknownPage() {
     <header className="topbar st-bar"><div className="st-wrap st-bar__in">
       <Link className="wordmark" href="/" aria-label="SNU SemiCon"><Image src="/images/brand/logo-letter-alpha.png" alt="SNU SemiCon" width={240} height={100} loading="eager" /></Link>
     </div></header>
-    <main className="ds-page">
+    <main>
       {locales.map((locale) => <div key={locale} lang={locale}>
         <PageHead id={`unknown-${locale}`} title={copy[locale].title}
           lead={copy[locale].lead}>
           <nav aria-label={copy[locale].menu}>
-            <ul className="ds-pins">{getNavGroups(locale).map((group) => <li key={group.key}>
-              <span className="ds-pins__name">{group.label}</span>
-              <span className="unknown-links">{group.items.map(([href, label]) => <Link key={href} href={`/${locale}${href}`}>{label}</Link>)}</span>
+            <ul className={`st-plate ${styles.ways}`}>{getNavGroups(locale).map((group) => <li key={group.key}>
+              <span>{group.label}</span>
+              <div className={styles.links}>{group.items.map(([href, label]) => <Link key={href} href={`/${locale}${href}`}>{label}</Link>)}</div>
             </li>)}</ul>
           </nav>
-          <Link className="button button--primary unknown-home" href={`/${locale}`}>{copy[locale].home}</Link>
+          <Link className="st-btn st-btn--primary" href={`/${locale}`}>{copy[locale].home}</Link>
         </PageHead>
       </div>)}
     </main>

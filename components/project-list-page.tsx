@@ -29,7 +29,7 @@ export function ProjectListPage({ locale, program }: { locale: Locale; program: 
           </li>)}
         </ol>
       </div></section>
-      <RelatedPrograms locale={locale} currentSlug={program.slug} index={projectList.length + 1} chapter={n} />
+      <RelatedPrograms locale={locale} currentSlug={program.slug} />
       <RecruitmentCta locale={locale} />
     </Page>
   </>;

@@ -172,8 +172,6 @@ button, input, select, textarea { font-family: inherit; }
 :lang(ko) { word-break: keep-all; overflow-wrap: anywhere; }   /* Korean breaks between words, never inside one */
 ::selection { background: var(--ink); color: var(--paper); }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
-.search-field input:focus-visible { outline: none; }
-.search-field:focus-within { outline: 2px solid var(--focus); outline-offset: 4px; }
 
 /* nothing floats or lifts; entries are drawn instead (section 11) */
 
@@ -192,33 +190,29 @@ button, input, select, textarea { font-family: inherit; }
 .section-v2 { padding: 112px 0; }
 
 /* ---- 5. surfaces: square, 1px rules, no shadows -------------------------------------------------------- */
-.schedule-item, .gallery-modal, .upcoming-strip li {
+.upcoming-strip li {
   border-radius: 0;
   box-shadow: none;
 }
-:is(.schedule-item, .upcoming-strip li):hover {
-  transform: none;
-  box-shadow: none;
-}
+
 .upcoming-strip li:hover { border-color: var(--ink); }     /* not a link: no hover cue */
 
 /* program card art: a straight die-tile grid instead of a tilted glow pattern */
 
 /* ---- 6. controls: square buttons, chips and tags -------------------------------------------------------- */
-.cta, .button, .filter-row button, .notice-filter button, .modal-close, .gallery-lightbox__nav, .schedule-today span {
+.cta, .filter-row button {
   border-radius: 0;
 }
-.cta, .button { min-height: 46px; padding: 0 20px; font-weight: 600; letter-spacing: 0; transition: background .15s, color .15s, border-color .15s; }
+.cta { min-height: 46px; padding: 0 20px; font-weight: 600; letter-spacing: 0; transition: background .15s, color .15s, border-color .15s; }
 .cta:hover { transform: none; }
 /* primary = ink fill / paper text (both themes); secondary = 1px ink rule */
-.button--primary, .filter-row button.is-active, .notice-filter button.is-active {
+.filter-row button.is-active {
   border-color: var(--ink);
   background: var(--ink);
   color: var(--paper);
 }
-.button { border: 1px solid var(--ink); background: transparent; color: var(--ink); }
-.button:hover { background: var(--ink); color: var(--paper); }
-.filter-row button, .notice-filter button {
+
+.filter-row button {
   border-color: var(--line-strong);
   color: var(--ink);
   font-family: var(--font-label);
@@ -227,37 +221,22 @@ button, input, select, textarea { font-family: inherit; }
   letter-spacing: .08em;
   text-transform: uppercase;
 }
-.filter-row button:hover, .notice-filter button:hover { border-color: var(--ink); }
+.filter-row button:hover { border-color: var(--ink); }
 /* tags: outlined, mono, readable in both themes */
-.notice-tag, .notice-tag--event {
-  border: 1px solid currentColor;
-  border-radius: 0;
-  background: transparent;
-  color: var(--ink);
-  font-family: var(--font-label);
-  font-weight: 500;
-  letter-spacing: .08em;
-  text-transform: uppercase;
-}
-.notice-tag--event { color: var(--signal); }
 
 /* every control edge is the strong line; content edges the normal line */
-input:not([type="checkbox"]):not([type="radio"]), select, textarea, .search-field { border-color: var(--line-strong); }
-:is(.schedule-item, .upcoming-strip li) { border-color: var(--line); }
-.schedule-today span { background: var(--signal); }
+input:not([type="checkbox"]):not([type="radio"]), select, textarea { border-color: var(--line-strong); }
 
 /* ---- 7. header: solid paper, a rule, no blur ------------------------------------------------------------ */
 
 /* ---- 8. ink bands: hero, detail hero, members, contact, gallery, footer — flat navy, never a gradient ---- */
-.gallery-v2, .recruitment-cta, .upcoming-strip {
+.upcoming-strip {
   background: var(--band);
   background-image: none;
   color: var(--on-band);
 }
-:is(.gallery-v2, .recruitment-cta, .upcoming-strip) :is(.kicker, .eyebrow) {
-  color: var(--on-band-muted);
-}
-.recruitment-cta p:last-child, .upcoming-strip li time, .upcoming-strip__head a {
+
+.upcoming-strip li time, .upcoming-strip__head a {
   color: var(--on-band-muted);
 }
 /* die-tile grid lines, no fade mask */
@@ -269,32 +248,15 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea, .search-fiel
 .cta--ghost:hover { border-color: var(--on-band); }
 
 /* gallery mosaic: a caption plate instead of a dark gradient veil, no zoom */
-.mosaic__item { background: var(--band); }
-.mosaic__item::after { top: auto; height: 46%; background: color-mix(in srgb, var(--band) 82%, transparent); }
-.mosaic__item:hover img { transform: none; }
-.mosaic__item--visual { background-image: none; background: var(--band); }
-.mosaic__item small { color: var(--on-band-muted); }
-.gallery-modal { border: 1px solid var(--line-strong); }
-.modal-backdrop { backdrop-filter: none; -webkit-backdrop-filter: none; background: color-mix(in srgb, var(--band) 86%, transparent); }
 
 /* ---- 9. small readable numbers (contrast ≥ 4.5:1) ------------------------------------------------------- */
 
 /* ---- 10. schedule board: one ink, ruled lanes ----------------------------------------------------------- */
 /* lanes are told apart by their header labels, not by hue (`!important` beats the per-lane inline --lane) */
-.schedule-board, .schedule-lane, .schedule-item, .lane-dot, .schedule-list__item { --lane: var(--ink) !important; }
-.schedule-board__head { border-bottom: 1px solid var(--line-strong); }
-.schedule-lane { background: transparent; box-shadow: -4px 0 0 -3px var(--line); }        /* a 1px rule on the left */
-.schedule-item { border-color: var(--line-strong); border-left-width: 2px; background: var(--surface); border-radius: 0; }
-.schedule-item.is-range {                                                                   /* hatched, like a drawing */
-  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--ink) 9%, var(--surface)) 0 1px, var(--surface) 1px 7px);
-}
-.schedule-item:hover { border-color: var(--ink); border-left-color: var(--ink); }
-.schedule-item time, .schedule-list__item time { color: var(--ink); font-family: var(--font-label); font-weight: 500; }
-.schedule-month { border-top-color: var(--line-strong); }
-.schedule-today { border-top-color: var(--signal); }
-.schedule-today span { background: var(--signal); color: #fff; }
-.schedule-sample, .schedule-list__item, .schedule-subscribe__file { border-radius: 0; }
-.schedule-cta { background: var(--ink); color: var(--paper); border-radius: 0; }
+.lane-dot { --lane: var(--ink) !important; }
+
+        /* a 1px rule on the left */
+
 .upcoming-strip .lane-dot { color: var(--on-band-muted); --lane: var(--on-band) !important; }
 
 /* ---- 11. motion: drawn, not floated ------------------------------------------------------------------------
