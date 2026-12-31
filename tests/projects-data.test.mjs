@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 // Node strips the types of a .ts file it imports; data/projects.ts has no imports of its own for that reason.
-import { projects, SUBMISSION_STATUS, STEPS, timeline, overview, deviceTeam, relatedActivity, commonPins } from "../data/projects.ts";
+import { projects, SUBMISSION_STATUS, SUBMISSION_SOURCE, STEPS, timeline, overview, deviceTeam, relatedActivity, commonPins } from "../data/projects.ts";
 
 // Everything the page prints (sources and members are kept in the data but never rendered).
 function rendered(p) {
@@ -30,7 +30,7 @@ test("six chips: four V-Core and two P-Core, with the fields the page needs", ()
 });
 
 test("nothing private or undecided reaches the page", () => {
-  const page = [...projects.map(rendered), timeline, overview, deviceTeam, relatedActivity, commonPins].map((x) => JSON.stringify(x)).join("\n");
+  const page = [...projects.map(rendered), timeline, overview, deviceTeam, relatedActivity, commonPins, SUBMISSION_SOURCE].map((x) => JSON.stringify(x)).join("\n");
   assert.doesNotMatch(page, TOP_NAMES, "top-cell names are not decided");
   assert.doesNotMatch(page, PRIVATE, "no e-mails, repository links, servers or process-kit details");
   assert.doesNotMatch(page, /실리콘 검증 완료|silicon[- ]verified|제출 완료|submitted/i, "no unconfirmed claims");
@@ -58,6 +58,16 @@ test("team 2's numbers point at its unmerged backend branch through one ref", ()
 
 test("the submission status lives in one constant", () => {
   for (const p of projects) assert.equal(p.status, SUBMISSION_STATUS);
+});
+
+test("the review that all six chips passed is the club's word: a source, no day, and no numbers for Match4", () => {
+  assert.equal(SUBMISSION_STATUS.ko, "모아팹 심사 통과");
+  assert.match(SUBMISSION_SOURCE.ko, /동아리 확인, 2027-01-01/);
+  const passed = timeline.filter((entry) => /심사 통과/.test(entry.what.ko));
+  assert.deepEqual(passed.map((entry) => entry.when.ko), ["12월"]);
+  const match4 = projects.find((p) => p.id === "match4");
+  assert.equal(match4.stage.label.ko, "DRC/LVS 통과");
+  assert.ok(match4.metrics.every((m) => !/DRC|LVS/.test(m.label.en)), "team 2's reports are not in its repository yet");
 });
 
 test("the last timeline entry has no specific date", () => {

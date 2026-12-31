@@ -8,7 +8,9 @@
 // - no real names, GitHub ids, e-mails or student numbers; `members` stays empty until consent is on record
 // - no top-cell names (not decided yet), no process-kit / cell-library / rule details, no repository links
 // - a value is a design-stage result (simulation, synthesis, verification tool), never a silicon measurement
-// - the stage is the last step with a real report or release behind it, not a README template line
+// - the stage is the last step with a real report or release behind it, not a README template line. One exception:
+//   Match4's DRC/LVS stands on the club's confirmation (SUBMISSION_SOURCE) until team 2 hands in its two reports,
+//   so it has no metric and no number of violations
 //
 // Written in Korean first; the English says the same thing.
 
@@ -66,9 +68,10 @@ export const STEPS: Record<Track, Text[]> = {
   ],
 };
 
-// The submission status shown on every card. This is the only place to change it: officers set it to
-// { ko: "제출 완료", en: "Submitted" } once the submission is confirmed.
-export const SUBMISSION_STATUS: Text = { ko: "설계 완료 · MyChip 2026년 4차 제출 준비", en: "Design complete · preparing the 4th MyChip 2026 submission" };
+// The submission status, the same for all six chips. This is the only place to change it.
+export const SUBMISSION_STATUS: Text = { ko: "모아팹 심사 통과", en: "Passed the MPW (MoaFab) review" };
+/** Where that status comes from: the club's own word, not a document in a repository. The day of the pass is not known. */
+export const SUBMISSION_SOURCE: Text = { ko: "동아리 확인, 2027-01-01", en: "confirmed by the club, 2027-01-01" };
 
 const same = (s: string): Text => ({ ko: s, en: s });
 
@@ -141,7 +144,7 @@ export const projects: Project[] = [
     summary_en: "A chip that picks, out of four candidates, the one closest to a reference",
     intro_ko: "기준값 하나와 후보 네 개(각 8비트)를 받아 서로 다른 비트 수(해밍 거리)를 세고, 가장 적게 다른 후보의 번호와 그 거리를 1바이트로 돌려줍니다. 가장 가까운 후보가 둘 이상이면 동률 표시를 함께 냅니다. Census 칩이 만든 특징끼리 비교해 '어느 쪽이 같은 지점인가'를 고르는 단계에 해당합니다.",
     intro_en: "It takes one reference and four candidates (8 bits each), counts how many bits differ (the Hamming distance) and returns, in one byte, the number of the closest candidate and its distance. When two or more candidates tie, it says so. This is the step that compares Census features to decide which candidate is the same point.",
-    stage: { step: 2, label: { ko: "배치배선 완료 · 공식 DRC/LVS 전", en: "Placed & routed · official DRC/LVS pending" } },
+    stage: { step: 3, label: { ko: "DRC/LVS 통과", en: "DRC/LVS passed" } },   // SUBMISSION_SOURCE; no report yet
     metrics: [
       {
         label: { ko: "셀 면적", en: "Cell area" },
@@ -396,6 +399,7 @@ export const timeline: { when: Text; what: Text }[] = [
   { when: { ko: "11/20–21", en: "Nov 20–21" }, what: { ko: "성과공유회", en: "Progress review" } },
   { when: { ko: "11/27–12/12", en: "Nov 27 – Dec 12" }, what: { ko: "집중 설계 기간 (RTL → 합성 → 배치배선 → DRC/LVS)", en: "Intensive design period (RTL → synthesis → place & route → DRC/LVS)" } },
   { when: { ko: "12/7", en: "Dec 7" }, what: { ko: "MyChip 4차 마감", en: "4th MyChip deadline" } },
+  { when: { ko: "12월", en: "December" }, what: SUBMISSION_STATUS },   // the day is not known
   { when: { ko: "2027 상반기", en: "H1 2027" }, what: { ko: "실물 칩 수령 후 측정 예정", en: "Measure the chips once they arrive" } },
 ];
 
