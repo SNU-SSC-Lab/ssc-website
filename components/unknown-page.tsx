@@ -3,6 +3,7 @@ import Link from "next/link";
 import { PageHead } from "@/components/page-head";
 import { getNavGroups } from "@/lib/nav-groups";
 import { locales } from "@/lib/site-data";
+import "./home-page.module.css"; // the logo in dark mode
 
 const copy = {
   ko: { title: "없는 페이지", lead: "주소가 바뀌었거나 지워진 페이지. 메뉴나 첫 화면에서 다시 찾기.", home: "첫 화면 열기", menu: "메뉴" },
