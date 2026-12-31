@@ -78,13 +78,16 @@ test("localized pages keep each section on its own route with working navigation
   assert.equal(englishHomeResponse.status, 200);
   const englishHome = await englishHomeResponse.text();
   assert.match(englishHome, /<meta name="description" content="SNU SemiCon \(SSC\) is Seoul National University&#x27;s semiconductor club, exploring semiconductor design, AI hardware, circuit design, research projects, and industry collaboration\."/i);
-  // the theme is a content-page setting: no toggle on the landing, one on every content page
-  assert.doesNotMatch(englishHome, /aria-label="Switch to (?:dark|light) mode"/i);
-  assert.match(html, /aria-label="Switch to dark mode"/i);
+  // the landing has both themes too, so the button is on every page
+  for (const page of [englishHome, html]) assert.match(page, /aria-label="Switch to dark mode"/i);
   assert.match(englishHome, /aria-label="Open menu"/i);
   assert.match(englishHome, /id="hero-title"/);
   assert.doesNotMatch(englishHome, /<section[^>]*id="(?:about|programs|gallery|news|contact|faq)"/);
   assert.doesNotMatch(englishHome, /href="#(?:about|programs)"/);
+  // four scenes are in the document, the first one open; the first screen has one button, the sign-in
+  assert.equal((englishHome.match(/aria-roledescription="slide"/g) ?? []).length, 4);
+  assert.match(englishHome, /aria-current="step"[^>]*>PACKAGE</);
+  assert.match(englishHome, /<a href="\/api\/auth\/google\/login\?locale=en"[^>]*>(?:(?!<\/a>)[\s\S])*Member sign-in<\/a>/);
 
   for (const locale of ["en", "ko"]) {
     for (const section of ["about", "programs", "gallery", "news", "members", "contact"]) {
@@ -160,8 +163,17 @@ test("localized pages keep each section on its own route with working navigation
   assert.equal(koreanHomeResponse.status, 200);
   const koreanHome = await koreanHomeResponse.text();
   assert.match(koreanHome, /<html[^>]*\blang="ko"/i);
+  // the projects' card: one row a design (two of the six chips are one), and nothing in the place of a paper that is not there
+  for (const row of ["<b>Census8</b>", "<b>Match4</b>", "<b>Ternary8</b>", "<b>BGR</b>", "<b>LDO</b>", "칩 2개", "등록된 Paper 없음"]) assert.ok(koreanHome.includes(row), row);
+  assert.doesNotMatch(koreanHome, /<b>Ternary8 \(3-/);
   assert.match(koreanHome, /<meta[^>]*\bproperty="og:locale"[^>]*\bcontent="ko_KR"[^>]*>/i);
   assert.match(koreanHome, /<meta name="description" content="서울대학교 반도체 동아리 SNU SemiCon\(SSC\)\. 반도체 설계, AI 반도체, 회로 설계, 연구 프로젝트 및 산학 활동을 진행하는 서울대학교 학생 커뮤니티입니다\."/i);
+
+  // the landing's button is on every copy of the site: where sign-in is not set up it leads to the member page, which says so
+  if (child) {
+    const signIn = await fetch(`${baseUrl}/api/auth/google/login?locale=en`, { redirect: "manual" });
+    assert.equal(new URL(signIn.headers.get("location")).pathname, "/en/server");
+  }
 
   await verifySeo(baseUrl);
 });

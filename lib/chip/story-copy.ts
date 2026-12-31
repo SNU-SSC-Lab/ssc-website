@@ -1,33 +1,40 @@
 import { memberGroups, type Locale } from "@/lib/site-data";
 import { namedMembers } from "@/lib/member-directory.mjs";
+import { programSlugs } from "@/lib/program-data";
+import type { SceneLabels } from "@/components/chip/home-scenes";
 
 // active members, counted from the roster like the about page (past members left out)
 const MEMBERS = String(memberGroups.filter((g) => g.key !== "past").reduce((n, g) => n + namedMembers(g.members).length, 0));
 
-// Landing story beside the chip stage. Scene i (1–3) is reached when the i-th section fills the screen.
-// Figures: members from the directory, programs from program-data, one chip (team 05's v_ternary8).
+const PROGRAMS = String(programSlugs.length).padStart(2, "0");
+
+// The landing's first screen: four scenes beside the chip stage (components/chip/home-scenes.tsx). The readout and the
+// chip count are team 05's v_ternary8, the chip behind the text.
 const SLOGAN = "Designing tomorrow’s\nsemiconductors,\ntogether.";
 
 export const storyCopy: Record<Locale, {
-  kicker: string;
   /** the English slogan, the same on both locales; "*word*" in the titles below = the bold word */
   slogan: string;
   /** a Korean line under the slogan (Korean page only) */
   sub: string | null;
   lockup: string;
+  scenes: SceneLabels;
   readout: { die: string; wires: string; metals: string; signal: string; live: string };
   about: { kicker: string; title: string; body: string; stats: [string, string][] };
   design: { kicker: string; title: string; body: string; rows: [string, string][] };
   process: { kicker: string; title: string; body: string; steps: [string, string][] };
 }> = {
   ko: {
-    kicker: "SSC · MYCHIP",
     slogan: SLOGAN, sub: "반도체의 내일을, *함께* 설계합니다.", lockup: "서울대학교\n반도체 동아리",
+    scenes: {
+      region: "칩에서 웨이퍼까지 네 장면", previous: "이전 장면", next: "다음 장면",
+      names: [{ name: "PACKAGE", note: "패키지" }, { name: "DIE", note: "칩" }, { name: "ROUTING", note: "배선" }, { name: "WAFER", note: "웨이퍼" }],
+    },
     readout: { die: "DIE", wires: "WIRES", metals: "METALS", signal: "SIGNAL", live: "LIVE" },
     about: {
       kicker: "01 / ABOUT SSC", title: "*설계*부터 공정, 소자까지.",
       body: "SNU SemiCon은 반도체를 처음부터 끝까지 직접 해 보는 동아리입니다. 회로를 설계하고, 공정을 배우고, 소자를 이해합니다.",
-      stats: [[MEMBERS, "MEMBERS"], ["04", "PROGRAMS"], ["01", "CHIP · V_TERNARY8"]],
+      stats: [[MEMBERS, "MEMBERS"], [PROGRAMS, "PROGRAMS"], ["01", "CHIP · V_TERNARY8"]],
     },
     design: {
       kicker: "02 / DESIGN", title: "*RTL*에서 GDS까지.",
@@ -41,13 +48,16 @@ export const storyCopy: Record<Locale, {
     },
   },
   en: {
-    kicker: "SSC · MYCHIP",
     slogan: SLOGAN, sub: null, lockup: "Seoul National University\nSemiconductor Club",
+    scenes: {
+      region: "Four scenes, from the chip to the wafer", previous: "Previous scene", next: "Next scene",
+      names: [{ name: "PACKAGE" }, { name: "DIE" }, { name: "ROUTING" }, { name: "WAFER" }],
+    },
     readout: { die: "DIE", wires: "WIRES", metals: "METALS", signal: "SIGNAL", live: "LIVE" },
     about: {
       kicker: "01 / ABOUT SSC", title: "From *design* to process to device.",
       body: "SNU SemiCon is a club that takes semiconductors end to end: we design circuits, learn the fab process, and understand the devices.",
-      stats: [[MEMBERS, "MEMBERS"], ["04", "PROGRAMS"], ["01", "CHIP · V_TERNARY8"]],
+      stats: [[MEMBERS, "MEMBERS"], [PROGRAMS, "PROGRAMS"], ["01", "CHIP · V_TERNARY8"]],
     },
     design: {
       kicker: "02 / DESIGN", title: "From *RTL* to GDS.",

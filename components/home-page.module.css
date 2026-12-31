@@ -1,0 +1,64 @@
+/* The landing under its first screen: sheets on the steel plate. The first screen itself is app/chip.css. */
+.below { position: relative; --edge: clamp(24px, 4.5vw, 65px); }
+.below > section { position: relative; box-sizing: border-box; width: 100%; max-width: 1440px; margin-inline: auto; padding-inline: var(--edge); }
+.below h2 { margin: 0; line-height: 1.15; }
+
+/* ---- projects and papers: two doors ---- */
+.work { padding-block: 110px; }
+.work > h2 { margin-bottom: 48px; font-size: var(--fs-h1); }
+.doors { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; }
+.doors > .door { position: relative; display: flex; flex-direction: column; padding: 0; }
+.door > :global(.st-thumb) { height: auto; }
+.sheet { object-position: 50% 0; border-bottom: 1px solid var(--line); }
+/* no paper yet: a bare plate with the traces cut into it */
+.blank { position: relative; overflow: hidden; border-bottom: 1px solid var(--line); background: var(--steel-plate); }
+.blank::before { content: ""; position: absolute; inset: 0; background: url("/images/steel/trace.webp") right top / 1180px auto; opacity: var(--steel-trace-opacity); filter: var(--steel-trace-filter); }
+.text { display: flex; flex-direction: column; gap: 22px; padding: 36px 38px 40px; }
+.text h3 { margin: 0; font-size: var(--fs-h2); font-weight: 700; line-height: 1.2; }
+.text h3 a { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+.text h3 a::before { content: ""; position: absolute; inset: 0; }                     /* the whole sheet opens it */
+.text h3 a::after { content: "→" / ""; font-size: var(--fs-card); font-weight: 400; transition: transform var(--t-trace) var(--ease); }
+.door:hover h3 a::after { transform: translateX(8px); }
+.door:has(a:focus-visible) { outline: 2px solid var(--focus); outline-offset: 3px; }
+.door a:focus-visible { outline: none; }
+.text > p { margin: 0; color: var(--muted); font-size: var(--fs-fact); line-height: 1.6; }
+.text ul { display: grid; margin: 0; padding: 0; border-top: 2px solid var(--ink); list-style: none; }
+.chips li { display: grid; grid-template-columns: 1fr 1.1fr 1.4fr; align-items: center; gap: 18px; min-height: 58px; border-bottom: 1px solid var(--line); font-size: var(--fs-btn-lg); }
+.chips li > i { height: 12px; background: var(--line); }
+.chips li > i > i { display: block; height: 100%; background: color-mix(in srgb, var(--focus) 70%, var(--ink)); }
+.chips li > span { padding-block: 6px; color: var(--muted); font-size: var(--fs-body); line-height: 1.4; }
+.chips span span { display: inline-block; white-space: pre; }                       /* breaks at the dots only */
+.papers li { display: grid; gap: 8px; padding: 28px 0; border-bottom: 1px solid var(--line); }
+.papers span { color: var(--signal); font-size: var(--fs-lead); font-weight: 600; }
+.papers b { font-size: var(--fs-h3); line-height: 1.4; letter-spacing: -.02em; }
+.papers small { color: var(--muted); font-size: var(--fs-btn); }
+.text > .none { padding: 28px 0; border-top: 2px solid var(--ink); border-bottom: 1px dashed var(--line-strong); font-size: var(--fs-lead); }
+
+/* ---- the next three dates ---- */
+.schedule { padding-block: 40px 100px; }
+.scheduleHead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+.scheduleHead h2 { font-size: var(--fs-h2); }
+.scheduleHead small { color: var(--muted); font-size: var(--fs-ui); font-weight: 500; letter-spacing: 0; }
+.scheduleHead a { display: inline-flex; align-items: center; gap: .3em; min-height: 44px; font-size: var(--fs-ui); font-weight: 600; }
+.scheduleHead a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.schedule ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin: 0; padding: 0; list-style: none; }
+.schedule ol > li { display: grid; align-content: start; gap: 4px; padding: 26px 28px 28px; border: 0; border-top: 2px solid var(--ink); }
+.schedule li time { color: var(--signal); font-size: var(--fs-btn-lg); font-weight: 600; font-variant-numeric: tabular-nums; }
+.schedule li strong { font-size: var(--fs-h3); line-height: 1.4; letter-spacing: -.02em; }
+.schedule li span { color: var(--muted); font-size: var(--fs-sm); }
+
+.foot { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 28px; box-sizing: border-box; width: 100%; max-width: 1440px; margin-inline: auto; padding: 30px clamp(24px, 4.5vw, 65px) 36px; color: var(--muted); font-size: var(--fs-sm); }
+.foot a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.contact { display: flex; flex-wrap: wrap; gap: 6px 24px; margin-left: auto; }
+
+@media (max-width: 900px) {
+  .doors, .schedule ol { grid-template-columns: minmax(0, 1fr); }
+  .work { padding-block: 88px; }
+  .chips li { grid-template-columns: 92px minmax(40px, 1fr) minmax(0, 1.8fr); gap: 12px; font-size: var(--fs-body); }
+  .chips li > span { font-size: var(--fs-sm); }
+}
+@media (max-width: 560px) {
+  .text { padding: 28px 24px 32px; }
+  .contact { margin-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .text h3 a::after { transition: none; } }
