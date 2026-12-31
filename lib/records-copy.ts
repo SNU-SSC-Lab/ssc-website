@@ -86,6 +86,7 @@ export const recordsCopy = {
       invalid: "입력값 확인 필요",
       unreachable: "기록 서버 연결 실패. 반영 여부 확인을 위해 새로 고침 필요.",
     } as Record<string, string>,
+      db_error: "DB 오류로 처리 실패. 운영진에게 문의.",
   },
   en: {
     title: "Club records",
@@ -171,5 +172,6 @@ export const recordsCopy = {
     } as Record<string, string>,
   },
 } satisfies Record<Locale, unknown>;
+      db_error: "Nothing was done because the database reported an error. Please tell an organizer.",
 
 export type RecordsCopy = (typeof recordsCopy)[Locale];

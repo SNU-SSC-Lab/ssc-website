@@ -5,7 +5,7 @@ import { notFound, redirect } from "next/navigation";
 import { PageHead } from "@/components/page-head";
 import { Section, Teams } from "@/components/records";
 import { SectionPage } from "@/components/section-pages";
-import { portalCopy } from "@/lib/portal-copy";
+import { dbProblem, portalCopy } from "@/lib/portal-copy";
 import { recordsCopy, type RecordsCopy } from "@/lib/records-copy";
 import { KINDS, listHref, pagesOf, readQuery } from "@/lib/records-model.mjs";
 import { fill } from "@/lib/reserve-copy";
@@ -34,10 +34,9 @@ export default async function RecordsPage({ params, searchParams }: RouteProps) 
   const portal = portalCopy[locale];
   const search = await searchParams;
   const asked = readQuery(search);
-  const data = await readAsMember(locale, (hash) => webRecords(hash, asked));
-  const ready = data?.result === "ok" ? data : null;
+  const { data: ready, code } = await readAsMember(locale, (hash) => webRecords(hash, asked));
   const pages = ready ? pagesOf(ready.total) : 1;
-  if (asked.page > pages) redirect(listHref(locale, { ...asked, page: pages }));
+  if (ready && asked.page > pages) redirect(listHref(locale, { ...asked, page: pages }));
   const copied = ready?.copied_at ? dateToKst(new Date(ready.copied_at)) : null;
   const done = search.result === "withdrawn" || search.result === "already" ? copy.results[search.result] : null;
 
@@ -52,7 +51,7 @@ export default async function RecordsPage({ params, searchParams }: RouteProps) 
     <section className={`section-v2 ${styles.page}`}>
       <div className={`container ${styles.screen}`}>
         {done && <p className={styles.ok} role="status">{done}</p>}
-        {!ready ? <p className={styles.alert} role="alert">{copy.dbDown}</p> : <>
+        {!ready ? <p className={styles.alert} role="alert">{dbProblem(locale, code, copy.dbDown)}</p> : <>
           <div className={styles.list}>
             <Filters locale={locale} copy={copy} asked={asked} generation={ready.generation} generations={ready.generations} kinds={ready.kinds} />
             <div className={styles.count}>

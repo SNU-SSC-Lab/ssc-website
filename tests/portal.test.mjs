@@ -1,0 +1,150 @@
+// Whole pages of the server portal, from the built site: npm run build && node --test tests/portal.test.mjs
+import assert from "node:assert/strict";
+import { after, before, beforeEach, describe, test } from "node:test";
+import { generateKeyPair } from "jose";
+import { encodeFlow } from "../lib/auth/oidc.mjs";
+import { member, notBuilt, silent, startPortal, unknownFunction } from "./support/portal.mjs";
+
+const owner = { ...member, member_id: 1, role: "owner" };
+const superadmin = { ...member, member_id: 2, role: "superadmin" };
+const records = { result: "ok", generation: 2, generations: [2], kinds: ["session"], total: 1, records: [], copied_at: null, teams: null };
+
+describe("the server portal", { skip: notBuilt }, () => {
+  let portal;
+  before(async () => { portal = await startPortal(); });
+  after(() => portal?.stop());
+  beforeEach(() => {
+    portal.db = { web_session: [200, [member]] };
+    portal.google = {};
+    portal.called.length = 0;
+    portal.log = "";
+  });
+
+  describe("coming back from Google", () => {
+    const flow = { state: "made-up-state", nonce: "made-up-nonce", verifier: "made-up-verifier", locale: "ko" };
+    const code = "made-up-code";
+    const comeBack = (query = `state=${flow.state}&code=${code}`) =>
+      portal.get(`/api/auth/google/callback?${query}`, { cookie: `ssc_oauth=${encodeFlow(flow)}` });
+    const claims = { sub: "made-up-sub", email: "Hong@Example.test", email_verified: true, nonce: flow.nonce };
+    const session = ({ headers }) => headers.getSetCookie().find((cookie) => cookie.startsWith("ssc_session="));
+    /** What an organizer reads in the log. Nothing that belongs to the member may stand there. */
+    const logged = () => {
+      for (const secret of [code, flow.state, flow.nonce, flow.verifier, "made-up-secret", "made-up-sub", "example.test", "eyJ"]) {
+        assert.ok(!portal.log.toLowerCase().includes(secret.toLowerCase()), `the log holds ${secret}`);
+      }
+      return portal.log.split("\n").filter((line) => line.includes("[google-login]")).join("\n");
+    };
+
+    test("a member gets a session", async () => {
+      portal.google.token = async (asked) => {
+        assert.equal(asked.get("code"), code);
+        assert.equal(asked.get("code_verifier"), flow.verifier);
+        return { id_token: await portal.idToken(claims) };
+      };
+      portal.db.web_login = ({ p_email }) => { assert.equal(p_email, "hong@example.test"); return [200, "ok"]; };
+      const answer = await comeBack();
+      assert.equal(new URL(answer.location, portal.url).pathname, "/ko/server");
+      assert.match(session(answer), /^ssc_session=[\w-]{43}; .*HttpOnly/i);
+      assert.equal(logged(), "");
+    });
+
+    for (const [name, token, line] of [
+      ["Google refuses the site", [401, { error: "invalid_client", error_description: "eyJ" }], /token: 401 invalid_client/],
+      ["Google answers with a page", [200, "<html>eyJ"], /token: 200/],
+      ["Google puts something else in the place of the error", [400, { error: `eyJ ${code}` }], /token: 400/],
+      ["Google does not answer", silent, /token: \w+/],
+      ["the ID token is signed by somebody else", async () => ({ id_token: await portal.idToken(claims, (await generateKeyPair("RS256")).privateKey) }),
+        /id_token: ERR_JWS_SIGNATURE_VERIFICATION_FAILED/],
+      ["the ID token belongs to another sign-in", async () => ({ id_token: await portal.idToken({ ...claims, nonce: "another" }) }), /claims: invalid_token/],
+    ]) test(`${name}: the page says so and the log says why`, async () => {
+      portal.google.token = token;
+      const answer = await comeBack();
+      assert.equal(answer.status, 307);
+      assert.equal(session(answer), undefined);
+      const page = await portal.get(answer.location);
+      assert.equal(page.status, 200);
+      assert.match(page.main, /로그인 실패\. 재시도 필요\./);
+      assert.match(logged(), line);
+    });
+
+    test("a member who presses cancel is no failure, every other refusal is", async () => {
+      assert.match((await comeBack(`state=${flow.state}&error=access_denied`)).location, /login=cancelled/);
+      assert.equal(logged(), "");
+      assert.match((await comeBack(`state=${flow.state}&error=server_error`)).location, /login=failed/);
+      assert.match(logged(), /answer: server_error/);
+    });
+
+    test("a database that is away, one that reports an error and an unknown account are three answers", async () => {
+      portal.google.token = async () => ({ id_token: await portal.idToken(claims) });
+      for (const [answer, words] of [
+        [silent, /DB 연결 실패/], [unknownFunction, /DB 오류로 로그인 실패/], [[403, { code: "42501", message: "no" }], /DB 오류로 로그인 실패/],
+        [[200, "not_registered"], /등록된 부원 아님/],
+      ]) {
+        portal.db.web_login = answer;
+        const back = await comeBack();
+        assert.equal(session(back), undefined);
+        assert.match((await portal.get(back.location)).main, words);
+        logged();
+      }
+    });
+  });
+
+  test("a word in the address that every object knows is no message", async () => {
+    portal.db = { web_session: [200, [owner]], op_members: [200, []] };
+    for (const word of ["constructor", "toString", "__proto__"]) {
+      for (const path of [`/ko/server?login=${word}`, `/en/server?login=${word}`, `/ko/server/admin?result=${word}`]) {
+        assert.equal((await portal.get(path, { signedIn: true })).status, 200, path);
+      }
+    }
+  });
+
+  test("each page tells a database that is away from one that reports an error", async () => {
+    for (const path of ["/server", "/server/admin", "/server/records", "/server/records/1", "/server/equipment"]) {
+      const read = async (answer) => {
+        portal.db = { web_session: answer, web_records: answer, web_record: answer, web_equipment: answer };
+        return (await portal.get(`/ko${path}`, { signedIn: true })).main;
+      };
+      for (const answer of [silent, [503, { code: "PGRST001" }]]) {
+        const away = await read(answer);
+        assert.match(away, /연결 실패/, path);
+        assert.doesNotMatch(away, /DB 오류/, path);
+      }
+      const failed = await read([500, { code: "XX000", message: "made-up" }]);
+      assert.match(failed, /동아리 DB 오류 \(XX000\)\. 운영진에게 문의\./, path);
+      assert.doesNotMatch(failed, /연결 실패|made-up/, path);
+    }
+    portal.db = { web_session: [200, [owner]], op_members: unknownFunction };
+    for (const path of ["/ko/server", "/ko/server/admin"]) assert.match((await portal.get(path, { signedIn: true })).main, /동아리 DB 오류 \(PGRST202\)/, path);
+  });
+
+  test("a page of the records stays the same page while the database is away", async () => {
+    const path = "/ko/server/records?page=3&q=mychip";
+    portal.db.web_records = silent;
+    const away = await portal.get(path, { signedIn: true });
+    assert.equal(away.status, 200);
+    assert.match(away.main, /기록 서버 연결 실패/);
+    portal.db.web_records = records;
+    assert.match((await portal.get(path, { signedIn: true })).location, /\/ko\/server\/records\?q=mychip/); // there is one page only
+  });
+
+  test("the reservation card does not claim that reservations are open", async () => {
+    const { main } = await portal.get("/ko/server", { signedIn: true });
+    assert.match(main, /서버 예약/);
+    assert.doesNotMatch(main, />열림</);
+  });
+
+  test("the control page is there for a superadmin only", async () => {
+    portal.db = { web_session: [200, [superadmin]], op_cockpit: unknownFunction };
+    const early = await portal.get("/ko/server/control", { signedIn: true });
+    assert.equal(early.status, 200);
+    assert.match(early.main, /DB 함수 오류 \(PGRST202\)/);
+    portal.db = { web_session: [200, [owner]], op_cockpit: unknownFunction };
+    assert.equal((await portal.get("/ko/server/control", { signedIn: true })).status, 404);
+    portal.db = { web_session: [200, [owner]], op_cockpit: [403, { code: "42501", message: "no" }] };
+    assert.equal((await portal.get("/ko/server/control", { signedIn: true })).status, 404);
+    portal.db = { web_session: silent, op_cockpit: silent };
+    const away = await portal.get("/ko/server/control", { signedIn: true });
+    assert.equal(away.status, 200);
+    assert.doesNotMatch(away.main, /컨트롤/);
+  });
+});

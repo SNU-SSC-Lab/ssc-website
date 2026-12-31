@@ -13,6 +13,7 @@ export const portalCopy = {
     signInSoon: "로그인 준비 중. 서버 계정은 Slack에서 운영진에게 문의.",
     signOut: "로그아웃",
     hello: (name: string) => `${name || "부원"}님`,
+    dbError: (code: string) => `동아리 DB 오류 (${code}). 운영진에게 문의.`,
     cards: {
       account: "내 계정",
       reserve: "서버 예약",
@@ -29,7 +30,6 @@ export const portalCopy = {
     soon: "준비 중",
     reserveBody: "TCAD PC의 프로그램 자리와 메모리 예약. 예약한 시간에만 TCAD 실행 가능.",
     reserveOpen: "예약 화면 열기",
-    reserveReady: "열림",
     reservePoints: ["시작·종료 시각 직접 지정", "프로그램별 빈 자리 현황", "내 예약 연장·종료·취소"],
     recordsBody: "Notion과 Slack에서 복사한 동아리의 지난 활동.",
     recordsPoints: ["기수·종류별 목록과 검색", "발표 자료와 행사 사진", "마지막 날이 정해진 대회 팀의 대화"],
@@ -51,6 +51,7 @@ export const portalCopy = {
       cancelled: "로그인 취소.",
       failed: "로그인 실패. 재시도 필요.",
       unavailable: "서버 포털 DB 연결 실패. 잠시 후 재시도.",
+      db_error: "DB 오류로 로그인 실패. 운영진에게 문의.",
     } as Record<string, string>,
     adminTitle: "회원 관리",
     adminLead: "새 부원은 Slack 입장 알림의 [등록] 버튼으로 등록. 이 화면에서 본인보다 낮은 단계의 부원 정보 관리(빈 칸 저장 시 해당 항목 비움).",
@@ -87,6 +88,7 @@ export const portalCopy = {
     title: "Club Server Portal",
     lead: "For SSC members. Check your server account and reserve program seats and memory on the TCAD PC.",
     signInTitle: "Sign in",
+      db_error: "DB 오류로 저장 실패. 운영진에게 문의.",
     signInBody: "Use the Google account of the email in your Slack profile.",
     signIn: "Sign in with Google",
     signInNote: "There is no sign-up. Organizers register you once you join Slack.",
@@ -100,6 +102,7 @@ export const portalCopy = {
       admin: "Organizers",
       help: "Help",
     },
+    dbError: (code: string) => `The club database reported an error (${code}). Please tell an organizer.`,
     guides: "Guides",
     account: "Server account",
     assigned: "Assigned",
@@ -109,7 +112,6 @@ export const portalCopy = {
     soon: "Coming soon",
     reserveBody: "Reserve program seats and memory on the TCAD PC for the time you need. Programs run only inside a reservation.",
     reserveOpen: "Open reservations",
-    reserveReady: "Open",
     reservePoints: ["Choose your own start and end", "Live program seats", "Extend or cancel your own"],
     recordsBody: "What the club did, copied from Notion and Slack.",
     recordsPoints: ["Lists by generation and kind, with search", "Slides and event photos", "Chats of competition teams that have finished"],
@@ -138,6 +140,7 @@ export const portalCopy = {
     search: "Search name, email, account or division",
     filters: { all: "All", active: "Active", pending: "No account", operators: "Organizers", inactive: "Inactive" },
     columns: { member: "Member", role: "Tier", account: "Account", division: "Division", generation: "Gen", active: "Active", google: "Google", save: "" },
+      db_error: "Sign-in failed because the database reported an error. Please tell an organizer.",
     roles: { member: "Member", owner: "Owner", admin: "Admin", superadmin: "Superadmin" },
     divisionPlaceholder: "e.g. Digital",
     generationPlaceholder: "Gen",
@@ -165,7 +168,11 @@ export const portalCopy = {
 } satisfies Record<Locale, unknown>;
 
 export type PortalCopy = (typeof portalCopy)[Locale];
-export type AdminCopy = Omit<PortalCopy, "hello">;
+export type AdminCopy = Omit<PortalCopy, "hello" | "dbError">;
+
+/** Why a page has no data: the database reported the error `code`, or no answer came and `away` says so. */
+export const dbProblem = (locale: Locale, code: string | null | undefined, away: string) =>
+  code ? portalCopy[locale].dbError(code) : away;
 
 /** The copy without functions, for client components (functions cannot cross the server/client boundary). */
 export function plainCopy(copy: PortalCopy): AdminCopy {
@@ -174,6 +181,7 @@ export function plainCopy(copy: PortalCopy): AdminCopy {
 
 /** Counts for the organizer card and the member screen. */
 export function memberStats(members: { active: boolean; role: string; linux_account: string | null }[]) {
+      db_error: "Nothing was saved because the database reported an error. Please tell an organizer.",
   return {
     total: members.length,
     active: members.filter((m) => m.active).length,

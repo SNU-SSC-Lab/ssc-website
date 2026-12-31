@@ -43,8 +43,8 @@ npm run dev                      # http://localhost:3000
 npm run check:design
 npm run lint
 npx tsc --noEmit
-node --test tests/*.test.mjs
 npm run build
+node --test tests/*.test.mjs     # 포털의 시험은 만들어 둔 사이트를 켜서 본다
 ```
 
 공개 화면은 설정 없이 열린다. 서버 포털은 DB가 있어야 한다. `ssc-db` 저장소의 `dev/run.sh`로 일회용 DB를 띄워서 본다. 방법은 [서버 예약 화면](app/[locale]/server/reserve/README.md#로컬에서-실제-db로-보기)에 있다. 가짜 데이터로 보는 방법은 없다. DB가 필요한 시험은 DB가 없으면 건너뛴다.

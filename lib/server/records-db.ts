@@ -67,18 +67,18 @@ export type RecordAnswer = ClubRecord | { result: "not_found" };
 /** `removed` counts the days that ending a team deleted. */
 export type OwnerAnswer = { result: string; removed?: number };
 
-/**
- * Reads for a page. Null means that the database does not answer, and the page says so. Without a session, or with one
- * that ran out, the sign-in page comes.
- */
-export async function readAsMember<T>(locale: string, read: (hash: Buffer) => Promise<T>): Promise<T | null> {
+/** Without data, `code` is the error that the database reported, or null when no answer came. dbProblem() says it. */
+export type Read<T> = { data: T; code?: undefined } | { data: null; code: string | null };
+
+/** Reads for a page. Without a session, or with one that ran out, the sign-in page comes. */
+export async function readAsMember<T>(locale: string, read: (hash: Buffer) => Promise<T>): Promise<Read<T>> {
   const hash = await sessionHash();
   if (!hash) redirect(`/${locale}/server`);
   try {
-    return await read(hash);
+    return { data: await read(hash) };
   } catch (error) {
     if (error instanceof DbAuthError) redirect(`/${locale}/server`);
-    if (error instanceof DbUnavailableError) return null;
+    if (error instanceof DbUnavailableError) return { data: null, code: error.code };
     throw error;
   }
 }

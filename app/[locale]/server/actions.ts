@@ -60,7 +60,7 @@ export async function saveMember(formData: FormData) {
         if (!stillOwner) redirect(`/${locale}/server`);
         result = "forbidden";
       } else if (error instanceof DbUnavailableError) {
-        result = "unavailable";
+        result = error.code ? "db_error" : "unavailable";
       } else {
         throw error;
       }
