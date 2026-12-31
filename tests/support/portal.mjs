@@ -77,7 +77,9 @@ export async function startPortal({ port = 0 } = {}) {
       redirect: "manual", headers: { cookie: [signedIn && "ssc_session=made-up-session", cookie].filter(Boolean).join("; ") },
     });
     const html = await response.text();
-    return { status: response.status, location: response.headers.get("location"), headers: response.headers, html, main: /<main[^]*<\/main>/.exec(html)?.[0] ?? "" };
+    // a sheet whose question is answered later comes behind the page, and a script puts it in its place
+    const main = [/<main[^]*<\/main>/.exec(html)?.[0], ...html.match(/<div hidden id="S:[^]*?(?=<script)/g) ?? []].join("");
+    return { status: response.status, location: response.headers.get("location"), headers: response.headers, html, main };
   };
 
   for (let tries = 0; ; tries++) {
