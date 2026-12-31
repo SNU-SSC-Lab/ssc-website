@@ -127,6 +127,52 @@ describe("the server portal", { skip: notBuilt }, () => {
     assert.match((await portal.get(path, { signedIn: true })).location, /\/ko\/server\/records\?q=mychip/); // there is one page only
   });
 
+  describe("the talks in the list of records", () => {
+    const talk = { id: 5, kind: "chat", title: "대화방 하루치", happened_on: "2026-12-01", division: null, files: 0 };
+    const session = { id: 4, kind: "session", title: "세션 하나", happened_on: "2026-11-13", division: null, files: 0 };
+    /** ssc.web_records: `isRuled` for the version that leaves the talks out of a list without a kind. */
+    const list = (isRuled, isOrganizer) => ({ p_kind }) => {
+      const all = isRuled && !(isOrganizer && p_kind === "chat") ? [session] : [talk, session];
+      const found = all.filter(({ kind }) => kind === (p_kind ?? kind));
+      return [200, { ...records, kinds: isRuled && !isOrganizer ? ["session"] : ["chat", "session"], total: found.length, records: found,
+        teams: isOrganizer ? [] : null, ...(isRuled ? { left_out: ["chat"] } : {}) }];
+    };
+    const open = async (isRuled, isOrganizer, query = "") => {
+      portal.db = { web_session: [200, [isOrganizer ? owner : member]], web_records: list(isRuled, isOrganizer) };
+      return (await portal.get(`/ko/server/records${query}`, { signedIn: true })).main;
+    };
+    const elsewhere = /대화는 이 목록에 없음\. AI 도구\(ssc-search\)나 Q&amp;A 봇에서 검색\./;
+
+    test("a database without the rule lists them, and the page says nothing else", async () => {
+      for (const isOrganizer of [false, true]) {
+        const page = await open(false, isOrganizer);
+        assert.match(page, /대화방 하루치/);
+        assert.match(page, />전체</);
+        assert.doesNotMatch(page, /대화 제외 전체|목록에 없음/);
+        assert.match(await open(false, isOrganizer, "?kind=chat"), /대화방 하루치/);
+      }
+    });
+
+    test("a member reads where to search them, also at an old address", async () => {
+      const page = await open(true, false);
+      assert.match(page, elsewhere);
+      assert.match(page, /세션 하나/);
+      const old = await open(true, false, "?kind=chat");
+      assert.match(/<p class="empty-state">.*?<\/p>/.exec(old)[0], elsewhere);
+      assert.doesNotMatch(old, /조건에 맞는 기록 없음/);
+    });
+
+    test("an organizer finds them under their kind, and the other choice says that they are not in it", async () => {
+      const page = await open(true, true);
+      assert.match(page, />대화 제외 전체</);
+      assert.doesNotMatch(page, /대화방 하루치|목록에 없음/);
+      const talks = await open(true, true, "?kind=chat");
+      assert.match(talks, /대화방 하루치/);
+      assert.match(talks, />대화 제외 전체</);
+      assert.doesNotMatch(talks, /조건에 맞는 기록 없음|목록에 없음/);
+    });
+  });
+
   test("the reservation card does not claim that reservations are open", async () => {
     const { main } = await portal.get("/ko/server", { signedIn: true });
     assert.match(main, /서버 예약/);

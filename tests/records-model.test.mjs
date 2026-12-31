@@ -1,7 +1,7 @@
 // node --test tests/records-model.test.mjs
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { fieldRows, keyed, linesOf, listHref, pagesOf, readDay, readQuery, readRecordId, sizeText, textParts } from "../lib/records-model.mjs";
+import { fieldRows, keyed, linesOf, listHref, pagesOf, readDay, readQuery, readRecordId, sizeText, talksIn, textParts } from "../lib/records-model.mjs";
 
 describe("the text of a record", () => {
   const links = (text) => textParts(text).filter((part) => part.href).map((part) => part.href);
@@ -99,6 +99,14 @@ describe("the address of the list", () => {
   test("a page has 30 records", () => {
     assert.deepEqual([0, 1, 30, 31, 5000].map(pagesOf), [1, 1, 1, 2, 167]);
   });
+});
+
+test("the talks are where the database puts them, before and after its rule about them", () => {
+  const member = { teams: null }, organizer = { teams: [] };
+  assert.equal(talksIn({ ...member, kinds: ["chat", "session"] }), "listed");
+  assert.equal(talksIn({ ...organizer, kinds: ["chat", "session"] }), "listed");
+  assert.equal(talksIn({ ...member, kinds: ["session"], left_out: ["chat"] }), "elsewhere");
+  assert.equal(talksIn({ ...organizer, kinds: ["chat", "session"], left_out: ["chat"] }), "apart");
 });
 
 describe("what an address or a form names", () => {
