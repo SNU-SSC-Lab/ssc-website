@@ -177,9 +177,10 @@ export const canOperate = (member: SessionMember | null) => Boolean(member && is
 
 /** updateTag(PAPERS_TAG) after a change, so that a paper that was taken back also leaves the landing at once. */
 export const PAPERS_TAG = "papers";
+// Each deployment asks anew: a build finds the answers of the one before it, perhaps with a paper that was taken down since.
 // Short: the file of a replaced thumbnail leaves the disk in about a minute.
 const publicPapers = unstable_cache(async () => (await webPapers(null, { kind: null })).papers.flatMap((paper) => forVisitor(paper) ?? []),
-  ["public-papers"], { revalidate: 60, tags: [PAPERS_TAG] });
+  ["public-papers", process.env.VERCEL_DEPLOYMENT_ID ?? "local"], { revalidate: 60, tags: [PAPERS_TAG] });
 
 /** The newest public papers, at most 30, or none when the database does not answer or has no papers yet. */
 export async function latestPapers(limit: number, locale: Locale = "ko") {
