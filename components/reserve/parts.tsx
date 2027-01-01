@@ -137,6 +137,7 @@ export function answerText(copy: ReserveCopy, fmt: Fmt, state: ActionState, extr
     ...extra,
     at: typeof a.at === "string" ? fmt.at(a.at) : "",
     resource: typeof a.resource === "string" ? fmt.resource(a.resource) : "",
+    max_days: typeof a.max_days === "number" ? a.max_days : "",
     missing: typeof a.missing === "number" ? fmt.amount(String(a.resource), a.missing) : "",
     reason: typeof a.reason === "string" ? a.reason : "",
     closes_at: typeof a.closes_at === "string" ? fmt.time(a.closes_at) : "",
