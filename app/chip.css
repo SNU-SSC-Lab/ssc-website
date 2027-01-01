@@ -74,8 +74,12 @@ html[data-chip-drag], html[data-chip-drag] * { cursor: grabbing !important; user
 .chip-first { position: relative; height: var(--stage-h); overflow: clip; color: var(--lp-ink); touch-action: pan-y pinch-zoom; }
 .chip-first :focus-visible { outline-color: var(--lp-signal); }
 .chip-shade { position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(90deg, rgb(var(--lp-stage-rgb) / .98) 0, rgb(var(--lp-stage-rgb) / .95) max(36%, 497px), rgb(var(--lp-stage-rgb) / .7) max(46%, 590px), rgb(var(--lp-stage-rgb) / 0) max(62%, 720px)),
+  background: linear-gradient(90deg, rgb(var(--lp-stage-rgb) / .98) 0, rgb(var(--lp-stage-rgb) / .95) 36%, rgb(var(--lp-stage-rgb) / .7) 46%, rgb(var(--lp-stage-rgb) / 0) 62%),
               linear-gradient(0deg, rgb(var(--lp-stage-rgb) / .97) 90px, rgb(var(--lp-stage-rgb) / 0) 180px); }
+/* in a narrow window the text of the later scenes reaches further over the chip, so there the ground does too */
+.chip-shade::after { content: ""; position: absolute; inset: 0; opacity: 0; transition: opacity calc(var(--scene-ms) * 1ms);
+  background: linear-gradient(90deg, rgb(var(--lp-stage-rgb) / .9) 497px, rgb(var(--lp-stage-rgb) / .6) 590px, rgb(var(--lp-stage-rgb) / 0) 720px); }
+.chip-first:has(.chip-panel[data-on]:not(:first-child)) > .chip-shade::after { opacity: 1; }
 :root[data-theme="dark"] .chip-shade {
   background: linear-gradient(90deg, rgb(var(--lp-stage-rgb) / .94) 0, rgb(var(--lp-stage-rgb) / .8) 26%, rgb(var(--lp-stage-rgb) / .36) 46%, rgb(var(--lp-stage-rgb) / 0) 60%),
               linear-gradient(0deg, rgb(var(--lp-stage-rgb) / .86) 0, rgb(var(--lp-stage-rgb) / 0) 190px); }
@@ -189,6 +193,7 @@ html[data-chip-drag], html[data-chip-drag] * { cursor: grabbing !important; user
   .chip-stage > :is(.chip-stage__canvas, .chip-backdrop) { top: 78px; height: 400px; }
   html:not([data-chip="home"]) .chip-stage > .chip-stage__canvas, html[data-chip-fly] .chip-stage > .chip-stage__canvas { top: 0; height: 100svh; }
   .chip-first { height: auto; }
+  .chip-shade::after { content: none; }
   .chip-shade, :root[data-theme="dark"] .chip-shade { background: linear-gradient(180deg, rgb(var(--lp-stage-rgb) / 0) 378px, var(--lp-stage) 473px); }
   .chip-panel, .chip-panel:first-child { padding: 478px 24px 120px; }
   .chip-panel__in { width: auto; max-width: none; }
