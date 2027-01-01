@@ -7,7 +7,6 @@ import { useRef, useTransition, type FormEvent, type KeyboardEvent } from "react
 import { flushSync } from "react-dom";
 import type { PressAnswer, requestAction } from "@/app/[locale]/server/control/actions";
 import styles from "@/app/[locale]/server/control/control.module.css";
-import portal from "@/app/[locale]/server/portal.module.css";
 import { useKept } from "@/components/kept-state";
 import type { Fmt, OnAnswer } from "@/components/server-control";
 import type { ControlCopy } from "@/lib/control-copy";
@@ -15,8 +14,8 @@ import { fittingActions, isOpenRequest, lastRequest, withRequest } from "@/lib/c
 import { fill } from "@/lib/reserve-copy";
 import type { ControlAction, ControlMachine, ControlRequest, Program } from "@/lib/server/control-db";
 
-export const TONES: Record<string, string> = { failed: "amber", unknown: "muted", stopped: "muted", ok: "blue", idle: "muted" };
-export const REQUEST_TONES = { pending: "blue", taken: "blue", done: "blue", failed: "amber", expired: "muted", unanswered: "muted" };
+export const TONES: Record<string, string> = { failed: "warn", unknown: "muted", stopped: "muted", ok: "plain", idle: "muted" };
+export const REQUEST_TONES = { pending: "news", taken: "news", done: "plain", failed: "warn", expired: "muted", unanswered: "muted" };
 /** As much as the database keeps. */
 const REASON_LENGTH = 160;
 
@@ -25,7 +24,7 @@ export type RequestAction = typeof requestAction;
 export type Press = { request: RequestAction; onAnswer: OnAnswer } | null;
 
 export function RequestState({ copy, request: { state } }: { copy: ControlCopy; request: ControlRequest }) {
-  return <span className={`${portal.badge} ${styles.request}`} data-tone={REQUEST_TONES[state]} data-status={state}>{copy.requestStates[state]}</span>;
+  return <span className="st-tag" data-tone={REQUEST_TONES[state]} data-status={state}>{copy.requestStates[state]}</span>;
 }
 
 /** The short word of the machine after a failure, or what it means that there is no result. */
@@ -93,7 +92,7 @@ export function ProgramControl({ copy, fmt, machine, program, press }: {
 
   return <div ref={box} className={styles.control} role="group" aria-label={`${program.label}: ${copy.columns.action}`} tabIndex={-1}>
     {actions.length > 0 && <div className={styles.buttons}>
-      {actions.map((action) => <button key={action} type="button" className={portal.ghostButton} aria-expanded={open?.action === action}
+      {actions.map((action) => <button key={action} type="button" className="st-btn st-btn--small" aria-expanded={open?.action === action}
         disabled={isSending} onClick={() => toggle(action)}>{copy.actions[action]}</button>)}
     </div>}
 
@@ -101,19 +100,19 @@ export function ProgramControl({ copy, fmt, machine, program, press }: {
       <p>{fill(copy.targets[open.action], { program: program.label, machine: machine.name })}</p>
       <label>
         <span>{open.action === "stop" ? copy.reasonRequired : copy.reasonOptional}</span>
-        <input type="text" autoComplete="off" maxLength={REASON_LENGTH} required={open.action === "stop"}
+        <input type="text" className="st-field" autoComplete="off" maxLength={REASON_LENGTH} required={open.action === "stop"}
           value={open.reason} onChange={(event) => setDraft({ ...open, reason: event.target.value })} />
       </label>
       <div className={styles.buttons}>
-        <button type="submit" className={portal.saveButton} disabled={isSending || (open.action === "stop" && !open.reason.trim())}>
+        <button type="submit" className="st-btn st-btn--primary" disabled={isSending || (open.action === "stop" && !open.reason.trim())}>
           {isSending ? copy.sending : fill(copy.confirm, { action: copy.actions[open.action] })}
         </button>
-        <button type="button" className={portal.ghostButton} disabled={isSending} onClick={cancel}>{copy.cancel}</button>
+        <button type="button" className="st-btn" disabled={isSending} onClick={cancel}>{copy.cancel}</button>
       </div>
     </form>}
     {current?.refusal && <p className={styles.refusal} role="alert">{current.refusal}</p>}
 
-    <div className={portal.who}>
+    <div className={styles.who}>
       <span role="status">{last && <RequestState copy={copy} request={last} />}</span>
       {last && <span>{isWaiting
         ? fill(copy.waited, { action: copy.actions[last.action], age: fmt.passed(last.requested_at) })

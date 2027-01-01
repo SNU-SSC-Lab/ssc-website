@@ -1,32 +1,51 @@
-/* The control screen (Sheet). Tables, badges and messages come from portal.module.css. */
+/* The control screen: the sheets, the tables, a version that waits, and what can be asked of a program. The plan and what is
+   told beside it: control-plan.module.css. The parts are the ones of app/steel.css. */
 
-.screen { display: grid; gap: var(--sp-7); }
-.screen > * { min-width: 0; margin: 0; }
-.section { display: grid; gap: var(--sp-3); }
-.section > * { min-width: 0; }
-.section h2 { margin: 0; font-size: var(--fs-h3); letter-spacing: -.02em; overflow-wrap: anywhere; }
+.screen { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
 .head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); }
-.note { margin: 0; color: var(--muted); font-size: var(--fs-sm); font-weight: 400; }
+.head h2 { margin: 0; font-size: var(--fs-h4); letter-spacing: -.02em; overflow-wrap: anywhere; }
+.head > :last-child:not(h2) { margin-left: auto; }
+.machine > .head > :last-child { margin-left: 0; }
+.machine > .note { margin: var(--sp-1) 0 var(--sp-4); }
+.live { margin: 0; color: var(--muted); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+.old { margin-top: 14px; }
+.note { margin: 0; color: var(--muted); font-size: var(--fs-ui); font-weight: 400; line-height: 1.6; }
+.mono { font-family: var(--font-label); font-size: var(--fs-note); }
+.who { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.who > span { color: var(--muted); font-size: var(--fs-sm); }
+.who > :global(.st-tag) { justify-self: start; font-size: var(--fs-label); }
+.who > span:empty { display: none; }
 
-.table td { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
-.screen .table td [data-status][data-tone] { justify-self: start; margin-left: 0; color: var(--tone); font-size: var(--fs-micro); overflow-wrap: normal; }
+/* a state in a word: a fault is in the colour of a state, news in the colour of a choice, and what is off or not known steps back */
+.screen :global(.st-tag) { flex: none; white-space: nowrap; }
+.screen [data-tone="muted"] { color: var(--muted); }
+.screen [data-tone="news"] { border-color: var(--steel-choice); background: var(--steel-choice-fill); color: var(--ink); }
 .screen :is([data-status="unknown"], [data-status="unanswered"]) { border-style: dashed; }
 
-/* a version that waits, one that is being installed, and how the last one ended */
-.update { display: grid; gap: var(--sp-3); min-width: 0; padding: var(--sp-3); border: 1px solid var(--ink); font-size: var(--fs-sm); }
+/* ---- the open faults, and the versions that wait: each leads to its place on the plan */
+.alarms { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin: 14px 0 0; padding: 0; list-style: none; }
+.alarms button { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; min-height: 46px; padding: var(--sp-2) var(--sp-4); border: 1px solid var(--signal); border-left-width: 3px; background: var(--steel-inset); color: var(--ink); font-size: var(--fs-ui); text-align: left; cursor: pointer; }
+.alarms button[data-news] { border: 1px solid var(--steel-choice); background: var(--steel-choice-fill); }
+.alarms button:hover:enabled { border-color: var(--ink); }
+.alarms span { color: var(--signal); }
+.alarms [data-news] span { color: var(--ink); }
+
+/* ---- a version that waits, one that is being installed, and how the last one ended */
+.update { display: grid; gap: var(--sp-3); min-width: 0; font-size: var(--fs-ui); line-height: 1.6; }
 .update > *, .ending > * { min-width: 0; margin: 0; overflow-wrap: anywhere; }
-.update dl > div { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: var(--sp-2); padding: var(--sp-2) 0; border-top: 1px solid var(--line); }
-.update dt { color: var(--muted); font-size: var(--fs-label); }
+.update dl > div { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: var(--sp-3); padding: 9px 0; border-top: 1px solid var(--line); }
+.update dl > div:last-child { border-bottom: 1px solid var(--line); }
+.update dt { color: var(--muted); }
 .update dd { margin: 0; }
 .update dd ul { display: grid; gap: var(--sp-1); margin: 0; padding: 0; list-style: none; }
 .update a { white-space: nowrap; text-decoration: underline; text-underline-offset: 3px; }
-.commits { font-family: var(--font-mono); font-size: var(--fs-label); white-space: nowrap; }
+.commits { font-family: var(--font-label); font-size: var(--fs-note); white-space: nowrap; }
 .approval > div { display: grid; gap: var(--sp-3); }
 .approval p { margin: 0; }
-.approval button { min-height: 40px; }
+.approval > button { width: 100%; max-width: 420px; min-height: 50px; }
 .steps { display: grid; padding: 0; list-style: none; }
 .steps li { position: relative; padding: var(--sp-1) 0 var(--sp-1) 24px; color: var(--muted); }
-.steps li::before { content: ""; position: absolute; left: 4px; top: calc(var(--sp-1) + .45em); width: 9px; height: 9px; border: 1px solid var(--line-strong); background: var(--surface); }
+.steps li::before { content: ""; position: absolute; left: 4px; top: calc(var(--sp-1) + .45em); width: 9px; height: 9px; border: 1px solid var(--line-strong); }
 .steps li:not(:last-child)::after { content: ""; position: absolute; left: 8px; top: calc(var(--sp-1) + .45em + 9px); bottom: calc(-1 * var(--sp-1) - .45em); border-left: 1px solid var(--line-strong); }
 .steps li:is([data-is="past"], [data-is="now"]) { color: var(--ink); }
 .steps li:is([data-is="past"], [data-is="now"])::before { border-color: var(--ink); background: var(--ink); }
@@ -34,43 +53,49 @@
 .steps li[data-is="broken"]::before { border-color: var(--signal); background: var(--signal); }
 .steps li[data-is="now"] { font-weight: 600; }
 .steps li[data-is="now"]::before { outline: 1px solid var(--ink); outline-offset: 2px; }
-.ending { display: grid; gap: var(--sp-1); padding-left: var(--sp-3); border-left: 2px solid var(--line-strong); font-size: var(--fs-sm); }
-.ending[data-tone="blue"] { border-color: var(--ink); }
-.ending[data-tone="amber"] { border-color: var(--signal); }
+.ending { display: grid; gap: var(--sp-1); padding-left: var(--sp-3); border-left: 3px solid var(--line-strong); font-size: var(--fs-ui); }
+.ending[data-state="done"] { border-color: var(--steel-choice); }
+.ending:is([data-state="failed"], [data-state="refused"]) { border-color: var(--signal); }
 
-.passkey { display: grid; justify-items: start; gap: var(--sp-3); padding-top: var(--sp-3); font-size: var(--fs-sm); }
-.passkey p { margin: 0; }
-.passkey pre { max-width: 100%; margin: 0; padding: var(--sp-3); overflow-x: auto; border: 1px solid var(--line-strong); background: var(--paper); }
+/* ---- the passkeys */
+.passkey { display: grid; justify-items: start; gap: var(--sp-3); margin-top: var(--sp-4); }
+.passkey p { margin: 0; font-size: var(--fs-ui); }
+.passkey pre { max-width: 100%; margin: 0; padding: var(--sp-4); overflow-x: auto; background: var(--steel-inset); }
+
+/* ---- what can be asked of a program, and what became of the last request */
+.control { display: grid; justify-items: start; gap: var(--sp-3); }
+.buttons { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.buttons [aria-expanded="true"] { border-color: var(--steel-choice); background: var(--steel-choice-fill); }
+.form { display: grid; gap: var(--sp-3); width: 100%; min-width: 220px; padding: var(--sp-4); background: var(--steel-inset); font-size: var(--fs-ui); }
+.form p { margin: 0; overflow-wrap: anywhere; }
+.form label { display: grid; gap: 6px; font-size: var(--fs-sm); font-weight: 600; }
+.refusal { margin: 0; color: var(--signal); font-size: var(--fs-ui); }
+
+/* ---- the tables */
+.tableWrap { margin-top: 14px; overflow-x: auto; }
+.table { width: 100%; border-collapse: collapse; font-size: var(--fs-ui); font-variant-numeric: tabular-nums; }
+.table th { padding: 0 var(--sp-3) 10px 0; color: var(--muted); font-size: var(--fs-sm); font-weight: 400; text-align: left; white-space: nowrap; }
+.table td { min-width: 76px; height: 54px; padding: 10px var(--sp-3) 10px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.table tr > :last-child { padding-right: 0; }
+.ended summary { min-height: 44px; align-content: center; font-weight: 600; cursor: pointer; }
+.ended + .ended { margin-top: var(--sp-2); border-top: 1px solid var(--line); }
 
 /* what is only the last known state, or an old answer */
-.faded :is(td, strong, h2) { color: var(--muted); }
-.faded span[data-tone] { --tone: var(--muted); color: var(--muted); }
-
-/* what can be asked of a program, and what became of the last request */
-.control { display: grid; justify-items: start; gap: var(--sp-2); }
-.buttons { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
-.buttons button { min-height: 40px; padding: 0 var(--sp-3); cursor: pointer; }
-.buttons [aria-expanded="true"] { border-color: var(--ink); background: color-mix(in srgb, var(--ink) 10%, transparent); }
-.form { display: grid; gap: var(--sp-3); width: 100%; min-width: 260px; padding: var(--sp-3); border: 1px solid var(--line-strong); background: var(--paper); }
-.form p { margin: 0; overflow-wrap: anywhere; }
-.form label { display: grid; gap: var(--sp-1); }
-.form label span { color: var(--muted); font-size: var(--fs-label); }
-.refusal { margin: 0; color: var(--signal); }
-.screen .table td[data-label] .request { margin-left: 0; }
-@media (pointer: coarse) { .control :is(button, input) { min-height: 44px; } }
-
-.ended summary { min-height: 44px; align-content: center; font-size: var(--fs-sm); font-weight: 600; cursor: pointer; }
-.ended summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.faded :is(td, strong, h2, h3) { color: var(--muted); }
 
 @media (max-width: 900px) {
+  .table, .table tbody, .table tr { display: block; }
+  .table thead { display: none; }
+  .table tr { padding: var(--sp-3) 0; border-top: 1px solid var(--line); }
+  .table td { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-3); height: auto; padding: 5px 0; border: 0; }
+  .table td[data-label]::before { content: attr(data-label); flex: none; color: var(--muted); font-size: var(--fs-sm); }
   .table td:empty { display: none; }
-  .table td > div { text-align: right; justify-items: end; }
-  .table td:first-child > div { text-align: left; justify-items: start; }
-  .screen .table td [data-status][data-tone] { justify-self: end; }
-  .table .controlCell { display: grid; justify-items: stretch; }
-  .table .controlCell > div { text-align: left; justify-items: start; }
-  .screen .table td.controlCell [data-status][data-tone] { justify-self: start; }
-  .table .controlCell:not(:has(button, .request, .refusal)) { display: none; }
-  .resultCell::before { flex: none; }
+  .table td > div { justify-items: end; text-align: right; }
+  .table td:first-child > div { justify-items: start; text-align: left; }
+  .table .who > :global(.st-tag) { justify-self: end; }
+  .table .controlCell { display: grid; }
+  .table .controlCell > div, .table .controlCell .who { justify-items: start; text-align: left; }
+  .table .controlCell .who > :global(.st-tag) { justify-self: start; }
+  .table .controlCell:not(:has(button, .who > :not(:empty), .refusal)) { display: none; }
   .form { min-width: 0; }
 }

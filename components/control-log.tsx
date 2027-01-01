@@ -23,8 +23,8 @@ export function ControlLog({ copy, fmt, data, onPick }: { copy: ControlCopy; fmt
       label: incident.kind === "machine_silent" ? copy.silentMachine : incident.label, note: what.kind === "opened" ? fmt.reason(incident.reason) : null,
     };
   };
-  return <section className={styles.log} aria-labelledby="control-log">
-    <h2 id="control-log">{plan.log} <span className={control.note}>{plan.logNote}</span></h2>
+  return <section className={`st-sheet ${styles.log}`} aria-labelledby="control-log">
+    <div className={control.head}><h2 id="control-log">{plan.log}</h2><p className={control.live}>{plan.logNote}</p></div>
     {all.length === 0 ? <p className={control.note}>{plan.noLog}</p> : <ol tabIndex={0} aria-labelledby="control-log">{all.map((what) => {
       const { part, where, label, note } = tell(what);
       return <li key={what.id} data-kind={what.kind}>
