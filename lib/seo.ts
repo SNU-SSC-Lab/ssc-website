@@ -6,7 +6,7 @@ import type { Locale } from "./site-data";
 
 export const siteUrl = "https://www.snussc.com";
 export const siteName = "SNU SemiCon";
-export const publicSections = ["about", "programs", "schedule", "gallery", "news", "members", "contact"] as const;
+export const publicSections = ["about", "programs", "papers", "schedule", "gallery", "news", "members", "contact"] as const;
 
 export const homeMetadata = {
   ko: {
@@ -74,6 +74,12 @@ export function sectionMetadata(locale: Locale, section: (typeof publicSections)
         : "Meet SSC, a Seoul National University semiconductor community that learns, builds, and connects together.",
     },
     programs: { title: copy.nav.programs, description: copy.programSection.description },
+    papers: {
+      title: copy.nav.papers,
+      description: locale === "ko"
+        ? "서울대학교 반도체 동아리 SSC 부원의 논문, 포스터, 보고서를 모았습니다."
+        : "Papers, posters and reports by members of SSC, Seoul National University's semiconductor club.",
+    },
     schedule: {
       title: copy.nav.schedule,
       description: locale === "ko"

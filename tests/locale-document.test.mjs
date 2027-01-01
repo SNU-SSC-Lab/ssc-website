@@ -209,7 +209,7 @@ async function verifySeo(baseUrl) {
   }
 
   const production = "https://www.snussc.com";
-  const sections = ["", "/about", "/programs", "/schedule", "/gallery", "/news", "/members", "/contact"];
+  const sections = ["", "/about", "/programs", "/papers", "/schedule", "/gallery", "/news", "/members", "/contact"];
   const programs = ["study", "chip-design", "chip-design/mychip-2026-fall", "process-device", "technical-workshop", "industry-visit"];
   const paths = [...["ko", "en"].flatMap((locale) => [
     ...sections.map((section) => `/${locale}${section}`),
