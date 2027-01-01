@@ -198,7 +198,7 @@ textarea.st-field { padding-block: 10px; line-height: 1.6; resize: vertical; }
 .st-bar__actions > :not(.st-bar__who) { flex: none; }
 /* 로그인한 사람: 이름과 소속만. 누르는 것이 아니다. 좁으면 이름이 줄고 소속은 남는다 */
 .st-bar__who { display: flex; min-width: 0; margin: 0 6px 0 0; font-size: var(--fs-ui); white-space: pre; }
-.st-bar__who b { overflow: hidden; text-overflow: ellipsis; font-weight: 700; }
+.st-bar__who b { overflow: hidden; padding-right: 1px; text-overflow: ellipsis; font-weight: 700; }
 .st-bar__who span { flex: none; color: var(--steel-bar-muted); }
 .st-bar__member { border-radius: var(--radius-control); display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; font-weight: 600; white-space: nowrap; transition: opacity var(--t-ui); }
 .st-bar__fill:hover { opacity: .88; }
@@ -250,7 +250,7 @@ textarea.st-field { padding-block: 10px; line-height: 1.6; resize: vertical; }
 }
 @media (max-width: 560px) {
   .st-bar__in { gap: clamp(8px, 2.4vw, 12px); }      /* everything fits down to 320px: the logo gives way */
-  .st-bar .wordmark { flex: 0 99 118px; width: auto; min-width: 64px; }
+  .st-bar .wordmark { flex: 0 9999 118px; width: auto; min-width: 64px; }
   .st-bar__actions { gap: clamp(4px, 1.4vw, 6px); }
   .st-bar__member { padding: 0 clamp(7px, 2.8vw, 12px); font-size: var(--fs-sm); letter-spacing: -.01em; }
   .st-bar__who { margin-right: 2px; font-size: var(--fs-sm); letter-spacing: -.01em; }
