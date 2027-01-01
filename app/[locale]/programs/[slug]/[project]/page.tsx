@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { FlagshipPage } from "@/components/flagship";
 import { ProjectsPage } from "@/components/projects-page";
+import { FLAGSHIP_SLUG, flagship } from "@/data/flagship";
 import { projectList } from "@/data/projects";
 import { localizedMetadata } from "@/lib/seo";
 import { isLocale, locales } from "@/lib/site-data";
@@ -11,23 +13,23 @@ type RouteProps = { params: Promise<{ locale: string; slug: string; project: str
 const PROGRAM = "chip-design";
 
 export function generateStaticParams() {
-  return locales.flatMap((locale) => projectList.map((project) => ({ locale, slug: PROGRAM, project: project.slug })));
+  return locales.flatMap((locale) => [...projectList.map(({ slug }) => slug), FLAGSHIP_SLUG].map((project) => ({ locale, slug: PROGRAM, project })));
 }
 
 async function resolve(params: RouteProps["params"]) {
   const { locale, slug, project: projectSlug } = await params;
-  const project = projectList.find((p) => p.slug === projectSlug);
-  if (!isLocale(locale) || slug !== PROGRAM || !project) notFound();
+  const project = projectList.find((p) => p.slug === projectSlug) ?? null;                 // null: the three large projects
+  if (!isLocale(locale) || slug !== PROGRAM || (!project && projectSlug !== FLAGSHIP_SLUG)) notFound();
   return { locale, project };
 }
 
 export async function generateMetadata({ params }: RouteProps): Promise<Metadata> {
   const { locale, project } = await resolve(params);
+  if (!project) return localizedMetadata(locale, `/programs/${PROGRAM}/${FLAGSHIP_SLUG}`, flagship.title[locale], flagship.lead[locale]);
   return localizedMetadata(locale, `/programs/${PROGRAM}/${project.slug}`, `${project.name} ${project.term[locale]}`, project.summary[locale]);
 }
 
 export default async function ProjectRoute({ params }: RouteProps) {
   const { locale, project } = await resolve(params);
-  // one project so far, so one page; the next project adds its own component here
-  return <ProjectsPage locale={locale} project={project} />;
+  return project === null ? <FlagshipPage locale={locale} /> : <ProjectsPage locale={locale} project={project} />;
 }

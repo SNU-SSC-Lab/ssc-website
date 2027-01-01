@@ -130,7 +130,9 @@ export function ChipStage({ children }: { children: React.ReactNode }) {
     scrollTo({ top: 0, behavior: "instant" });
     router.push(href, { scroll: false });
     const until = performance.now() + 4000;
-    while (pathRef.current !== href && performance.now() < until) await sleep(30);
+    const [path, part] = href.split("#");
+    while (pathRef.current !== path && performance.now() < until) await sleep(30);
+    if (part) document.getElementById(part)?.scrollIntoView({ behavior: "instant" });
   }, [router]);
 
   const openPage = useCallback(async (block: Block, href: string, fast: boolean) => {
@@ -165,7 +167,7 @@ export function ChipStage({ children }: { children: React.ReactNode }) {
   const intercept = useCallback((event: { preventDefault(): void }, href: string) => {
     const engine = engineRef.current;
     const toSlug = slugOf(href);
-    if (!engine || busy.current || href === pathRef.current) return;
+    if (!engine || busy.current || href.split("#")[0] === pathRef.current) return;
     const target = toSlug ? blockFor(toSlug, engine.modules) : null;
     const fromHome = slugOf(pathRef.current) === "";
     if (toSlug && !target) return;                       // a page with no place on the chip: plain navigation

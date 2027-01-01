@@ -4,9 +4,11 @@ import { SscWordmark } from "@/components/brand/ssc-wordmark";
 import { ChipLink } from "@/components/chip/chip-link";
 import { HomeReveal } from "@/components/chip/home-reveal";
 import { HomeScenes } from "@/components/chip/home-scenes";
+import { FlagshipCards } from "@/components/flagship";
 import { MemberButton } from "@/components/chip/member-button";
 import { SiteHeader } from "@/components/site-header";
 import { UpcomingSchedule } from "@/components/upcoming-schedule";
+import { flagship } from "@/data/flagship";
 import { plan } from "@/data/plan";
 import { projects, STEPS, type Project } from "@/data/projects";
 import { storyCopy } from "@/lib/chip/story-copy";
@@ -149,6 +151,11 @@ export function HomePage({ locale, papers }: { locale: Locale; papers: HomePaper
               </div>
             </article>
           </div>
+        </section>
+        <section className={styles.flagship} aria-labelledby="flagship-title">
+          <h2 id="flagship-title">{flagship.title[locale]}</h2>
+          <p>{flagship.short[locale]}</p>
+          <FlagshipCards locale={locale} />
         </section>
         {plan.goals.length > 0 && <section className={styles.plan} aria-labelledby="plan-title">
           <div>
