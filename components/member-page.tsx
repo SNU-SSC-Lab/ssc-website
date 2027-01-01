@@ -5,6 +5,7 @@ import { Page, PageHead } from "@/components/steel";
 import { guides } from "@/content/guides";
 import { showControlLink } from "@/lib/control-model.mjs";
 import { equipmentCopy } from "@/lib/equipment-copy";
+import { signedAs } from "@/lib/member-nav";
 import { papersCopy } from "@/lib/papers-copy";
 import { portalCopy } from "@/lib/portal-copy";
 import { fill } from "@/lib/reserve-copy";
@@ -50,7 +51,7 @@ async function PaperNote({ locale }: { locale: Locale }) {
 }
 
 /** A note stands only where the page asks the same question for itself: a page must not cost more questions for its menu. */
-const asks = (current: string, path: string) => current === "/server" || current === path;
+const asks = (current: string, path: string) => current === "/server" || current === "/server/me" || current === path;
 
 function MemberRail({ locale, member, current }: { locale: Locale; member: SessionMember; current: string }) {
   const { menu, signOut: signOutText } = portalCopy[locale];
@@ -60,6 +61,7 @@ function MemberRail({ locale, member, current }: { locale: Locale; member: Sessi
   return <nav className="st-sheet st-rail" aria-label={menu.name}>
     <ul>
       {link("/server", menu.home)}
+      {link("/server/me", menu.me)}
       {link("/server/reserve", menu.reserve, asks(current, "/server/reserve") && member.linux_account && <ReserveNote locale={locale} />)}
       {link("/server/equipment", menu.boards, asks(current, "/server/equipment") && <BoardNote locale={locale} />)}
     </ul>
@@ -98,7 +100,7 @@ type MemberPageProps = {
 
 /** The frame of the member pages: a low head, the menu at the left, sheets at the right. */
 export function MemberPage({ locale, path, member, id, title, crumb, lead, spec, aside, children }: MemberPageProps) {
-  return <Page locale={locale} path={path} member={member ? member.display_name || portalCopy[locale].menu.nameless : member}>
+  return <Page locale={locale} path={path} member={signedAs(locale, member)}>
     <PageHead size="member" id={id} title={title} lead={lead} spec={spec}
       crumb={crumb ?? <Link href={`/${locale}/server`}>{portalCopy[locale].title}</Link>}>{aside}</PageHead>
     <div className="st-body"><div className={`st-wrap st-body__in st-body__in--member${member ? " st-member" : ""}`}>

@@ -1,13 +1,14 @@
 import type { ReactNode } from "react";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import type { Signed } from "@/lib/member-nav";
 import type { Locale } from "@/lib/site-data";
 
 // The frame of every page but the landing: one steel plate, traces cut into its top, a grid cut into the rest.
 // Text stands on sheets (.st-sheet), never on the steel itself; only a page's title does. DESIGN_SYSTEM.md §6.
 
-/** `member` is the signed-in member's name on pages that know it; without it the menu bar asks for it. */
-export function Page({ locale, path, member, children }: { locale: Locale; path: string; member?: string | null; children: ReactNode }) {
+/** `member` is who is signed in on pages that know it (signedAs); without it the menu bar asks for it. */
+export function Page({ locale, path, member, children }: { locale: Locale; path: string; member?: Signed | null; children: ReactNode }) {
   return <div className="st-page">
     <SiteHeader locale={locale} path={path} member={member} />
     <main>{children}</main>

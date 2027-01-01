@@ -45,6 +45,11 @@ test("every entry of the menu has its place on the chip", () => {
   const menu = readFileSync(new URL("../lib/nav-groups.ts", import.meta.url), "utf8").match(/"\/[\w/-]+"/g).map((href) => href.slice(1, -1));
   assert.equal(menu.length, 9);
   for (const href of menu) assert.ok(PAGE_TARGETS[slugOf(`/ko${href}`)], href);
+  // the groups of a member, without the screens of organizers, whose addresses are in no public script
+  const own = ["/server", "/server/me", "/server/reserve", "/server/equipment", "/server/records", "/server/papers", "/server/guides/tcad"];
+  assert.equal(new Set(own.map((href) => slugOf(`/ko${href}`))).size, own.length, "two of them share a place");
+  for (const href of own) assert.ok(PAGE_TARGETS[slugOf(`/ko${href}`)], href);
+  for (const href of ["/server/admin", "/server/control", "/server/constructor"]) assert.equal(slugOf(`/ko${href}`), "server", href);
 });
 
 test("every page lands on its own part of the chip (frames do not overlap; the gallery is the whole die)", () => {

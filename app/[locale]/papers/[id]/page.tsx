@@ -7,6 +7,7 @@ import { PaperOperator } from "@/components/paper-operator";
 import styles from "@/components/papers.module.css";
 import { Page, PageBody, PageHead } from "@/components/steel";
 import { dotted, fileHref, titleOf, venuesOf } from "@/lib/papers-model.mjs";
+import { signedAs } from "@/lib/member-nav";
 import { paperProjects, papersCopy } from "@/lib/papers-copy";
 import { readRecordId } from "@/lib/records-model.mjs";
 import { fill } from "@/lib/reserve-copy";
@@ -41,7 +42,7 @@ export default async function PaperPage({ params }: RouteProps) {
   const { locale, id } = await readRoute(params);
   const copy = papersCopy[locale];
   const { member, found, code } = await paperNow(id);
-  const page = { locale, path: `/papers/${id}`, member: member?.display_name ?? null };
+  const page = { locale, path: `/papers/${id}`, member: signedAs(locale, member) };
   const back = <Link className={styles.back} href={`/${locale}/papers`}>← {copy.detail.back}</Link>;
   if (found === null) notFound();
   if (!found) return <Page {...page}>

@@ -1,31 +1,15 @@
-"use client";
-
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import type { Signed } from "@/lib/member-nav";
 import type { Locale } from "@/lib/site-data";
 
 const copy = {
-  ko: { signIn: "멤버 로그인", page: "멤버 페이지" },
-  en: { signIn: "Member sign-in", page: "Member page" },
+  ko: { signIn: "멤버 로그인", member: "SSC 멤버", executive: "SSC 임원" },
+  en: { signIn: "Member sign-in", member: "SSC member", executive: "SSC executive" },
 } as const;
 
-// kept while the visitor moves from page to page, so the button does not change its text on each of them
-let known: string | null = null;
-
-/** The way into the member pages: a filled button for a visitor, the member's name once signed in. */
-export function MemberLink({ locale, member }: { locale: Locale; member?: string | null }) {
-  const [asked, setAsked] = useState<string | null>(null);
-  useEffect(() => {
-    if (member !== undefined) { known = member; return; }
-    let gone = false;
-    const show = (name: string | null) => { known = name; if (!gone) setAsked(name); };
-    if (known) queueMicrotask(() => show(known));
-    fetch("/api/session").then((r) => (r.ok ? r.json() : null)).then((r) => { if (r) show(r.name); }, () => {});
-    return () => { gone = true; };
-  }, [member]);
-  const name = member === undefined ? asked : member;
+/** The right end of the menu bar: the way to the sign-in, or who is signed in. The ways of a member are in the menu. */
+export function MemberLink({ locale, signed }: { locale: Locale; signed: Signed | null }) {
   const text = copy[locale];
-  return <Link prefetch={false} href={`/${locale}/server`} className={`st-bar__member ${name ? "st-bar__outline" : "st-bar__fill"}`}>
-    {name ? <><i aria-hidden="true" /><span className="st-bar__name">{name}<span aria-hidden="true"> · </span></span>{text.page}</> : text.signIn}
-  </Link>;
+  if (signed) return <p className="st-bar__who"><b>{signed.name}</b><span> / {signed.isExecutive ? text.executive : text.member}</span></p>;
+  return <Link prefetch={false} href={`/${locale}/server`} className="st-bar__member st-bar__fill">{text.signIn}</Link>;
 }

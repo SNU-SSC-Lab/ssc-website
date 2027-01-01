@@ -41,6 +41,7 @@ PostgreSQL TCP connection or hold a database password.
 | `SSC_DB_SITE_KEY` | In prod | Sent as `X-SSC-Site-Key` to pass the `nginx` front-door check (omit for local `dev/run.sh`) |
 | `SSC_DB_FILES_URL` | For files | The outer address of the same `nginx`, without a path. Browsers get the files of the records from it (`https://`, or `http://` for `localhost`) |
 | `SSC_DB_FILES_KEY` | For files | The 64 letters of `/etc/ssc-db/nginx-files-key.map`. They sign the addresses of the files |
+| `SSC_HELP_URL` | No | Where "문의와 제보" of my page opens: the Slack conversation with whoever answers for the site, `https://slack.com/app_redirect?channel=<user id>`. Without it the page only copies the form |
 
 Without the two `FILES` variables the records screen shows its texts, and no file can be opened.
 

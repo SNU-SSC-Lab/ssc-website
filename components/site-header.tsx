@@ -4,6 +4,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useSigned } from "@/components/use-signed";
+import type { Signed } from "@/lib/member-nav";
 import { getNavGroups } from "@/lib/nav-groups";
 import type { Locale } from "@/lib/landing-data";
 import { getHomeUiCopy } from "@/lib/home-ui-copy.mjs";
@@ -46,7 +48,7 @@ function getServerThemePreferenceSnapshot() {
 }
 
 
-export function SiteHeader({ locale, path = "", member }: { locale: Locale; path?: string; member?: string | null }) {
+export function SiteHeader({ locale, path = "", member }: { locale: Locale; path?: string; member?: Signed | null }) {
   const ui = getHomeUiCopy(locale);
   const other = locale === "ko" ? "en" : "ko";
   const safePath = path.startsWith("/") && !path.startsWith("//") ? path : "";
@@ -88,9 +90,13 @@ export function SiteHeader({ locale, path = "", member }: { locale: Locale; path
   }, [menuOpen]);
   // Three groups instead of a long row; the logo is the way home. Every link stays in the page (CSS shows a
   // group on hover, focus or click), so crawlers and the navigation test still see all of them.
-  const groups = getNavGroups(locale);
+  // A member finds the member pages in two groups of their own after them. Then the small lines of the public groups go:
+  // five names are enough to read in one row.
+  const signed = useSigned(locale, member);
+  const groups = [...getNavGroups(locale).map((group) => ({ ...group, category: signed ? null : GROUPS[group.key].category, isPublic: true, more: undefined })),
+    ...(signed?.groups ?? []).map((group) => ({ ...group, category: null, isPublic: false }))];
   // the longest address that leads to this page: /programs/chip-design belongs to the projects, not to the programs
-  const current = groups.flatMap((group) => group.items.map(([href]) => href))
+  const current = groups.flatMap(({ items, more }) => [...items, ...(more?.items ?? [])].map(([href]) => href))
     .filter((href) => safePath === href || safePath.startsWith(`${href}/`)).sort((a, b) => b.length - a.length)[0];
   const follow = () => { setMenuOpen(false); setOpenGroup(null); };
   const otherLanguage = (className: string) => <Link className={className} href={`/${other}${safePath}`} hrefLang={other} onClick={() => { rememberLocale(other); setMenuOpen(false); }}
@@ -106,21 +112,23 @@ export function SiteHeader({ locale, path = "", member }: { locale: Locale; path
         {/* always above the fold: load it up front, never lazily (phones sometimes never started the lazy load) */}
         <Image src="/images/brand/wordmark.png" alt="SNU SemiCon" width={640} height={119} sizes="180px" preload loading="eager" />
       </Link>
-      <nav id="primary-navigation" ref={navRef} className={`st-nav${menuOpen ? " is-open" : ""}`} aria-label={ui.primaryNavigation}>
+      <nav id="primary-navigation" ref={navRef} className={`st-nav${menuOpen ? " is-open" : ""}${signed ? " st-nav--member" : ""}`} aria-label={ui.primaryNavigation}>
         {groups.map((group) => {
           const open = openGroup === group.key;
-          return <div key={group.key} className={`st-nav__group${open ? " is-open" : ""}${group.items.some(([href]) => href === current) ? " is-current" : ""}`}
+          const link = ([href, label]: [string, string]) => <Link key={href} href={`/${locale}${href}`} prefetch={group.isPublic ? undefined : false}
+                aria-current={href === current ? "page" : undefined} onClick={follow}
+                onNavigate={(e) => chip.intercept(e, `/${locale}${href}`)}
+                onMouseEnter={() => chip.hover(slugOf(`/${locale}${href}`))} onMouseLeave={() => chip.hover(null)}>{label}</Link>;
+          return <div key={group.key} className={`st-nav__group${open ? " is-open" : ""}${[...group.items, ...(group.more?.items ?? [])].some(([href]) => href === current) ? " is-current" : ""}${group.isPublic ? "" : " st-nav__group--own"}`}
                       onMouseEnter={() => enterGroup(group.key)} onMouseLeave={leaveGroup}>
             <button type="button" className="st-nav__toggle" aria-expanded={open} aria-controls={`nav-${group.key}`}
                     onClick={() => setOpenGroup(open ? null : group.key)}>
-              {group.label}<small aria-hidden="true">{GROUPS[group.key].category}</small>
+              {group.label}{group.category && <small aria-hidden="true">{group.category}</small>}
             </button>
             <p className="st-nav__label" aria-hidden="true">{group.label}</p>
             <div id={`nav-${group.key}`} className="st-nav__menu">
-              {group.items.map(([href, label]) => <Link key={href} href={`/${locale}${href}`}
-                aria-current={href === current ? "page" : undefined} onClick={follow}
-                onNavigate={(e) => chip.intercept(e, `/${locale}${href}`)}
-                onMouseEnter={() => chip.hover(slugOf(`/${locale}${href}`))} onMouseLeave={() => chip.hover(null)}>{label}</Link>)}
+              {group.items.map(link)}
+              {group.more && <><p>{group.more.label}</p>{group.more.items.map(link)}</>}
             </div>
           </div>;
         })}
@@ -128,7 +136,7 @@ export function SiteHeader({ locale, path = "", member }: { locale: Locale; path
       </nav>
       <div className="st-bar__actions">
         {/* the landing's first screen has the sign-in button itself */}
-        {safePath !== "" && <MemberLink locale={locale} member={member} />}
+        {(safePath !== "" || signed) && <MemberLink locale={locale} signed={signed} />}
         <button type="button" className="st-bar__icon st-bar__outline" onClick={() => setSelectedTheme(dark ? "light" : "dark")} aria-label={dark ? ui.switchToLight : ui.switchToDark}>
           <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18"><circle cx="9" cy="9" r="7" fill="none" stroke="currentColor" strokeWidth="1.6" /><path d="M9 2 A7 7 0 0 1 9 16 Z" fill="currentColor" /></svg>
         </button>

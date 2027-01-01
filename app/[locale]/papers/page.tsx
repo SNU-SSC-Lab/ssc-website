@@ -6,6 +6,7 @@ import styles from "@/components/papers.module.css";
 import { Page, PageBody, PageHead } from "@/components/steel";
 import { WorkTabs } from "@/components/work-tabs";
 import { PAPER_KINDS, dotted, papersHref, readPapersQuery, thumbOf, titleOf, venuesOf } from "@/lib/papers-model.mjs";
+import { signedAs } from "@/lib/member-nav";
 import { papersCopy } from "@/lib/papers-copy";
 import { pagesOf } from "@/lib/records-model.mjs";
 import { fill } from "@/lib/reserve-copy";
@@ -36,7 +37,7 @@ export default async function PapersPage({ params, searchParams }: RouteProps) {
     <Link className={`st-chip ${styles.chip}`} prefetch={false} scroll={false} aria-current={kind === asked.kind ? "page" : undefined} href={papersHref(locale, { kind })}>{label}</Link>
   </li>;
 
-  return <Page locale={locale} path="/papers" member={member?.display_name ?? null}><div className={styles.shelf}>
+  return <Page locale={locale} path="/papers" member={signedAs(locale, member)}><div className={styles.shelf}>
     <PageHead id="papers-title" above={<WorkTabs locale={locale} current="papers" />} title={copy.title} lead={copy.description}>
       {member && data && <Link className={`st-btn st-btn--large st-btn--primary ${styles.register}`} prefetch={false} href={`/${locale}/server/papers?new=1`}>{copy.register}</Link>}
     </PageHead>
