@@ -1,19 +1,17 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { PageHead } from "@/components/page-head";
-import { SectionPage } from "@/components/section-pages";
+import { MemberPage, equipmentNow } from "@/components/member-page";
 import { ServerEquipment } from "@/components/server-equipment";
-import { equipmentCopy } from "@/lib/equipment-copy";
-import { memberOptions } from "@/lib/equipment-model.mjs";
+import { equipmentCopy, type EquipmentCopy } from "@/lib/equipment-copy";
+import { dayParts, isLate, memberOptions } from "@/lib/equipment-model.mjs";
 import { isOwnerOrAbove, roleRank } from "@/lib/member-roles.mjs";
-import { dbProblem, portalCopy } from "@/lib/portal-copy";
-import { listMembers, sessionMember } from "@/lib/server/db";
-import { webEquipment } from "@/lib/server/equipment-db";
+import { dbProblem } from "@/lib/portal-copy";
+import { fill } from "@/lib/reserve-copy";
+import { listMembers } from "@/lib/server/db";
+import type { EquipmentAnswer } from "@/lib/server/equipment-db";
 import { readAsMember } from "@/lib/server/records-db";
+import { currentMember, memberIfKnown } from "@/lib/server/session";
 import { isLocale } from "@/lib/site-data";
-import shared from "../records/records.module.css";
-import styles from "./equipment.module.css";
 
 type RouteProps = { params: Promise<{ locale: string }> };
 
@@ -30,28 +28,30 @@ export default async function EquipmentPage({ params }: RouteProps) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const copy = equipmentCopy[locale];
-  const portal = portalCopy[locale];
   const { data: ready, code } = await readAsMember(locale, async (hash) => {
-    const session = sessionMember(hash);
+    const session = currentMember();
     const [data, me, members] = await Promise.all([
-      webEquipment(hash), session, session.then((member) => (member && isOwnerOrAbove(member.role) ? listMembers(hash) : [])),
+      equipmentNow(), session, session.then((member) => (member && isOwnerOrAbove(member.role) ? listMembers(hash) : [])),
     ]);
-    if (!me) redirect(`/${locale}/server`);
+    if (!data || !me) redirect(`/${locale}/server`);
     return {
-      data, owner: isOwnerOrAbove(me.role), admin: roleRank(me.role) >= roleRank("admin"),
+      data, me, owner: isOwnerOrAbove(me.role), admin: roleRank(me.role) >= roleRank("admin"),
       members: memberOptions(members),
     };
   });
 
-  return <SectionPage locale={locale} path="/server/equipment">
-    <PageHead id="equipment-title"
-      label={<><Link className="ds-back" href={`/${locale}/server`} aria-label={`${portal.kicker}: ${portal.back}`}>{portal.kicker}</Link> / {copy.crumb}</>}
-      title={copy.title} lead={copy.lead} />
-    <section className={`section-v2 ${shared.page}`}>
-      <div className={`container ${styles.screen}`}>
-        {ready ? <ServerEquipment {...ready} copy={copy} locale={locale} version={crypto.randomUUID()} />
-          : <p className={shared.alert} role="alert">{dbProblem(locale, code, copy.dbDown)}</p>}
-      </div>
-    </section>
-  </SectionPage>;
+  return <MemberPage locale={locale} path="/server/equipment" member={ready ? ready.me : await memberIfKnown()} id="equipment-title" title={copy.title} lead={copy.lead}
+    spec={ready ? facts(copy, ready.data) : undefined}>
+    {ready ? <ServerEquipment data={ready.data} owner={ready.owner} admin={ready.admin} members={ready.members} copy={copy} locale={locale} version={crypto.randomUUID()} />
+      : <p className="st-note" role="alert">{dbProblem(locale, code, copy.dbDown)}</p>}
+  </MemberPage>;
+}
+
+/** What I have and when the first of it goes back. */
+function facts(copy: EquipmentCopy, { my_reservations: mine, today }: EquipmentAnswer) {
+  const { spec } = copy;
+  if (mine.length === 0) return [[spec.mine, spec.none]];
+  const first = mine.reduce((a, b) => (b.ends_on < a.ends_on ? b : a)), { m, d, weekday } = dayParts(first.ends_on);
+  const state = isLate(first, today) ? copy.overdue : mine.length > 1 ? fill(spec.many, { n: mine.length }) : copy.statuses[first.status];
+  return [[spec.mine, state], [spec.until, fill(copy.dayFormat, { m, d, w: copy.weekdays[weekday] })]];
 }

@@ -1,84 +1,89 @@
-/* The plan of the machines (Sheet, DESIGN_SYSTEM.md §7 "평면도"). One grid of six columns runs through every machine, so that
-   a line between two of them is straight. --edge is what stands between the plan's edge and the first cell. */
+/* The plan of the machines (DESIGN_SYSTEM.md §7 "평면도"), what is told beside it, and the log. One grid of six columns runs
+   through every machine, so that a line between two of them is straight. lib/control-map.mjs counts on these gaps. */
 
-.stage { display: grid; grid-template-columns: minmax(0, 1fr) 296px; align-items: start; gap: var(--sp-5); }
-.plan { --gap: 18px; --in: 14px; --between: 40px; position: relative; display: grid; gap: 44px; min-width: 0; padding: var(--sp-4); border: 1px solid var(--line-strong); background: var(--paper); }
+.stage { display: grid; grid-template-columns: minmax(0, 1fr) 278px; align-items: stretch; gap: 24px; }
+.sheet { align-self: start; padding: 20px 14px; }
+.plan { --gap: 14px; --in: 8px; --pad: 16px; --between: 28px; position: relative; display: grid; gap: 36px; min-width: 0; }
 .plan button, .inspector button, .log button { cursor: pointer; }
 
 /* the bar above it: which signals to follow, and the plan or the tables */
-.bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-3) var(--sp-5); }
-.choices { display: flex; flex-wrap: wrap; }
-.choices button { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: 40px; margin-left: -1px; padding: 0 var(--sp-3); border: 1px solid var(--line-strong); background: transparent; color: var(--ink); font-size: var(--fs-label); font-weight: 600; cursor: pointer; transition: background var(--t-ui), color var(--t-ui); }
-.choices button:first-child { margin-left: 0; }
-.choices button:hover { border-color: var(--ink); }
-.choices button[aria-pressed="true"] { position: relative; border-color: var(--ink); background: var(--ink); color: var(--paper); }
-.sample { width: 26px; height: 2px; }
-.sample path { fill: none; stroke: currentColor; stroke-width: 2; }
-.sample[data-group="backup"] path { stroke-dasharray: 8 4; }
+.bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2) var(--sp-4); }
+.sheet .bar { margin-bottom: var(--sp-4); }
+.alone { padding: var(--sp-3) var(--sp-4); }
+.choices { display: flex; flex-wrap: wrap; gap: 6px; }
+.choices button { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: 40px; padding: 0 var(--sp-3); font-size: var(--fs-ui); }
+.sample { width: 26px; height: 3px; }
+.sample path { fill: none; stroke: currentColor; stroke-width: 2.5; }
+.sample[data-group="backup"] path { stroke-dasharray: 7 5; }
 .sample[data-group="report"] path { stroke-dasharray: 2 4; }
 
 /* ---- the machines */
-.machine { min-width: 0; background: var(--surface); }
-.host, .other { border: 1px solid var(--line-strong); }
-.host { display: grid; gap: var(--sp-3); padding: var(--sp-2) var(--sp-4) var(--sp-4); background: color-mix(in srgb, var(--ink) 5%, var(--paper)); }
-.guest { display: grid; align-content: start; gap: var(--sp-2); padding: var(--sp-1) var(--in) var(--in); border: 1px solid var(--ink); outline: 1px solid var(--line); outline-offset: -5px; }   /* the seal ring around a die */
-.other { padding: var(--in) var(--sp-4); }
+.machine { min-width: 0; border: 1px solid var(--steel-sheet-edge); }
+.host { display: grid; gap: var(--sp-3); padding: var(--sp-2) var(--pad) var(--pad); background: var(--steel-inset); }
+.guest { display: grid; align-content: start; gap: var(--sp-2); padding: var(--sp-1) var(--in) var(--in); background: var(--surface); }
+.other { padding: var(--in) var(--pad); background: var(--steel-inset); }
 .machine[data-state="silent"] { border-style: dashed; }
+.machine:is(:has(> .head[aria-pressed="true"]), :has(> .strip > .cells > .head[aria-pressed="true"])) { border-color: var(--ink); outline: 1px solid var(--ink); }
 .halves { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--between); }
 .strip { margin-top: 18px; padding: 0 calc(var(--in) + 1px); gap: calc(var(--between) + 2 * var(--in) + 2px); }
 .other .strip { margin-top: 0; }
+.stack { display: grid; gap: 18px; }
+.cells { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px var(--gap); align-items: stretch; }
 /* A second row of programs beside them does not stretch the small cells. With one row they stay as high as their neighbours. */
-@media (min-width: 901px) { .strip .cells:has(> :nth-child(4)) + .basics { grid-auto-rows: minmax(64px, max-content); align-content: start; } }
-.stack { display: grid; gap: var(--gap); }
-.cells { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap); align-items: stretch; }
+@media (min-width: 1001px) { .strip .cells:has(> :nth-child(4)) + .basics { grid-auto-rows: minmax(64px, max-content); align-content: start; } }
 .none { grid-column: 1 / -1; align-self: center; color: var(--muted); font-size: var(--fs-sm); }
-.outside { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) calc(var(--between) + 2 * var(--in) + 2px - 2 * var(--gap)) repeat(3, minmax(0, 1fr)); grid-template-areas: ". . site . . slack github"; gap: 0 var(--gap); padding: 0 calc(var(--sp-4) + var(--in) + 2px); }
+.outside { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) calc(var(--between) + 2 * var(--in) + 2px - 2 * var(--gap)) repeat(3, minmax(0, 1fr)); grid-template-areas: ". . site . . slack github"; gap: 0 var(--gap); padding: 0 calc(var(--pad) + var(--in) + 2px); }
 
-/* ---- what can be picked */
-.pad, .cell, .upkeep, .head { position: relative; z-index: 2; min-width: 0; color: var(--ink); text-align: left; transition: border-color var(--t-ui), background var(--t-ui), opacity var(--t-ui); }
-.pad { display: grid; place-items: center; min-height: 40px; border: 1px dashed var(--line-strong); background: var(--paper); font-size: var(--fs-sm); }
-.cell { display: grid; align-content: space-between; gap: var(--sp-2); min-height: 64px; padding: var(--sp-2); border: 1px solid var(--line-strong); background: var(--surface); font-size: var(--fs-sm); line-height: 1.3; }
+/* ---- what can be picked: the plates of the plan */
+.pad, .cell, .upkeep, .head { position: relative; z-index: 2; min-width: 0; color: var(--ink); text-align: left; transition: border-color var(--t-ui), opacity var(--t-ui); }
+.plan .pad, .plan .cell, .plan .upkeep { padding: 6px; font-size: var(--fs-label); line-height: 1.35; }
+.plan .pad { min-height: 42px; }
+.plan .cell { display: grid; align-content: space-between; justify-content: stretch; justify-items: start; gap: 6px; min-height: 64px; }
 .cell[data-wide] { grid-column: span 2; }
-.upkeep { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-1); min-height: 40px; padding: var(--sp-1) var(--sp-2); border: 1px solid var(--line); background: var(--surface); font-size: var(--fs-label); line-height: 1.3; }
-.head { display: flex; flex-wrap: wrap; align-items: center; justify-self: start; gap: var(--sp-1) var(--sp-2); min-height: 40px; padding: 0 0 0 var(--sp-1); border: 0; background: transparent; font-size: var(--fs-body); }
-.guest > .head { max-width: 50%; margin-bottom: var(--sp-2); }                           /* a line comes down right of it, and one runs under it */
-.pad:hover, .cell:hover, .upkeep:hover { border-color: var(--ink); }
-.head > span { margin-right: var(--sp-1); padding: 2px 5px; background: var(--surface); }
-:is(.head, .inspector) [data-tone] { font-family: var(--font-sans); font-weight: 600; letter-spacing: .02em; }   /* Plex Mono has no Korean */
-.head:hover strong { text-decoration: underline; text-underline-offset: 4px; }
-.plan button[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--paper); }
-.plan button[aria-pressed="true"] :is(span, .wave) { --tone: var(--paper); background: transparent; color: var(--paper); }
-.plan button[data-back] { border-color: var(--line); background: transparent; }     /* it steps back, and stays readable */
-.plan button[data-back] :is(strong, .wave) { color: var(--muted); }
-.plan strong { word-break: keep-all; }                                                  /* Korean names on the English page too */
+.plan .upkeep { flex-wrap: wrap; justify-content: space-between; gap: 2px var(--sp-1); min-height: 42px; }
+.head { display: flex; flex-wrap: wrap; align-items: center; justify-self: start; gap: var(--sp-1) var(--sp-2); min-height: 40px; padding: 0 0 0 var(--sp-1); border: 0; background: transparent; font-size: var(--fs-ui); }
+.guest > .head { max-width: 52%; margin-bottom: var(--sp-2); }                           /* a line comes down right of it, and one runs under it */
+.head > span { background: var(--surface); }
+.head:hover strong, .head[aria-pressed="true"] strong { text-decoration: underline; text-underline-offset: 4px; }
+.plan button:not(.head):hover { border-color: var(--ink); }
+.plan button:not(.head)[aria-pressed="true"] { border-color: var(--steel-picked); background: var(--steel-picked); color: var(--steel-picked-ink); }
+.plan button:not(.head)[aria-pressed="true"] :is(span, .wave) { color: var(--steel-picked-ink); }
+.plan button[data-back] { opacity: .55; }                                                /* it steps back, and stays readable */
+.plan button[data-back]:is(:hover, :focus-visible) { opacity: 1; }
+.plan strong { font-weight: 600; word-break: keep-all; }                                  /* Korean names on the English page too */
 .plan button[data-state="failed"] { border: 2px solid var(--signal); }
 :is(.cell, .upkeep):is([data-state="unknown"], [data-state="past"]) { border-style: dashed; }
 :is(.cell, .upkeep)[data-state="past"] { color: var(--muted); }
 
-.says { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1); color: var(--muted); font-size: var(--fs-micro); font-variant-numeric: tabular-nums; }
+.says { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1); color: var(--muted); font-size: var(--fs-micro); font-weight: 500; font-variant-numeric: tabular-nums; }
 [data-state="failed"] .says { color: var(--signal); font-weight: 600; }
-.wave { flex: none; width: 22px; height: 11px; color: var(--ink); }
+.wave { flex: none; width: 26px; height: 12px; color: var(--ink); }
 .wave path { fill: none; stroke: currentColor; stroke-width: 1.6; vector-effect: non-scaling-stroke; }
 .wave[data-wave="failed"] { color: var(--signal); }
 .wave[data-wave="unknown"] path { stroke-dasharray: 3 3; }
 .wave[data-past], .wave:is([data-wave="stopped"], [data-wave="idle"], [data-wave="unknown"]) { color: var(--muted); }
+.legend { display: flex; flex-wrap: wrap; gap: var(--sp-2) 20px; margin: 14px 0 0; color: var(--muted); font-size: var(--fs-sm); }
+.legend div { display: inline-flex; align-items: center; gap: var(--sp-2); }
+.legend dt { line-height: 0; }
+.legend dd { margin: 0; }
 
 /* ---- the lines */
 .wires { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.wires g { color: color-mix(in srgb, var(--ink) 62%, var(--paper)); transition: opacity var(--t-ui); }
-.wires g[data-hot] { color: var(--ink); }
+.wires g { color: var(--muted); transition: opacity var(--t-ui); }
+.wires g[data-hot] { color: var(--steel-choice); }
 .wires g[data-back] > :not(.name) { opacity: .25; }
 .wires g[data-state="cut"] { color: var(--signal); }
-.wire { fill: none; stroke: currentColor; stroke-width: 1.4; }
-[data-hot] > .wire { stroke-width: 2; }
+.wire { fill: none; stroke: currentColor; stroke-width: 1.8; }
+[data-hot] > .wire { stroke-width: 3; }
 .wire[pathLength] { stroke-dasharray: 1; animation: draw .9s var(--ease) both; }
-[data-group="backup"] > .wire { stroke-dasharray: 8 4; animation: appear var(--t-enter) var(--ease) .4s both; }
+[data-group="backup"] > .wire { stroke-dasharray: 7 5; animation: appear var(--t-enter) var(--ease) .4s both; }
 [data-group="report"] > .wire { stroke-dasharray: 2 4; animation: appear var(--t-enter) var(--ease) .4s both; }
 [data-group="service"]:not([data-state="ok"]) > .wire { stroke-dasharray: 5 5; }
 .arrow { fill: currentColor; }
 .pin { fill: var(--surface); stroke: currentColor; }
 .cut { fill: none; stroke: currentColor; stroke-width: 2; }
-.name { fill: var(--muted); stroke: var(--paper); stroke-width: 4px; paint-order: stroke; font-size: var(--fs-micro); font-weight: 600; }
+.name { fill: var(--muted); stroke: var(--surface); stroke-width: 4px; paint-order: stroke; font-size: var(--fs-micro); font-weight: 600; }
+:is([data-line="copy"], [data-line="copy-worker"], [data-line="news"], [data-line="report-worker"]) > .name { stroke: var(--steel-inset); }   /* inside the host */
 [data-hot] > .name { fill: var(--ink); }
 [data-state="cut"] > .name { fill: var(--signal); }
 .pulse { fill: none; stroke: var(--ink); stroke-width: 4; stroke-dasharray: .16 2; stroke-dashoffset: .16; animation: run .56s var(--ease) both; }
@@ -90,69 +95,74 @@
   .pulse { display: none; }
 }
 
-/* ---- beside it */
-.inspector { position: sticky; top: 92px; display: grid; align-content: start; gap: var(--sp-3); max-height: calc(100dvh - 116px); min-width: 0; padding: var(--sp-4); overflow-y: auto; border: 1px solid var(--line-strong); border-top: 2px solid var(--ink); background: var(--surface); font-size: var(--fs-sm); }
-.inspector > * { min-width: 0; margin: 0; }
-.inspector h3 { font-size: var(--fs-h3); overflow-wrap: anywhere; }
-.inspector h4 { padding-top: var(--sp-2); color: var(--muted); font-size: var(--fs-label); font-weight: 600; letter-spacing: .02em; }
-.top { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); color: var(--muted); font-size: var(--fs-label); font-weight: 600; }
+/* ---- beside it, the navy plate. What stands on it is shared with the tables, so it is the tokens that change here */
+.inspector {
+  --ink: var(--steel-on-gun); --muted: var(--steel-on-gun-muted); --line: var(--steel-on-gun-line); --line-strong: var(--steel-on-gun-edge); --signal: var(--steel-on-gun-label); --focus: var(--steel-on-gun);
+  --steel-inset: color-mix(in srgb, var(--steel-bright-ink) 55%, transparent); --steel-hover: color-mix(in srgb, var(--steel-on-gun) 12%, transparent);
+  --steel-button: transparent; --steel-button-hover: var(--steel-hover); --steel-primary-hover: var(--steel-bright-hover); --steel-primary: var(--steel-bright); --steel-primary-ink: var(--steel-bright-ink); --steel-primary-edge: transparent; --steel-primary-shadow: none;
+  padding: 28px 24px 30px;
+}
+.inspector > div { position: sticky; top: 94px; display: grid; align-content: start; gap: var(--sp-4); min-width: 0; }
+.inspector > div > * { min-width: 0; margin: 0; }
+.inspector :global(.st-field) { color: var(--steel-bright-ink); background: var(--steel-on-gun); }
+.inspector h2 { font-size: var(--fs-card); line-height: 1.3; letter-spacing: var(--ls-head); overflow-wrap: anywhere; }
+.inspector h3 { padding-top: var(--sp-2); font-size: var(--fs-ui); }
+.inspector h3 + ul { margin-top: -8px; }
+.top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--sp-3); margin-bottom: -14px !important; color: var(--muted); font-size: var(--fs-ui); }
 .top button { min-height: 40px; padding: 0; border: 0; background: transparent; color: var(--ink); text-align: left; text-decoration: underline; text-underline-offset: 4px; }
-.top button:hover { color: var(--ink-strong); }
-.state { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); color: var(--muted); font-size: var(--fs-label); }
-.list { padding: 0; border-top: 1px solid var(--line); list-style: none; }
-.list button { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); width: 100%; min-height: 40px; padding: var(--sp-1) 0; border: 0; border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); text-align: left; }
+.state { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); color: var(--muted); font-size: var(--fs-note); }
+.list { padding: 0; list-style: none; font-size: var(--fs-ui); }
+.list li { border-top: 1px solid var(--line); }
+.list button { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 44px; padding: var(--sp-1) 0; border: 0; background: transparent; color: var(--ink); text-align: left; }
 .list button > span:first-child { min-width: 0; overflow-wrap: anywhere; }
-.list button:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); }
-.legend { display: grid; gap: var(--sp-2); }
-.legend div { display: grid; grid-template-columns: 32px 1fr; align-items: center; }
-.legend dd { margin: 0; }
-.facts { border-top: 1px solid var(--line); }
+.list button:hover { background: var(--steel-hover); }
+.list small { flex: none; color: var(--muted); font-size: var(--fs-note); }
+.facts { border-top: 1px solid var(--line); font-size: var(--fs-ui); }
 .facts:empty { display: none; }
-.facts div { display: grid; grid-template-columns: 84px 1fr; gap: var(--sp-2); padding: var(--sp-2) 0; border-bottom: 1px solid var(--line); }
-.facts dt { color: var(--muted); font-size: var(--fs-label); }
-.facts dd { margin: 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.facts div { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--sp-3); min-height: 42px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 
-/* ---- the open faults above, and what happened below */
-.live { margin: 0; color: var(--muted); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
-.alarms { display: flex; flex-wrap: wrap; gap: var(--sp-2); padding: 0; list-style: none; }
-.alarms button[data-news] { border-color: var(--ink); background: var(--surface); }
-.alarms button { display: flex; flex-wrap: wrap; gap: 0 var(--sp-3); min-height: 40px; align-items: center; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--signal); border-left-width: 3px; background: color-mix(in srgb, var(--signal) 7%, var(--surface)); color: var(--ink); font-size: var(--fs-sm); text-align: left; cursor: pointer; }
-.alarms button:hover { border-color: var(--ink); }
-.alarms span { color: var(--signal); }
-.alarms [data-news] span { color: var(--ink); }
-.log { display: grid; gap: var(--sp-3); }
-.log h2 { margin: 0; font-size: var(--fs-h3); }
-.log ol { max-height: 288px; margin: 0; padding: 0; overflow-y: auto; border: 1px solid var(--line-strong); background: var(--surface); list-style: none; }
-.log li { display: grid; grid-template-columns: 104px 88px minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: var(--sp-3); min-height: 40px; padding: 0 var(--sp-3); border-bottom: 1px solid var(--line); font-size: var(--fs-sm); }
-.log li:last-child { border-bottom: 0; }
-.log time { color: var(--muted); font-size: var(--fs-label); font-variant-numeric: tabular-nums; }
-.kind { font-size: var(--fs-label); font-weight: 600; }
+/* ---- what happened */
+.log ol { max-height: 540px; margin: 14px 0 0; padding: 0; overflow-y: auto; list-style: none; }
+.log li { display: grid; grid-template-columns: 132px 80px minmax(0, 1fr) auto; align-items: center; gap: var(--sp-3); min-height: 54px; border-top: 1px solid var(--line); font-size: var(--fs-ui); }
+.log time { color: var(--muted); font-variant-numeric: tabular-nums; }
+.kind { font-weight: 600; }
 [data-kind="opened"] > .kind { color: var(--signal); }
-.log button { min-height: 40px; padding: 0; border: 0; background: transparent; color: var(--ink); text-align: left; }
+.log button { min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--ink); text-align: left; }
 .log button:hover { text-decoration: underline; text-underline-offset: 4px; }
+.log li > :last-child { text-align: right; }
+
+/* the small cells have no room for a time; it stands in the details and in the tables */
+@media (min-width: 1001px) { .cell:not([data-wide]) .news { display: none; } }
 
 /* no room beside the plan (server-control.tsx measures it): the details of a part come up from the bottom edge */
 .stage[data-narrow] { grid-template-columns: minmax(0, 1fr); }
-[data-narrow] > .inspector { position: static; max-height: none; }
-[data-narrow] > .inspector[data-open] { position: fixed; z-index: 20; inset: auto 0 0; max-height: 72dvh; padding: var(--sp-4) max(24px, env(safe-area-inset-right)) calc(var(--sp-5) + env(safe-area-inset-bottom)); border-width: 2px 0 0; }
-@media (max-width: 1000px) { .stage { grid-template-columns: minmax(0, 1fr); } }          /* before it is measured */
+[data-narrow] > .inspector > div { position: static; }
+[data-narrow] > .inspector[data-open] { position: fixed; z-index: 20; inset: auto 0 0; max-height: 72dvh; padding: var(--sp-4) max(24px, env(safe-area-inset-right)) calc(var(--sp-5) + env(safe-area-inset-bottom)); overflow-y: auto; }
 
 /* one machine under the other, and the lines in words only */
-@media (max-width: 900px) {
-  .plan { --gap: 8px; --in: 10px; gap: var(--sp-4); padding: var(--sp-2); }
+@media (max-width: 1000px) {
+  .stage { grid-template-columns: minmax(0, 1fr); }          /* before it is measured */
+  .plan { --gap: 8px; --in: 10px; gap: var(--sp-4); }
   .wires, .groups { display: none; }
   .outside { grid-template: none; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 0; }
   .outside .pad { grid-area: auto !important; }
+  .cells { gap: 8px; }
+  .stack { gap: 8px; }
   .host { padding: var(--sp-2); }
   .other { padding: var(--sp-2) 0; }
   .halves { grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); }
   .strip { margin-top: 0; gap: var(--gap); }
   .strip .head { grid-column: 1 / -1; }
-  .log li { grid-template-columns: 96px minmax(0, 1fr); gap: 0 var(--sp-3); padding: var(--sp-2) var(--sp-3); }
-  .log li > :nth-child(n + 3) { grid-column: 2; }
-  .log li > :empty { display: none; }
+  .plan .pad, .plan .cell, .plan .upkeep { font-size: var(--fs-sm); }
+  .plan .upkeep, .head { min-height: 44px; }
 }
 @media (max-width: 560px) {
   .cells:not(.basics) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cell[data-wide] { grid-column: 1 / -1; }
+  .log li { grid-template-columns: 124px minmax(0, 1fr); gap: 0 var(--sp-3); padding: var(--sp-2) 0; }
+  .log li > :nth-child(n + 3) { grid-column: 2; }
+  .log li > :last-child { text-align: left; }
+  .log li > :empty { display: none; }
 }

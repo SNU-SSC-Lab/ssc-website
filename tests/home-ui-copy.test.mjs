@@ -11,7 +11,6 @@ test("provides English labels for every HomePage-only accessible control and sta
     openMenu: "Open menu",
     closeMenu: "Close menu",
     highlights: "SSC highlights",
-    programFilter: "Program filters",
     galleryDetails: "View details for",
     searchNews: "Search news",
     emptyState: "No results found.",

@@ -5,8 +5,8 @@ import type { Locale } from "@/lib/site-data";
 
 export const controlCopy = {
   ko: {
-    crumb: "CONTROL",
     title: "컨트롤 모듈",
+    spec: { machines: "기계", machineCount: "{n}대", faults: "고장", count: "{n}건", none: "없음" },
     lead: "기계별 프로그램 상태와 고장 이력",
     open: "상태 보기",
     shownAt: "{time} 기준 · {n}초마다 새로 고침",
@@ -191,8 +191,8 @@ export const controlCopy = {
     ages: { seconds: "{n}초", minutes: "{n}분", hours: "{n}시간", days: "{n}일" },
   },
   en: {
-    crumb: "CONTROL",
     title: "Control module",
+    spec: { machines: "Machines", machineCount: "{n}", faults: "Faults", count: "{n}", none: "None" },
     lead: "Program status and fault history by machine",
     open: "View status",
     shownAt: "As of {time} · refreshed every {n} seconds",

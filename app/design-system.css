@@ -11,11 +11,11 @@
   --ink: #1b2d52;                                   /* the hoodie navy */
   --ink-strong: #102448;                            /* hoodie front logo */
   --paper: #f3f4f2;                                 /* neutral paper (not cream: the accent is the yellow room) */
-  --surface: #fbfcfb;                               /* cards stand off the paper */
-  --muted: #5d6478;
-  --line: color-mix(in srgb, var(--ink) 32%, var(--paper));          /* dividers, card edges (~2:1) */
-  --line-strong: color-mix(in srgb, var(--ink) 58%, var(--paper));   /* control edges: inputs, buttons, chips (≥3:1) */
-  --signal: #8a6200;                                /* state only: errors, focus, "today" — yellow-room amber, 5:1 on paper */
+  --surface: #fcfcfd; /* 시트. 철판 위에 놓이는 흰 면 */
+  --muted: #454d5f; /* 철판이 종이보다 어두워서 한 단계 진하게 */
+  --line: #b0b7c2;
+  --line-strong: #7d8899;
+  --signal: #7a5600;
   --band: #1b2d52;                                  /* flat ink band (hero, footer): never a gradient */
   --on-band: #f3f4f2;
   --on-band-muted: color-mix(in srgb, #f3f4f2 72%, #1b2d52);
@@ -30,19 +30,76 @@
   --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
   --font-label: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --rule: 1px solid var(--line);
+  --focus: #3567c2; /* 포커스 테두리. --signal 은 이제 상태와 날짜에만 */
+
+  /* ---- 철판 (steel.css) ---- */
+  --steel-ground: #e1e4e8 url("/images/steel/steel-light.webp") center top;
+  --steel-sheen: linear-gradient(90deg, rgba(255,255,255,0) 0, rgba(255,255,255,.62) 17%, rgba(96,108,126,.1) 43%, rgba(255,255,255,.5) 69%, rgba(96,108,126,.13) 100%);
+  --steel-cut: rgba(58,70,92,.24);                  /* 새긴 선의 그늘 */
+  --steel-glint: rgba(255,255,255,.95);             /* 새긴 선 옆의 빛 */
+  --steel-trace-opacity: .42;
+  --steel-trace-filter: drop-shadow(0 1px 0 #fff); /* design-ok: 새긴 배선의 빛 */
+  --steel-title-shadow: 0 1px 0 rgba(255,255,255,.85);
+  --steel-sheet-edge: #a3abb8;
+  --steel-sheet-shadow: inset 0 0 0 1px #fff, 0 1px 0 rgba(255,255,255,.9), 0 14px 26px -18px rgba(24,34,54,.55);
+  --steel-plate: linear-gradient(112deg, #fdfdfe 0, #e3e6eb 38%, #f8f9fa 62%, #d6dbe2 100%);
+  --steel-plate-shadow: inset 0 0 0 1px #fff, 0 10px 20px -14px rgba(24,34,54,.5);
+  --steel-plate-key: var(--muted);
+  --steel-gun: linear-gradient(100deg, rgba(255,255,255,.12) 0, rgba(255,255,255,0) 32%, rgba(255,255,255,.1) 60%, rgba(0,0,0,.16) 100%), #1b2d52 url("/images/steel/steel-gun.webp") center top;
+  --steel-gun-edge: #0f1b35;
+  --steel-gun-shadow: inset 0 1px 0 rgba(255,255,255,.3);
+  --steel-foot: var(--steel-gun);
+  --steel-on-gun: #f3f4f2;
+  --steel-on-gun-muted: #dfe3ea;
+  --steel-on-gun-label: #f2c14a;
+  --steel-on-gun-line: rgba(243,244,242,.28);
+  --steel-on-gun-edge: rgba(243,244,242,.6);
+  --steel-bright: #f3f4f2; --steel-bright-hover: #fff;        /* 남색 판 위의 주 버튼. 두 테마 같음 */
+  --steel-bright-ink: #16233f;
+  --steel-primary: #1b2d52; --steel-primary-hover: #2c4577;
+  --steel-primary-ink: #f3f4f2;
+  --steel-primary-edge: var(--steel-primary);
+  --steel-button: #fff; --steel-button-hover: #edf0f5;
+  --steel-google: #fff; --steel-google-hover: #f3f5f9; --steel-google-ink: #1b2d52; --steel-google-edge: #c3cad5;
+  --radius-control: 10px;                           /* 누르고 적는 것의 모서리. 시트와 판은 2px */
+  --radius-small: 6px;                              /* 태그, 작은 칸 */
+  --steel-picked: #1b2d52;                          /* 고른 것: 메뉴, 칩, 표의 줄, 내 예약 */
+  --steel-picked-ink: #f3f4f2;
+  --steel-hover: rgba(27,45,82,.08);
+  --steel-inset: #e9ebee;                           /* 안으로 들어간 면: 안내문, 빈 썸네일 */
+  --steel-field: #fbfcfb;
+  --steel-field-edge: #76808f;
+  --steel-step-1: #d3dcec; --steel-step-2: #bccae3; --steel-step-3: #a4b7d9; --steel-step-4: #8ba4d0;   /* 진행 단계 */
+  --steel-hatch-a: #9fb0d6; --steel-hatch-b: #c9d4ee;                          /* 다른 부원의 예약 */
+  --steel-choice: #5b8ef0; --steel-choice-fill: rgba(91,142,240,.28);          /* 지금 고르는 기간 */
+  --steel-tag-poster: #ead9a8; --steel-tag-paper: #bccae3; --steel-tag-report: #d9dce2;
+  --steel-bar: linear-gradient(100deg, rgba(43,62,99,.88) 0, rgba(25,41,75,.89) 32%, rgba(41,59,95,.87) 60%, rgba(21,34,62,.9) 100%);
+  --steel-bar-ink: #f3f4f2; --steel-bar-muted: #d6dce8; --steel-bar-edge: rgba(243,244,242,.6); --steel-bar-rule: #0f1b35;
+  --steel-bar-invert: #1b2d52;                      /* 메뉴 바 안의 채운 버튼 글자 */
+  --steel-bar-logo: brightness(0) invert(1);
+  --steel-drawing: linear-gradient(112deg, #fff 0, #f1f4f8 42%, #fdfdfe 66%, #e9edf3 100%);     /* 구조도를 놓는 은색 판. 다크에서도 밝다 */
+  --steel-drawing-edge: #c3cad5;
 }
 
 /* scales (DESIGN_SYSTEM.md §4, §5, §8). Names keep clear of Tailwind's --text-* and --spacing.
    Breakpoints cannot be variables: 1000px (menu), 900px (layout), 560px (phones). */
 :root {
   --fs-micro: .6875rem;                             /* 11px: units, figure numbers. The smallest size allowed */
-  --fs-label: .75rem;                               /* 12px: numbered labels, tags, filters */
+  --fs-label: .75rem;                               /* 12px: tags */
+  --fs-note: .8125rem;                              /* 13px: notes beside a value, captions of small tables */
   --fs-sm: .875rem;                                 /* 14px: captions, tables */
+  --fs-ui: .9375rem;                                /* 15px: small buttons, rows of a table */
   --fs-body: 1rem;
   --fs-lead: 1.0625rem;                             /* 17px: the text under a page title */
-  --fs-h3: clamp(1.25rem, 2vw, 1.6rem);
-  --fs-h2: clamp(1.9rem, 3.4vw, 2.9rem);
-  --fs-h1: clamp(2.4rem, 4.6vw, 4.2rem);
+  --fs-btn: 1.125rem;                               /* 18px: buttons of 50 px, joined tabs */
+  --fs-btn-lg: 1.1875rem;                           /* 19px: the one big button of a screen, 54 px */
+  --fs-fact: 1.25rem;                               /* 20px: the title of a small sheet, a fact on a plate */
+  --fs-h4: 1.375rem;                                /* 22px: the title of a sheet */
+  --fs-h3: clamp(1.25rem, 2vw, 1.5625rem);          /* to 25px: the title of a card */
+  --fs-card: clamp(1.5rem, 2.2vw, 1.875rem);        /* to 30px: the title of a large card, what a navy plate says */
+  --fs-h2: clamp(1.9rem, 3.4vw, 2.625rem);          /* to 42px: the title of a section */
+  --fs-h1: clamp(2.375rem, 4.6vw, 4rem);
+  --fs-h1-member: clamp(2rem, 3.4vw, 2.875rem);
   --fs-num: clamp(2.4rem, 5vw, 3.8rem);             /* one big number, e.g. D-12 */
   --ls-label: .12em;
   --ls-head: -.03em;
@@ -53,160 +110,109 @@
 
 :root[data-theme="dark"] {                          /* blueprint: paper-coloured lines on a bright navy (content pages only;
                                                        the landing keeps its own dark stage in both themes) */
-  --ink: #eef0f2;
+  --ink: #eef0f3;
   --ink-strong: #ffffff;
-  --paper: #21365f;                                 /* brighter blueprint navy: ink 10:1, muted 6.5:1 */
-  --surface: #2a4170;
-  --muted: #b6bfd0;
-  --line: color-mix(in srgb, var(--ink) 30%, var(--paper));
-  --line-strong: color-mix(in srgb, var(--ink) 58%, var(--paper));
+  --paper: #17223e;
+  --surface: #203057;
+  --muted: #bac5da;
+  --line: #465784;
+  --line-strong: #677aa5;
   --signal: #f2c14a;
-  --band: #162a4f;                                  /* bands sit a step deeper than the page */
+  --band: #1b2d52;
   --on-band: #eef0f2;
   --on-band-muted: color-mix(in srgb, #eef0f2 72%, #162a4f);
   --on-band-line: color-mix(in srgb, #eef0f2 20%, #162a4f);
   --blue: var(--ink);
   --cyan: var(--ink);
   --nav: var(--paper);
+  --focus: #8fb4ff;
+
+  /* ---- 철판 (steel.css) ---- */
+  --steel-ground: #17223e url("/images/steel/steel-night.webp") center top;
+  --steel-sheen: linear-gradient(90deg, rgba(0,0,0,.12) 0, rgba(150,182,246,.17) 17%, rgba(0,0,0,.2) 43%, rgba(150,182,246,.14) 69%, rgba(0,0,0,.24) 100%);
+  --steel-cut: rgba(0,0,0,.6);
+  --steel-glint: rgba(255,255,255,.13);
+  --steel-trace-opacity: .34;
+  --steel-trace-filter: invert(1) grayscale(1) drop-shadow(0 1px 0 rgba(0,0,0,.9)); /* design-ok: 새긴 배선의 빛 */
+  --steel-title-shadow: 0 -1px 0 rgba(0,0,0,.55);
+  --steel-sheet-edge: #566a9a;
+  --steel-sheet-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 1px 0 rgba(0,0,0,.6), 0 16px 28px -16px rgba(0,0,0,.85);
+  --steel-plate: linear-gradient(112deg, #4a5b85 0, #2b3a60 38%, #445580 62%, #233154 100%);
+  --steel-plate-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 12px 22px -14px rgba(0,0,0,.8);
+  --steel-plate-key: #c9d2e4;
+  --steel-gun: linear-gradient(100deg, rgba(150,182,246,.26) 0, rgba(150,182,246,.08) 32%, rgba(150,182,246,.22) 60%, rgba(0,0,0,.08) 100%), #1b2d52 url("/images/steel/steel-gun.webp") center top;
+  --steel-gun-edge: #5a6a89;
+  --steel-foot: linear-gradient(100deg, rgba(7,12,28,.62) 0, rgba(7,12,28,.8) 40%, rgba(7,12,28,.64) 62%, rgba(7,12,28,.86) 100%), #1b2d52 url("/images/steel/steel-gun.webp") center top;
+  --steel-primary: #eef0f3; --steel-primary-hover: #fff;                       /* 다크에서 주 버튼은 은색 */
+  --steel-primary-ink: #16233f;
+  --steel-button: #2b3c69; --steel-button-hover: #384c80;
+  --steel-google-edge: #fff;
+  --steel-picked: #dfe4ec;
+  --steel-picked-ink: #16233f;
+  --steel-hover: rgba(255,255,255,.08);
+  --steel-inset: #2b3c69;
+  --steel-field: #0f1831;
+  --steel-field-edge: #7889b2;
+  --steel-step-1: #2d4078; --steel-step-2: #304a80; --steel-step-3: #3b5b9b; --steel-step-4: #4668ac;
+  --steel-hatch-a: #4d66a0; --steel-hatch-b: #33498a;
+  --steel-tag-poster: #5e4d1e; --steel-tag-paper: #304570; --steel-tag-report: #3b4868;
+  --steel-bar: linear-gradient(100deg, rgba(252,252,253,.9) 0, rgba(204,210,219,.86) 32%, rgba(243,245,247,.88) 60%, rgba(188,195,206,.88) 100%);
+  --steel-bar-ink: #1b2d52; --steel-bar-muted: #39435c; --steel-bar-edge: rgba(27,45,82,.5); --steel-bar-rule: #98a2b2;
+  --steel-bar-invert: #f3f4f2;
+  --steel-bar-logo: none;
+  --steel-drawing: linear-gradient(112deg, #eceff4 0, #d3dae4 40%, #e6eaf0 64%, #c6cedb 100%);
+  --steel-drawing-edge: #8d9bb8;
 }
 
 /* ---- 2. base -------------------------------------------------------------------------------------------- */
+/* the content is 1200px wide, ten squares of the cut grid, and starts where .st-wrap does */
+.container { width: min(100% - 2 * clamp(16px, 4vw, 40px), var(--max)); margin-inline: auto; }
 body { font-family: var(--font-sans); background: var(--paper); color: var(--ink); -webkit-font-smoothing: antialiased; }
 button, input, select, textarea { font-family: inherit; }
 /* `:root` lifts these above the older `.section h2`-style rules they replace */
 :root :is(h1, h2, h3, h4) { font-weight: 600; letter-spacing: -0.03em; }
 :lang(ko) { word-break: keep-all; overflow-wrap: anywhere; }   /* Korean breaks between words, never inside one */
 ::selection { background: var(--ink); color: var(--paper); }
-:focus-visible { outline: 2px solid var(--signal); outline-offset: 3px; }
-.search-field input:focus-visible { outline: none; }
-.search-field:focus-within { outline: 2px solid var(--signal); outline-offset: 4px; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 
 /* nothing floats or lifts; entries are drawn instead (section 11) */
 
 /* ---- 3. labels: "02 / PROGRAMS" (hoodie: "06 / SILICON SECTION") ---------------------------------------- */
-.kicker, .eyebrow {
-  margin: 0 0 18px;
-  color: var(--ink);
-  font-family: var(--font-label);
-  font-size: var(--fs-label);
-  font-weight: 500;
-  letter-spacing: .14em;
-  text-transform: uppercase;
-}
 
 /* ---- 4. page intro: kicker → h1 → lead, the same on every section page --------------------------------- */
 .section-v2 { padding: 112px 0; }
 
 /* ---- 5. surfaces: square, 1px rules, no shadows -------------------------------------------------------- */
-.schedule-item, .gallery-modal, .upcoming-strip li {
-  border-radius: 0;
-  box-shadow: none;
-}
-:is(.schedule-item, .upcoming-strip li):hover {
-  transform: none;
-  box-shadow: none;
-}
-.upcoming-strip li:hover { border-color: var(--ink); }     /* not a link: no hover cue */
+
+     /* not a link: no hover cue */
 
 /* program card art: a straight die-tile grid instead of a tilted glow pattern */
 
 /* ---- 6. controls: square buttons, chips and tags -------------------------------------------------------- */
-.cta, .button, .filter-row button, .notice-filter button, .icon-button, .locale-button, .menu-toggle,
-.modal-close, .gallery-lightbox__nav, .schedule-today span, .main-nav a {
-  border-radius: 0;
-}
-.cta, .button { min-height: 46px; padding: 0 20px; font-weight: 600; letter-spacing: 0; transition: background .15s, color .15s, border-color .15s; }
-.cta:hover { transform: none; }
+
 /* primary = ink fill / paper text (both themes); secondary = 1px ink rule */
-.button--primary, .filter-row button.is-active, .notice-filter button.is-active {
-  border-color: var(--ink);
-  background: var(--ink);
-  color: var(--paper);
-}
-.button { border: 1px solid var(--ink); background: transparent; color: var(--ink); }
-.button:hover { background: var(--ink); color: var(--paper); }
-.filter-row button, .notice-filter button {
-  border-color: var(--line-strong);
-  color: var(--ink);
-  font-family: var(--font-label);
-  font-size: var(--fs-micro);
-  font-weight: 500;
-  letter-spacing: .08em;
-  text-transform: uppercase;
-}
-.filter-row button:hover, .notice-filter button:hover { border-color: var(--ink); }
+
 /* tags: outlined, mono, readable in both themes */
-.notice-tag, .notice-tag--event {
-  border: 1px solid currentColor;
-  border-radius: 0;
-  background: transparent;
-  color: var(--ink);
-  font-family: var(--font-label);
-  font-weight: 500;
-  letter-spacing: .08em;
-  text-transform: uppercase;
-}
-.notice-tag--event { color: var(--signal); }
-.icon-button, .locale-button { border-color: var(--line-strong); }
+
 /* every control edge is the strong line; content edges the normal line */
-input:not([type="checkbox"]):not([type="radio"]), select, textarea, .search-field { border-color: var(--line-strong); }
-:is(.schedule-item, .upcoming-strip li) { border-color: var(--line); }
-.schedule-today span { background: var(--signal); }
+input:not([type="checkbox"]):not([type="radio"]), select, textarea { border-color: var(--line-strong); }
 
 /* ---- 7. header: solid paper, a rule, no blur ------------------------------------------------------------ */
-.topbar, .site-header { background: var(--paper); backdrop-filter: none; -webkit-backdrop-filter: none; border-bottom: var(--rule); }
-.main-nav { box-shadow: none; }
 
 /* ---- 8. ink bands: hero, detail hero, members, contact, gallery, footer — flat navy, never a gradient ---- */
-.gallery-v2, .recruitment-cta,
-.upcoming-strip, .site-footer {
-  background: var(--band);
-  background-image: none;
-  color: var(--on-band);
-}
-:is(.gallery-v2, .recruitment-cta, .upcoming-strip) :is(.kicker, .eyebrow) {
-  color: var(--on-band-muted);
-}
-.recruitment-cta p:last-child, .upcoming-strip li time, .upcoming-strip__head a {
-  color: var(--on-band-muted);
-}
+
 /* die-tile grid lines, no fade mask */
 /* the big "00 / 01" index: an outlined numeral, like a drawing, not a glow */
 /* buttons on a band */
-.cta--solid { background: var(--on-band); color: var(--band); }
-.cta--solid:hover { background: color-mix(in srgb, var(--on-band) 86%, var(--band)); }
-.cta--ghost { border: 1px solid var(--on-band-muted); color: var(--on-band); }
-.cta--ghost:hover { border-color: var(--on-band); }
-:is(.gallery-v2, .recruitment-cta, .upcoming-strip, .site-footer) :focus-visible { outline-color: var(--on-band); }
 
 /* gallery mosaic: a caption plate instead of a dark gradient veil, no zoom */
-.mosaic__item { background: var(--band); }
-.mosaic__item::after { top: auto; height: 46%; background: color-mix(in srgb, var(--band) 82%, transparent); }
-.mosaic__item:hover img { transform: none; }
-.mosaic__item--visual { background-image: none; background: var(--band); }
-.mosaic__item small { color: var(--on-band-muted); }
-.gallery-modal { border: 1px solid var(--line-strong); }
-.modal-backdrop { backdrop-filter: none; -webkit-backdrop-filter: none; background: color-mix(in srgb, var(--band) 86%, transparent); }
 
 /* ---- 9. small readable numbers (contrast ≥ 4.5:1) ------------------------------------------------------- */
 
 /* ---- 10. schedule board: one ink, ruled lanes ----------------------------------------------------------- */
 /* lanes are told apart by their header labels, not by hue (`!important` beats the per-lane inline --lane) */
-.schedule-board, .schedule-lane, .schedule-item, .lane-dot, .schedule-list__item { --lane: var(--ink) !important; }
-.schedule-board__head { border-bottom: 1px solid var(--line-strong); }
-.schedule-lane { background: transparent; box-shadow: -4px 0 0 -3px var(--line); }        /* a 1px rule on the left */
-.schedule-item { border-color: var(--line-strong); border-left-width: 2px; background: var(--surface); border-radius: 0; }
-.schedule-item.is-range {                                                                   /* hatched, like a drawing */
-  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--ink) 9%, var(--surface)) 0 1px, var(--surface) 1px 7px);
-}
-.schedule-item:hover { border-color: var(--ink); border-left-color: var(--ink); }
-.schedule-item time, .schedule-list__item time { color: var(--ink); font-family: var(--font-label); font-weight: 500; }
-.schedule-month { border-top-color: var(--line-strong); }
-.schedule-today { border-top-color: var(--signal); }
-.schedule-today span { background: var(--signal); color: #fff; }
-.schedule-sample, .schedule-list__item, .schedule-subscribe__file { border-radius: 0; }
-.schedule-cta { background: var(--ink); color: var(--paper); border-radius: 0; }
-.upcoming-strip .lane-dot { color: var(--on-band-muted); --lane: var(--on-band) !important; }
+
+        /* a 1px rule on the left */
 
 /* ---- 11. motion: drawn, not floated ------------------------------------------------------------------------
    Principles taken (not copied) from snu-shape.com: enter once and in order, answer interactions small and
@@ -215,41 +221,16 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea, .search-fiel
 :root { --ease: cubic-bezier(.2, 0, 0, 1); --t-ui: .16s; --t-enter: .5s; }
 
 /* label leader: "—▪ 02 / PROGRAMS", drawn when its section enters */
-.kicker, .eyebrow { display: inline-flex; align-items: center; gap: 12px; }
-:is(.kicker, .eyebrow)::before {
-  content: "";
-  flex: 0 0 26px;
-  height: 5px;
-  background:                                        /* a 1px line ending in a small square pad */
-    linear-gradient(currentColor, currentColor) left center / calc(100% - 5px) 1px no-repeat,
-    linear-gradient(currentColor, currentColor) right center / 5px 5px no-repeat;
-  transform-origin: left center;
-  transition: transform var(--t-enter) var(--ease);
-}
 
 /* sections: the line draws first, then the content appears (opacity only — no rising) */
-[data-reveal] { transition: opacity var(--t-enter) var(--ease) .12s; }
-[data-reveal]:not(.is-visible) { opacity: 0; transform: none; }
-[data-reveal].is-visible { opacity: 1; transform: none; }
-[data-reveal]:not(.is-visible) :is(.kicker, .eyebrow)::before { transform: scaleX(0); }
 
 /* link cards: a signal runs along the bottom trace on hover/focus */
-:is(.upcoming-strip li) {
-  background-image: linear-gradient(var(--ink), var(--ink));
-  background-repeat: no-repeat;
-  background-position: left bottom;
-  background-size: 0 2px;
-  transition: background-size .28s var(--ease), border-color var(--t-ui) var(--ease);
-}
-:is(.upcoming-strip li):is(:hover, :focus-visible) { background-size: 100% 2px; }
-.upcoming-strip li { background-image: linear-gradient(var(--on-band), var(--on-band)); }
 
 /* home: the die grid is scanned once, like a wafer prober */
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
-  [data-reveal]:not(.is-visible) { opacity: 1; }
-  [data-reveal]:not(.is-visible) :is(.kicker, .eyebrow)::before { transform: none; }
+
 }
 
 /* ---- text wrapping: no one-word last lines in paragraphs, headings split into even lines ---------------- */
@@ -257,11 +238,4 @@ p, li, dd { text-wrap: pretty; }
 h1, h2, h3 { text-wrap: balance; }
 
 /* ---- footer credit line ---------------------------------------------------------------------------------- */
-.site-footer__credit { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-top: 34px; padding-top: 18px;
-  border-top: 1px solid rgb(255 255 255 / .14); }
-.site-footer__credit small { font: 500 var(--fs-micro)/1.4 var(--font-mono), monospace; letter-spacing: .1em; text-transform: uppercase; opacity: .62; }
-.site-footer nav a { display: inline-flex; align-items: center; gap: 7px; }
-.site-footer nav svg { flex: none; opacity: .85; }
-.site-footer__credit a { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgb(255 255 255 / .35); }
-.site-footer__credit a:hover { text-decoration-color: currentColor; }
-.site-footer nav { gap: 20px; }
+

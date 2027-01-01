@@ -1,87 +1,130 @@
-/* The board screen (Sheet). Tokens only (DESIGN_SYSTEM.md §3-5). Sections, fields, buttons and messages are the ones of
-   the records screens, and the hatching and the --signal of a choice are the ones of the TCAD reservations. */
+/* The board screen. The parts are the ones of app/steel.css; here is only how they are placed, and the 28-day table. */
 
-.screen { display: flex; flex-direction: column; gap: var(--sp-7); color-scheme: light; }
-.screen > *, .fields > * { min-width: 0; }
-:global(:root[data-theme="dark"]) .screen { color-scheme: dark; }
+.screen { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
 .head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2) var(--sp-3); }
-.head p, .loan p, .resolve p { margin: 0; }
-.notice { position: sticky; top: 92px; z-index: 3; }                     /* under the menu, in sight of every form */
-.late { color: var(--signal); font-weight: 600; }
+.head h2 { margin: 0; font-size: var(--fs-h4); letter-spacing: -.02em; }
+.head > span { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); color: var(--muted); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+.lead { margin: var(--sp-2) 0 18px; color: var(--muted); font-size: var(--fs-ui); }
+.refusal { margin-bottom: 18px; font-size: var(--fs-ui); }
+.notice { position: sticky; top: 94px; z-index: 4; font-size: var(--fs-ui); }      /* under the menu bar, in sight of every form */
 
-/* ---- forms */
-.fields { display: flex; flex-wrap: wrap; align-items: end; gap: var(--sp-3); min-width: 0; margin: 0; padding: 0; border: 0; }
-.fields label { flex: 1 1 136px; }
-.fields :is(input, select, textarea) { width: 100%; }
-.fields :is(select, textarea) { min-height: 40px; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--line-strong); border-radius: 0; background: var(--paper); color: var(--ink); font-size: var(--fs-sm); }
-.fields textarea { display: block; resize: vertical; }
-.fields :is(select, textarea):focus { outline: 2px solid var(--signal); outline-offset: 1px; }
+/* ---- forms: the same on a sheet and on the navy plate */
+.fields { display: flex; flex-wrap: wrap; align-items: end; gap: var(--sp-4); min-width: 0; margin: 0; padding: 0; border: 0; }
 .fields[aria-busy="true"] :disabled { opacity: 1; }                      /* no flash when the script takes over the page */
+.field { flex: 1 1 160px; display: grid; gap: 6px; min-width: 0; font-size: var(--fs-sm); font-weight: 600; }
+.wide { flex-basis: 260px; }
 .masked { -webkit-text-security: disc; }
-.hint, .table { flex: 1 0 100%; }
-.hint { margin: var(--sp-3) 0 0; font-size: var(--fs-sm); }
-.bar { position: sticky; bottom: 0; z-index: 2; flex: 1 0 100%; display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); border: 1px solid var(--line-strong); border-left: 3px solid var(--signal); background: var(--surface); }
-.bar p { margin: 0; font-size: var(--fs-sm); font-weight: 600; }
+.options { min-width: 0; margin: 0; padding: 0; border: 0; }
+.options legend { padding: 0 0 6px; font-size: var(--fs-sm); font-weight: 600; }
+.options > span { display: flex; flex-wrap: wrap; gap: 6px; }
+.options label { border-radius: var(--radius-control); position: relative; display: inline-flex; align-items: center; min-height: 46px; padding: 0 var(--sp-4); border: 1px solid var(--steel-on-gun-edge); font-weight: 600; cursor: pointer; }
+.options label:hover { background: color-mix(in srgb, var(--steel-on-gun) 12%, transparent); }
+.options label:has(:checked) { border-color: var(--steel-on-gun); background: var(--steel-on-gun); color: var(--steel-bright-ink); }
+.options label:has(:focus-visible) { outline: 2px solid var(--focus); outline-offset: 3px; }
+.options input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+
+/* ---- my boards on the navy plate */
+.screen :global(.st-gun) { --focus: var(--steel-on-gun); }
+.screen :global(.st-gun) button:disabled { border-color: var(--steel-on-gun-edge); color: var(--steel-on-gun-muted); }
+.loan + .loan { margin-top: 28px; padding-top: 28px; border-top: 1px solid var(--steel-on-gun-line); }
+.loan__top { display: flex; flex-wrap: wrap; gap: 24px 48px; }
+.loan__what { flex: 1 1 380px; min-width: 0; }
+.state { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); }
+.state h2 { margin: 0; font-size: var(--fs-body); }
+.state > span { color: var(--steel-on-gun-muted); font-size: var(--fs-ui); }
+.state > [data-late] { color: var(--steel-on-gun-label); font-weight: 700; }
+.board { margin: 6px 0 2px; font-size: var(--fs-card); font-weight: 600; line-height: 1.25; letter-spacing: var(--ls-head); }
+.period { margin: 0; color: var(--steel-on-gun-muted); font-size: var(--fs-lead); font-variant-numeric: tabular-nums; }
+.days { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; margin-top: 22px; }
+.days i { height: 12px; border: 1px solid var(--steel-on-gun-edge); }
+.days [data-gone] { border-color: var(--steel-on-gun); background: var(--steel-on-gun); }
+.span { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--sp-1) var(--sp-3); margin: var(--sp-2) 0 0; color: var(--steel-on-gun-muted); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+.span b { color: var(--steel-on-gun); }
+.pickup { margin: var(--sp-3) 0 0; color: var(--steel-on-gun-muted); font-size: var(--fs-ui); }
+.pickup b { color: var(--steel-on-gun); }
+.locker { border-radius: var(--radius-control); flex: 1 1 250px; align-self: start; min-width: 0; padding: 18px 20px; border: 1px solid color-mix(in srgb, var(--steel-on-gun) 40%, transparent); }
+.locker__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.locker h3 { margin: 0; font-size: var(--fs-body); }
+.locker dl { margin: 10px 0 0; }
+.locker dl > div { display: grid; grid-template-columns: minmax(40px, auto) minmax(0, 1fr); gap: 14px; align-items: center; min-height: 32px; }
+.locker dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.locker div:last-child > dd { font-family: var(--font-label); }
+.locker p { margin: 10px 0 0; color: var(--steel-on-gun-muted); font-size: var(--fs-note); line-height: 1.55; }
+.locker p[role] { color: var(--steel-on-gun-label); }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--steel-on-gun-line); }
+.actions p { margin: 0; color: var(--steel-on-gun-muted); font-size: var(--fs-ui); }
+.panel { margin-top: var(--sp-4); padding: 20px; background: color-mix(in srgb, var(--steel-bright-ink) 55%, transparent); }
+.panel p { margin: 0 0 var(--sp-4); font-size: var(--fs-ui); }
+.panel .fields { gap: var(--sp-4) var(--sp-5); }
+.panel [data-kind="close"] { margin-left: 10px; }
+.confirm { display: flex; flex-wrap: wrap; gap: 10px; }
+
+/* ---- a new reservation: what is chosen stays in sight while the table scrolls by */
+.bar { position: sticky; top: 94px; z-index: 3; flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px var(--sp-4); padding: 14px 18px; border: 1px solid var(--line-strong); background: var(--surface); }
+.bar p { flex: 1 1 260px; margin: 0; font-size: var(--fs-btn); font-weight: 600; font-variant-numeric: tabular-nums; }
 .bar p span { display: inline-block; }
+.hint, .table { flex: 1 0 100%; min-width: 0; }
+.hint { margin: 0; color: var(--muted); font-size: var(--fs-ui); }
 
-/* ---- my reservations */
-.screen .loan { display: grid; }
-.actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
-.locker { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-4); padding: var(--sp-3) var(--sp-4); border: 1px solid var(--line); background: var(--paper); }
-.locker small, .locker p { flex-basis: 100%; color: var(--muted); font-size: var(--fs-label); }
-.locker dl { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-5); margin: 0; overflow-wrap: anywhere; }
-.locker dl > div { display: flex; gap: var(--sp-2); }
-.locker dt { color: var(--muted); }
-.locker dd { margin: 0; font-weight: 600; }
-
-.screen details { min-width: 0; padding: 0 var(--sp-4); border: 1px solid var(--line); background: var(--surface); }
-.screen details + details { border-top: 0; }
-.loan details + details { margin-top: calc(-1 * var(--sp-3)); }
-.screen summary { min-height: 44px; align-content: center; font-size: var(--fs-sm); font-weight: 600; cursor: pointer; }
-.screen details[open] { padding-bottom: var(--sp-4); }
-.screen details > p { margin-bottom: var(--sp-3); }
-
-/* ---- the table: 28 days fit into the page, and a phone scrolls them */
-.table { display: grid; gap: var(--sp-3); min-width: 0; }
-.calendar { --name: 124px; --day: 38px; position: relative; overflow-x: auto; scroll-padding-left: var(--name); border: 1px solid var(--line-strong); background: var(--surface); }
-.calendar table { width: 100%; min-width: calc(var(--name) + 28 * var(--day)); border-collapse: separate; border-spacing: 0; table-layout: fixed; font-size: var(--fs-label); }
-.calendar :is(th, td) { padding: 0; border: 0 solid var(--line); border-width: 0 0 1px 1px; }
-.calendar tbody:last-child tr:last-child > * { border-bottom-width: 0; }
-.calendar thead th { height: 44px; color: var(--muted); font-family: var(--font-label); font-size: var(--fs-micro); font-weight: 500; line-height: 1.4; text-align: center; }
-:global(html[lang="ko"]) .calendar thead th { font-family: var(--font-sans); font-variant-numeric: tabular-nums; }
-.calendar tr > th:first-child { position: sticky; left: 0; z-index: 1; width: var(--name); padding: var(--sp-1) var(--sp-3); border-left-width: 0; background: var(--surface); text-align: left; line-height: 1.3; }
-.calendar th small { display: block; color: var(--signal); font-size: var(--fs-micro); font-weight: 500; }
-.calendar tr > th[scope="rowgroup"] { height: 32px; background: color-mix(in srgb, var(--ink) 6%, var(--surface)); }
-.calendar th[scope="rowgroup"] span { position: sticky; left: var(--sp-3); }
-.calendar td { height: var(--day); }
-.calendar button { display: block; width: 100%; height: 100%; min-height: var(--day); padding: 0; border: 0; background: transparent; color: var(--ink); font-size: var(--fs-micro); font-weight: 600; }
-.calendar [data-chosen] button { border-block: 2px solid var(--signal); }
-.calendar button:focus-visible { outline-offset: -2px; }
-.calendar:focus-visible { outline-offset: 2px; }
-
-.screen [data-state="other"] { background-image: repeating-linear-gradient(135deg, color-mix(in srgb, var(--ink) 34%, transparent) 0 1px, transparent 1px 5px); /* design-ok: hatching */ }
-.screen [data-state="mine"] { background-color: var(--ink); }
-.screen [data-state="blocked"] { background-color: color-mix(in srgb, var(--ink) 12%, var(--surface)); }
-.screen [data-chosen] { background-color: color-mix(in srgb, var(--signal) 24%, var(--surface)); }
-
-.legend { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-4); margin: 0; padding: 0; color: var(--muted); font-size: var(--fs-label); list-style: none; }
-.legend li { display: inline-flex; align-items: center; gap: var(--sp-2); }
-.legend i { width: 18px; height: 14px; border: 1px solid var(--line-strong); }
-.legend [data-chosen] { border: 2px solid var(--signal); }
+/* ---- the table: 28 days fit into the sheet; a narrow one scrolls them, and the boards stay at the left */
+.calendar { --name: 100px; --day: 25px; position: relative; overflow-x: auto; scroll-padding-left: var(--name); }
+.calendar table { width: 100%; min-width: calc(var(--name) + 28 * (var(--day) + 2px)); border-collapse: separate; border-spacing: 2px 5px; table-layout: fixed; font-size: var(--fs-note); font-variant-numeric: tabular-nums; }
+.calendar :is(th, td) { padding: 0; }
+.calendar th { font-weight: 600; line-height: 1.35; text-align: center; vertical-align: bottom; }
+.calendar thead span { display: block; min-height: 1.35em; font-size: var(--fs-micro); }
+.calendar thead small { display: block; font-size: inherit; font-weight: 400; }
+.calendar [data-sunday] { color: var(--signal); }
+.calendar tr > th:first-child { position: sticky; left: 0; z-index: 1; width: var(--name); padding-right: var(--sp-2); background: var(--surface); text-align: left; }
+.calendar tbody th { font-size: var(--fs-ui); vertical-align: middle; }
+.calendar tbody th small { display: block; color: var(--muted); font-size: var(--fs-label); font-weight: 400; }
+.calendar tbody th [data-note] { color: var(--signal); font-size: var(--fs-micro); font-weight: 600; }
+.calendar td { height: 46px; border: 1px solid var(--line-strong); }
+.calendar td[data-kind="other"], .calendar td[data-kind="mine"] { border-color: transparent; }
+.calendar td[data-kind="choice"] { border: 2px solid var(--steel-choice); }
+.calendar td[data-kind="off"] { border: 1px dashed var(--line); }
+.calendar button { display: block; width: 100%; height: 44px; padding: 0; border: 0; background: transparent; color: var(--ink); font-size: var(--fs-micro); font-weight: 700; scroll-margin-top: 90px; }
+.calendar button:focus-visible { outline-offset: 1px; }
+.calendar:focus-visible { outline-offset: 4px; }
+.legend { display: flex; flex-wrap: wrap; gap: var(--sp-2) 20px; margin: var(--sp-4) 0 0; padding: 0; color: var(--muted); font-size: var(--fs-sm); list-style: none; }
+.legend li { display: inline-flex; align-items: center; gap: 7px; }
+.legend i { width: 20px; height: 14px; }
+.legend [data-kind="free"] { border: 1px solid var(--line-strong); }
 
 /* ---- the owners' part */
-.organizer { min-width: 0; }
-.line { display: inline-flex; flex-wrap: wrap; gap: 0 var(--sp-4); width: calc(100% - 2em); padding: var(--sp-2) 0; vertical-align: middle; }
-.line small { color: var(--muted); font-size: var(--fs-sm); font-weight: 400; }
-.resolve { display: grid; gap: var(--sp-2); margin-bottom: var(--sp-4); padding-bottom: var(--sp-4); border-bottom: 1px solid var(--line); font-size: var(--fs-sm); }
+.boards { margin-top: 14px; border-bottom: 1px solid var(--line); }
+.fold { border-top: 1px solid var(--line); }
+.fold > summary { display: grid; grid-template-columns: minmax(130px, 1.1fr) minmax(0, 2.4fr) 96px 12px; gap: 14px; align-items: center; min-height: 58px; padding: var(--sp-2) 0; cursor: pointer; list-style: none; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary::after { content: ""; width: 9px; height: 9px; margin-top: -4px; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.fold[open] > summary::after { margin-top: 4px; transform: rotate(225deg); }
+.fold > summary:hover { background: var(--steel-hover); }
+.fold > summary > :global(.st-tag) { justify-self: end; }
+.fold small { display: block; color: var(--muted); font-size: var(--fs-sm); font-weight: 400; }
+.fold b small { font-weight: 400; }
+.fold > summary small { font-variant-numeric: tabular-nums; font-size: var(--fs-ui); }
+.fold > summary b small { font-size: var(--fs-sm); }
+.fold > div { display: grid; gap: var(--sp-4); margin-bottom: 18px; padding: 20px; background: var(--steel-inset); }
+.resolve { display: grid; gap: var(--sp-3); padding-bottom: var(--sp-4); border-bottom: 1px solid var(--line); }
+.resolve p { margin: 0; font-size: var(--fs-ui); }
+.late { color: var(--signal); font-weight: 700; }
+.tools { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: 18px; }
+.tool { margin-top: var(--sp-4); padding: 20px; background: var(--steel-inset); }
+.tool > p { margin: 0 0 var(--sp-4); color: var(--muted); font-size: var(--fs-ui); }
 
 @media (hover: hover) {
-  .calendar button:hover { background: color-mix(in srgb, var(--ink) 10%, transparent); }
+  .calendar button:hover { background: var(--steel-hover); }
 }
 @media (hover: none) {
   .hint span { display: none; }
 }
+@media (max-width: 900px) {
+  .calendar { --day: 44px; --name: 92px; }
+}
 @media (max-width: 560px) {
-  .calendar { --name: 92px; --day: 44px; }
-  .fields label:has(select[name="item"]) { flex-basis: 100%; }
+  .loan__what { flex-basis: 100%; }
+  .panel, .tool, .fold > div { padding: var(--sp-4); }
+  .bar { padding: var(--sp-3); }
+  .bar p { flex-basis: 170px; font-size: var(--fs-body); }
+  .fold > summary { grid-template-columns: minmax(0, 1fr) auto 12px; gap: var(--sp-1) 14px; }
+  .fold > summary > :nth-child(2) { grid-area: 2 / 1 / auto / 3; }
 }

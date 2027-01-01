@@ -15,22 +15,12 @@ type Action = (prev: ActionState, data: FormData) => Promise<ActionState>;
 const MIN = 60_000;
 const OK = new Set(["withdrawn", "already", "updated", "unchanged"]);
 
-// ---------------------------------------------------------------- shared by the two screens
-
-export function Section({ label, id, title, children }: { label: string; id: string; title: string; children: ReactNode }) {
-  return <section className={styles.section} aria-labelledby={id}>
-    <p className="eyebrow">{label}</p>
-    <h2 id={id} className={styles.h2}>{title}</h2>
-    {children}
-  </section>;
-}
-
 function Notice({ copy, state, floating }: { copy: RecordsCopy; state: ActionState; floating?: boolean }) {
   const answer = state?.answer;
   const text = answer && (answer.removed ? fill(copy.results.updated_removed, { n: answer.removed })
     : copy.results[answer.result] ?? copy.results.unreachable);
-  const look = [OK.has(answer?.result ?? "") ? styles.ok : styles.alert, floating && styles.floating].filter(Boolean).join(" ");
-  return <p className={text ? look : styles.srOnly} role="status" aria-live="polite">{text ?? ""}</p>;
+  const look = `st-note ${styles.notice} ${floating ? styles.floating : ""}`;
+  return <p className={text ? look : "sr-only"} data-tone={OK.has(answer?.result ?? "") ? "ok" : undefined} role="status" aria-live="polite">{text ?? ""}</p>;
 }
 
 /** The step before something happens: what it does in plain words, a reason if one is needed, and a way back. */
@@ -53,12 +43,12 @@ function Confirm({ copy, action, pending, explain, submit, askReason, blocked, o
     {children}
     {askReason && <label className={styles.field}>
       <span>{copy.reasonLabel}</span>
-      <input type="text" name="reason" value={reason} onChange={(event) => setReason(event.target.value)} aria-describedby={explainId}
+      <input type="text" name="reason" className="st-field" value={reason} onChange={(event) => setReason(event.target.value)} aria-describedby={explainId}
         placeholder={copy.reasonPlaceholder} maxLength={500} autoComplete="off" required />
     </label>}
     <div className={styles.actions}>
-      <button type="submit" className={styles.smallPrimary} disabled={pending || blocked || (askReason && !reason.trim())}>{submit}</button>
-      <button type="button" className={styles.smallButton} onClick={onClose}>{copy.close}</button>
+      <button type="submit" className="st-btn st-btn--small st-btn--primary" disabled={pending || blocked || (askReason && !reason.trim())}>{submit}</button>
+      <button type="button" className="st-btn st-btn--small" onClick={onClose}>{copy.close}</button>
     </div>
   </form>;
 }
@@ -79,9 +69,9 @@ function Withdraw({ owner, id, label, name, explain, target }: {
   const button = useRef<HTMLButtonElement>(null);
   const close = () => { setOpen(null); button.current?.focus(); };
   return <>
-    <button ref={button} type="button" className={styles.smallButton} aria-expanded={open === id}
+    <button ref={button} type="button" className="st-btn st-btn--small" aria-expanded={open === id}
       onClick={() => (open === id ? close() : setOpen(id))}>
-      {label}{name && <span className={styles.srOnly}>: {name}</span>}
+      {label}{name && <span className="sr-only">: {name}</span>}
     </button>
     {open === id && <Confirm copy={copy} action={owner.action} pending={owner.pending} explain={[explain]} submit={label} askReason onClose={close}>
       <input type="hidden" name="locale" value={owner.locale} />
@@ -112,9 +102,12 @@ function Plain({ text }: { text: string }) {
     : part.text);
 }
 
-export function RecordView({ locale, copy, record, files, isOwner, withdraw }: {
-  locale: string; copy: RecordsCopy; record: ClubRecord; files: FileView[]; isOwner: boolean; withdraw: Action;
+/** One record in the column beside the list. A narrow screen shows it without the list, so there it starts at its top. */
+export function RecordView({ locale, copy, record, files, copied, isOwner, withdraw }: {
+  locale: string; copy: RecordsCopy; record: ClubRecord; files: FileView[]; copied: string; isOwner: boolean; withdraw: Action;
 }) {
+  const article = useRef<HTMLElement>(null);
+  useEffect(() => { if (window.scrollY > 0 && window.matchMedia("(max-width: 1000px)").matches) article.current?.scrollIntoView(); }, []);
   useFreshAddresses(files);
   const [open, setOpen] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
@@ -138,68 +131,79 @@ export function RecordView({ locale, copy, record, files, isOwner, withdraw }: {
     && <Withdraw owner={owner} id={key} label={copy.withdraw} name={file.name} explain={fill(copy.confirmFile, { name: file.name })}
       target={{ what: "file", sha256: file.sha256 }} />;
 
-  const sections: [string, string, string, ReactNode][] = [];
-  if (fields.length > 0) sections.push(["DETAILS", "record-fields", copy.sections.fields,
-    <dl key="fields" className={styles.fields}>
-      {fields.map(([name, text]) => <div key={name}><dt>{name}</dt><dd><Plain text={text} /></dd></div>)}
-    </dl>]);
-  if (hasText || files.length === 0) sections.push(["TEXT", "record-text", copy.sections.text,
-    hasText ? <div key="text" className={styles.text}>
-      {owner && <button type="button" className={styles.smallButton} aria-pressed={picking}
-        onClick={() => { setPicking(!picking); setOpen(null); }}>{picking ? copy.donePicking : copy.pickLines}</button>}
-      <div className={styles.lines} data-picking={picking || undefined}>
-        {lines.map(({ text, key, same }) => <div key={key} className={styles.line}>
-          <p><Plain text={text} /></p>
-          {owner && picking && /\S/.test(text) && <Withdraw owner={owner} id={`line ${key}`} label={copy.withdraw} name={bareLine(text)}
-            explain={same > 1 ? fill(copy.confirmLines, { n: same }) : copy.confirmLine} target={{ what: "line", line: bareLine(text) }} />}
-        </div>)}
-      </div>
-    </div> : <p key="text" className="empty-state">{copy.emptyText}</p>]);
-  if (files.length > 0) sections.push(["FILES", "record-files", copy.sections.files,
-    <div key="files" className={styles.files}>
-      {photos.length > 0 && <ul className={styles.photos} aria-label={copy.photos}>
-        {photos.map(({ item: file, key }) => <li key={key}>
-          <a href={file.href!} target="_blank" rel="noopener noreferrer">
-            {/* next/image would carry the bytes through Vercel */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={file.href!} alt={file.caption || file.name} loading="lazy" decoding="async" referrerPolicy="no-referrer" />
-          </a>
-          {file.caption && <p>{file.caption}</p>}
-          {fileWithdrawal(file, `file ${key}`)}
-        </li>)}
-      </ul>}
-      {others.length > 0 && <ul className={styles.rows}>
-        {others.map(({ item: file, key }) => <li key={key}>
-          <div className={styles.what}>
-            <strong>{file.name}</strong>
-            {file.caption && <p>{file.caption}</p>}
-          </div>
-          {file.bytes !== null && <span className={styles.mono}>{sizeText(file.bytes)}</span>}
-          {file.href
-            ? <a className={styles.smallButton} href={file.href} rel="noopener noreferrer" target={file.state === "open" ? "_blank" : undefined}>
-                {copy.fileStates[file.state]}<span className={styles.srOnly}>: {file.name}{file.state === "open" ? ` (${copy.newTab})` : ""}</span>
-              </a>
-            : <span className={styles.muted}>{copy.fileStates[file.state]}</span>}
-          {fileWithdrawal(file, `file ${key}`)}
-        </li>)}
-      </ul>}
-    </div>]);
-  if (record.related.length > 0) sections.push(["RELATED", "record-related", copy.sections.related,
-    <ul key="related" className={styles.rows}>
-      {record.related.map((other) => <li key={other.id}>
-        <Link className={styles.textLink} prefetch={false} href={`/${locale}/server/records/${other.id}`}>{other.title}</Link>
-      </li>)}
-    </ul>]);
-  if (owner) sections.push(["ORGANIZER", "record-owner", copy.sections.owner,
-    <div key="owner" className={styles.owner}>
-      <p className={styles.muted}>{copy.ownerNote}</p>
-      <Withdraw owner={owner} id="record" label={copy.withdrawRecord} explain={copy.confirmRecord} target={{ what: "record" }} />
-    </div>]);
+  const image = (file: FileView) => <a href={file.href!} target="_blank" rel="noopener noreferrer">
+    {/* next/image would carry the bytes through Vercel */}
+    {/* eslint-disable-next-line @next/next/no-img-element */}
+    <img className="st-thumb" src={file.href!} alt={file.caption || file.name} loading="lazy" decoding="async" referrerPolicy="no-referrer" />
+  </a>;
+  const photo = ({ item: file, key }: (typeof photos)[number]) => <>
+    {image(file)}
+    {(file.caption || owner) && <div className={styles.caption}>{file.caption && <p>{file.caption}</p>}{fileWithdrawal(file, `file ${key}`)}</div>}
+  </>;
+  const [first, ...rest] = photos;
 
-  return <div className={styles.screen}>
-    {sections.map(([label, id, title, content], i) => <Section key={id} label={`${i + 1} / ${label}`} id={id} title={title}>{content}</Section>)}
-    {owner && <Notice copy={copy} state={state?.at === read ? null : state} floating />}
-  </div>;
+  return <article ref={article} className={`st-sheet ${styles.record}`} aria-labelledby="record-title">
+    {first && <div className={styles.photo}>{photo(first)}</div>}
+    <div className={styles.record__in}>
+      <p className={styles.date}>{[record.happened_on, copy.kinds[record.kind] ?? record.kind,
+        record.generation && fill(copy.generation, { n: record.generation }), record.division].filter(Boolean).join(" · ")}</p>
+      <h2 id="record-title">{record.title}</h2>
+      {record.gone && <p className="st-note">{copy.gone}</p>}
+      {hasText || files.length === 0 ? <div className={styles.text}>
+        {hasText ? <div className={styles.lines} data-picking={picking || undefined}>
+          {lines.map(({ text, key, same }) => <div key={key} className={styles.line}>
+            <p><Plain text={text} /></p>
+            {owner && picking && /\S/.test(text) && <Withdraw owner={owner} id={`line ${key}`} label={copy.withdraw} name={bareLine(text)}
+              explain={same > 1 ? fill(copy.confirmLines, { n: same }) : copy.confirmLine} target={{ what: "line", line: bareLine(text) }} />}
+          </div>)}
+        </div> : <p className={styles.muted}>{copy.emptyText}</p>}
+        {hasText && owner && <button type="button" className="st-btn st-btn--small" aria-pressed={picking}
+          onClick={() => { setPicking(!picking); setOpen(null); }}>{picking ? copy.donePicking : copy.pickLines}</button>}
+      </div> : null}
+      {fields.length > 0 && <section aria-labelledby="record-fields">
+        <h3 id="record-fields">{copy.sections.fields}</h3>
+        <dl className={styles.fields}>
+          {fields.map(([name, text]) => <div key={name}><dt>{name}</dt><dd><Plain text={text} /></dd></div>)}
+        </dl>
+      </section>}
+      {rest.length > 0 && <section aria-labelledby="record-photos">
+        <h3 id="record-photos">{copy.photos}</h3>
+        <ul className={styles.photos}>{rest.map((one) => <li key={one.key}>{photo(one)}</li>)}</ul>
+      </section>}
+      {others.length > 0 && <section aria-labelledby="record-files">
+        <h3 id="record-files">{copy.sections.files}</h3>
+        <ul className={styles.rows}>
+          {others.map(({ item: file, key }) => <li key={key}>
+            <div className={styles.what}>
+              <strong>{file.name}</strong>
+              {(file.caption || file.bytes !== null) && <p>{[file.caption, file.bytes !== null && sizeText(file.bytes)].filter(Boolean).join(" · ")}</p>}
+            </div>
+            {file.href
+              ? <a className="st-btn st-btn--small" href={file.href} rel="noopener noreferrer" target={file.state === "open" ? "_blank" : undefined}>
+                  {copy.fileStates[file.state]}<span className="sr-only">: {file.name}{file.state === "open" ? ` (${copy.newTab})` : ""}</span>
+                </a>
+              : <span className={styles.muted}>{copy.fileStates[file.state]}</span>}
+            {fileWithdrawal(file, `file ${key}`)}
+          </li>)}
+        </ul>
+      </section>}
+      {record.related.length > 0 && <section aria-labelledby="record-related">
+        <h3 id="record-related">{copy.sections.related}</h3>
+        <ul className={styles.rows}>
+          {record.related.map((other) => <li key={other.id}>
+            <Link className={styles.textLink} prefetch={false} scroll={false} href={`/${locale}/server/records/${other.id}`}>{other.title}</Link>
+          </li>)}
+        </ul>
+      </section>}
+      <div className={styles.end}>
+        {record.url?.startsWith("https://") && <a className="st-btn st-btn--small" href={record.url} target="_blank" rel="noopener noreferrer">
+          {copy.openSource}<span className="sr-only"> ({copy.newTab})</span></a>}
+        {owner && <Withdraw owner={owner} id="record" label={copy.withdrawRecord} explain={copy.confirmRecord} target={{ what: "record" }} />}
+        <p>{copy.spec.copied} {copied}{owner && <><br />{copy.ownerNote}</>}</p>
+      </div>
+      {owner && <Notice copy={copy} state={state?.at === read ? null : state} floating />}
+    </div>
+  </article>;
 }
 
 // ---------------------------------------------------------------- the last day of a team
@@ -222,7 +226,7 @@ function useDaysAfter(countDays: CountDays, team: string, day: string, wanted: b
 export function Teams({ locale, copy, teams, today, endTeam, countDays }: {
   locale: string; copy: RecordsCopy; teams: Team[]; today: string; endTeam: Action; countDays: CountDays;
 }) {
-  if (teams.length === 0) return <p className="empty-state">{copy.teamsEmpty}</p>;
+  if (teams.length === 0) return <p className={styles.muted}>{copy.teamsEmpty}</p>;
   return <>
     <p className={styles.muted}>{copy.teamsNote}</p>
     <ul className={styles.rows}>
@@ -256,7 +260,7 @@ function TeamRow({ locale, copy, team, today, endTeam, countDays }: {
     : [running ? fill(copy.confirmOpen, { team: team.name }) : fill(copy.confirmChange, { day }), leaves];
   const setLabel = running ? copy.openTeam : copy.changeDay;
 
-  return <li className={styles.team}>
+  return <li data-team>
     <div className={styles.what}>
       <strong>{team.name}</strong>
       <span className={styles.muted}>{[team.generation && fill(copy.generation, { n: team.generation }),
@@ -264,13 +268,13 @@ function TeamRow({ locale, copy, team, today, endTeam, countDays }: {
     </div>
     <div className={styles.actions}>
       <label className={styles.field}>
-        <span>{copy.lastDay}<span className={styles.srOnly}>: {team.name}</span></span>
-        <input type="date" value={day} max={today} autoComplete="off" onChange={(event) => { setDay(event.target.value); setMode("idle"); }} />
+        <span>{copy.lastDay}<span className="sr-only">: {team.name}</span></span>
+        <input type="date" className="st-field" value={day} max={today} autoComplete="off" onChange={(event) => { setDay(event.target.value); setMode("idle"); }} />
       </label>
-      <button ref={openButton} type="button" className={styles.smallButton} aria-expanded={mode === "open"} disabled={!canSet}
-        onClick={() => setMode("open")}>{setLabel}<span className={styles.srOnly}>: {team.name}</span></button>
-      {!running && <button ref={closeButton} type="button" className={styles.smallButton} aria-expanded={mode === "close"}
-        onClick={() => setMode("close")}>{copy.closeTeam}<span className={styles.srOnly}>: {team.name}</span></button>}
+      <button ref={openButton} type="button" className="st-btn st-btn--small" aria-expanded={mode === "open"} disabled={!canSet}
+        onClick={() => setMode("open")}>{setLabel}<span className="sr-only">: {team.name}</span></button>
+      {!running && <button ref={closeButton} type="button" className="st-btn st-btn--small" aria-expanded={mode === "close"}
+        onClick={() => setMode("close")}>{copy.closeTeam}<span className="sr-only">: {team.name}</span></button>}
     </div>
     {running && <p className={styles.readFirst}>{copy.readFirst}{" "}
       <Link className={styles.textLink} prefetch={false} href={listHref(locale, { generation: team.generation, kind: "chat" })}>{copy.readTalk}</Link>

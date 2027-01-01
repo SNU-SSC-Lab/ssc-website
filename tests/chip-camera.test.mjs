@@ -34,9 +34,17 @@ test("every page with a place on the chip resolves to a block", () => {
   assert.equal(blockFor("nowhere", modules), null);
   assert.equal(slugOf("/ko/members"), "members");
   assert.equal(slugOf("/en/programs/study"), "programs");
+  for (const path of ["/ko/programs/chip-design", "/en/programs/chip-design/mychip-2026-fall"]) assert.equal(slugOf(path), "projects", `${path} is the menu's projects`);
+  assert.equal(slugOf("/ko/papers/some-paper"), "papers");
   assert.equal(slugOf("/ko"), "");
   assert.equal(slugOf("/"), "");
   assert.equal(slugOf("/galery"), "galery", "an unknown address is not the landing page");
+});
+
+test("every entry of the menu has its place on the chip", () => {
+  const menu = readFileSync(new URL("../lib/nav-groups.ts", import.meta.url), "utf8").match(/"\/[\w/-]+"/g).map((href) => href.slice(1, -1));
+  assert.equal(menu.length, 9);
+  for (const href of menu) assert.ok(PAGE_TARGETS[slugOf(`/ko${href}`)], href);
 });
 
 test("every page lands on its own part of the chip (frames do not overlap; the gallery is the whole die)", () => {

@@ -1,19 +1,24 @@
 import type { Metadata } from "next";
-import { equipmentCopy } from "@/lib/equipment-copy";
-import { controlCopy } from "@/lib/control-copy";
-import { listed, showControlLink } from "@/lib/control-model.mjs";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense, type ReactNode } from "react";
 import { GoogleMark } from "@/components/google-mark";
-import { PageHead } from "@/components/page-head";
-import { SectionPage } from "@/components/section-pages";
+import { MemberPage, equipmentNow, machinesNow } from "@/components/member-page";
+import { MemberToday } from "@/components/member-today";
+import { PaperNewsSheet } from "@/components/paper-news-sheet";
 import { guides } from "@/content/guides";
+import { listed } from "@/lib/control-model.mjs";
+import { equipmentCopy } from "@/lib/equipment-copy";
+import { dayParts, equipmentActions, isLate } from "@/lib/equipment-model.mjs";
 import { dbProblem, memberStats, portalCopy } from "@/lib/portal-copy";
-import { DbAuthError, DbUnavailableError, isDbConfigured, isOwnerOrAbove, listMembers } from "@/lib/server/db";
+import { recordsCopy } from "@/lib/records-copy";
+import { fill, reserveCopy } from "@/lib/reserve-copy";
+import { DbAuthError, DbUnavailableError, isDbConfigured, isOwnerOrAbove, listMembers, type SessionMember } from "@/lib/server/db";
+import { webRecords } from "@/lib/server/records-db";
 import { currentMember, sessionHash } from "@/lib/server/session";
-import { isLocale } from "@/lib/site-data";
-import { signOut } from "./actions";
-import styles from "./portal.module.css";
+import { isLocale, type Locale } from "@/lib/site-data";
+import { cancelAction, changeEndAction } from "./reserve/actions";
+import styles from "./home.module.css";
 
 type RouteProps = { params: Promise<{ locale: string }>; searchParams: Promise<{ login?: string }> };
 
@@ -25,144 +30,183 @@ export async function generateMetadata({ params }: RouteProps): Promise<Metadata
   return { title: portalCopy[locale].title, robots: { index: false, follow: false } };
 }
 
-export default async function ServerPortal({ params, searchParams }: RouteProps) {
+export default async function MemberHome({ params, searchParams }: RouteProps) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const copy = portalCopy[locale];
   const { login } = await searchParams;
-  // where sign-in is not set up (no Google client or member database, e.g. the public Vercel site), the portal
-  // says so instead of offering a button that would fail, and never touches the database
+  // where sign-in is not set up (no Google client or member database, e.g. a preview), the page says so instead of
+  // offering a button that would fail, and never touches the database
   const signInReady = Boolean(process.env.GOOGLE_CLIENT_ID && isDbConfigured());
-  let member = null;
-  let problem: DbUnavailableError | null = null;
+  let member: SessionMember | null = null;
+  let banner = login ? listed(copy.login, login) ?? copy.login.failed : null;
   if (signInReady) {
     try {
       member = await currentMember();
     } catch (error) {
       if (!(error instanceof DbUnavailableError)) throw error;
-      problem = error;
+      banner = dbProblem(locale, error.code, copy.login.unavailable);
     }
   }
-  const hash = member && isOwnerOrAbove(member.role) ? await sessionHash() : null;
-  let stats = null;
-  if (hash) {
-    try {
-      stats = memberStats(await listMembers(hash));
-    } catch (error) {
-      if (error instanceof DbUnavailableError) problem = error;
-      else if (!(error instanceof DbAuthError)) throw error;
-    }
+  const page = { locale, path: "/server", id: "home-title", title: copy.title };
+  const alert = banner && <p className="st-note" role="alert">{banner}</p>;
+
+  if (!member) return <MemberPage {...page} member={null} crumb="" lead={<span className={styles.lead}>
+    <span>{copy.signInBody}</span>
+    {signInReady && <a className={`st-btn st-btn--large st-google ${styles.google}`} href={`/api/auth/google/login?locale=${locale}`}>
+      <GoogleMark size={20} />{copy.signIn}
+    </a>}
+  </span>}>
+    {alert}
+    <div className={styles.sheets}><Guides locale={locale}><p>{signInReady ? copy.signInNote : copy.signInSoon}</p></Guides></div>
+  </MemberPage>;
+
+  const today = new Intl.DateTimeFormat(locale === "ko" ? "ko-KR" : "en-US", { timeZone: "Asia/Seoul", month: "long", day: "numeric", weekday: "long" }).format(new Date());
+  const isOperator = isOwnerOrAbove(member.role);
+  return <MemberPage {...page} member={member}
+    crumb={`${member.display_name || copy.menu.nameless} · ${today}`}
+    lead={`${member.email} · ${copy.role[member.role] ?? member.role}`}
+    spec={[
+      [copy.account, member.linux_account ? <span key="account" className="font-mono">{member.linux_account}</span> : copy.pending],
+      ...(member.division ? [[copy.columns.division, member.division]] : []),
+      ...(member.generation ? [[copy.columns.generation, fill(copy.home.generation, { n: member.generation })]] : []),
+    ]}>
+    {alert}
+    {member.linux_account
+      ? <Suspense fallback={<Plate locale={locale}>{copy.home.loading}</Plate>}><Today locale={locale} /></Suspense>
+      : <Plate locale={locale} title={copy.account} fact={copy.pending}>{copy.noAccount}</Plate>}
+    <div className={styles.sheets}>
+      <Boards locale={locale} />
+      <PaperNewsSheet locale={locale} />
+      <Records locale={locale} />
+      <Guides locale={locale}>{copy.helpItems.map((item) => <p key={item}>{item}</p>)}</Guides>
+      {isOperator && <Members locale={locale} />}
+    </div>
+  </MemberPage>;
+}
+
+/** An answer, or the line that says why there is none. The other sheets of the page go on. */
+async function ask<T>(locale: Locale, away: string, question: () => Promise<T | null>): Promise<{ data: T; problem?: undefined } | { data?: undefined; problem: string }> {
+  try {
+    const data = await question();
+    return data === null ? { problem: away } : { data };
+  } catch (error) {
+    if (error instanceof DbUnavailableError || error instanceof DbAuthError) return { problem: dbProblem(locale, error.code, away) };
+    throw error;
   }
-  const pinned = guides.filter((guide) => guide.pinned);
-  const banner = problem ? dbProblem(locale, problem.code, copy.login.unavailable)
-    : login ? listed(copy.login, login) ?? copy.login.failed : null;
+}
 
-  return <SectionPage locale={locale} path="/server">
-    <PageHead id="portal-title" label={copy.kicker} title={copy.title} lead={copy.lead} />
-    <section className={`section-v2 ${styles.portal}`}>
-      <div className="container">
-        {banner && <p className={styles.alert} role="alert">{banner}</p>}
+/** The navy plate while there is no reservation to show on it. */
+function Plate({ locale, title, fact, children }: { locale: Locale; title?: string; fact?: string; children: ReactNode }) {
+  return <section className={`st-gun ${styles.next}`} aria-labelledby="home-next"><div>
+    <h2 id="home-next" className="st-label">{title ?? portalCopy[locale].home.next}</h2>
+    {fact && <p className={styles.when}>{fact}</p>}
+    <p className="st-muted">{children}</p>
+  </div></section>;
+}
 
-        {pinned.length > 0 && <section className={styles.guides} aria-labelledby="portal-guides">
-          <h2 id="portal-guides">{copy.guides}</h2>
-          <ul className="ds-pins">{pinned.map((guide) => <li key={guide.slug}>
-            <span className={styles.guideItem}>
-              <Link href={`/${locale}/server/guides/${guide.slug}`} lang="ko">{guide.title}</Link>
-              {guide.notice && <span className={styles.badge} data-tone="amber" lang="ko">{guide.notice.badge}</span>}
-            </span>
-            <time className={styles.mono} dateTime={guide.date}>{guide.date}</time>
-          </li>)}</ul>
-        </section>}
+async function Today({ locale }: { locale: Locale }) {
+  const copy = reserveCopy[locale], { today, next, now } = portalCopy[locale].home;
+  const { data, problem } = await ask(locale, copy.dbDown, machinesNow);
+  const machine = data?.result === "ok" ? data.machines[0] : undefined;
+  if (!data || !machine) return <>
+    <Plate locale={locale}>{problem ?? copy.dbDown}</Plate>
+    <Sheet id="home-pc" title={fill(today, { machine: "TCAD PC" })} isWide><p className="st-note" role="alert">{problem ?? copy.dbDown}</p></Sheet>
+  </>;
+  return <MemberToday locale={locale} copy={copy} words={{ today, next, now }} data={data} machine={machine} changeEnd={changeEndAction} cancel={cancelAction} />;
+}
 
-        {!member && <div className={styles.signIn}>
-          <h2>{copy.signInTitle}</h2>
-          <p>{copy.signInBody}</p>
-          {signInReady ? <>
-            <a className={styles.google} href={`/api/auth/google/login?locale=${locale}`}>
-              <GoogleMark />
-              <span>{copy.signIn}</span>
-            </a>
-            <small>{copy.signInNote}</small>
-          </> : <small>{copy.signInSoon}</small>}
-        </div>}
+function Sheet({ id, title, more, isWide, children }: { id: string; title: string; more?: ReactNode; isWide?: boolean; children: ReactNode }) {
+  return <section className={`st-sheet ${styles.sheet}${isWide ? ` ${styles.wide}` : ""}`} aria-labelledby={id}>
+    <div className={styles.head}><h2 id={id}>{title}</h2>{more}</div>
+    {children}
+  </section>;
+}
 
-        {member && <div className={styles.grid}>
-          <article className={`${styles.card} ${styles.accountCard}`}>
-            <header className={styles.cardHead}>
-              <span className={styles.cardLabel}>{copy.cards.account}</span>
-              <span className={styles.badge} data-tone={isOwnerOrAbove(member.role) ? "blue" : "muted"}>{copy.role[member.role] ?? member.role}</span>
-            </header>
-            <h2 className={styles.name}>{copy.hello(member.display_name)}</h2>
-            <p className={styles.muted}>{member.email}</p>
-            <div className={styles.accountRow}>
-              <span>{copy.account}</span>
-              {member.linux_account
-                ? <strong className={styles.mono}>{member.linux_account}</strong>
-                : <span className={styles.badge} data-tone="amber">{copy.pending}</span>}
-            </div>
-            {!member.linux_account && <p className={styles.note}>{copy.noAccount}</p>}
-            <form action={signOut} className={styles.cardFoot}>
-              <input type="hidden" name="locale" value={locale} />
-              <button className={styles.ghostButton} type="submit">{copy.signOut}</button>
-            </form>
-          </article>
+/** The text of a sheet comes when its question is answered; the title is there at once. */
+const Later = ({ locale, children }: { locale: Locale; children: ReactNode }) =>
+  <Suspense fallback={<p className={styles.muted}>{portalCopy[locale].home.loading}</p>}>{children}</Suspense>;
 
-          <article className={styles.card}>
-            <header className={styles.cardHead}>
-              <span className={styles.cardLabel}>{copy.cards.reserve}</span>
-            </header>
-            <p className={styles.body}>{copy.reserveBody}</p>
-            <ul className={styles.points}>
-              {copy.reservePoints.map((point) => <li key={point}>{point}</li>)}
-            </ul>
-            {member.linux_account
-              ? <Link className={styles.linkButton} href={`/${locale}/server/reserve`}>{copy.reserveOpen} →</Link>
-              : <p className={styles.note}>{copy.noAccount}</p>}
-          </article>
+const Problem = ({ children }: { children: ReactNode }) => <p className="st-note" role="alert">{children}</p>;
 
-          <article className={styles.card}>
-            <header className={styles.cardHead}>
-              <span className={styles.cardLabel}>{copy.cards.records}</span>
-            </header>
-            <p className={styles.body}>{copy.recordsBody}</p>
-            <ul className={styles.points}>
-              {copy.recordsPoints.map((point) => <li key={point}>{point}</li>)}
-            </ul>
-            <Link className={styles.linkButton} href={`/${locale}/server/records`}>{copy.recordsOpen} →</Link>
-          </article>
+/** The way from a sheet to the page behind it. The name says which one. */
+function More({ locale, path, title }: { locale: Locale; path: string; title: string }) {
+  const { all } = portalCopy[locale].home;
+  return <Link prefetch={false} href={`/${locale}${path}`} aria-label={`${title} ${all}`}>{all} →</Link>;
+}
 
-          <article className={styles.card}>
-            <header className={styles.cardHead}><span className={styles.cardLabel}>{equipmentCopy[locale].card}</span></header>
-            <p className={styles.body}>{equipmentCopy[locale].cardBody}</p>
-            <Link prefetch={false} className={styles.linkButton} href={`/${locale}/server/equipment`}>{equipmentCopy[locale].open} →</Link>
-          </article>
+function Boards({ locale }: { locale: Locale }) {
+  const title = portalCopy[locale].menu.boards;
+  return <Sheet id="home-boards" title={title}><Later locale={locale}><BoardLoan locale={locale} /></Later></Sheet>;
+}
 
-          {showControlLink(member.role) && <article className={styles.card}>
-            <header className={styles.cardHead}><span className={styles.cardLabel}>{controlCopy[locale].title}</span></header>
-            <p className={styles.body}>{controlCopy[locale].lead}</p>
-            <Link prefetch={false} className={styles.linkButton} href={`/${locale}/server/control`}>{controlCopy[locale].open} →</Link>
-          </article>}
+async function BoardLoan({ locale }: { locale: Locale }) {
+  const copy = equipmentCopy[locale], { home } = portalCopy[locale];
+  const { data, problem } = await ask(locale, copy.dbDown, equipmentNow);
+  if (!data || data.result !== "ok") return <Problem>{problem ?? copy.dbDown}</Problem>;
+  const to = `/${locale}/server/equipment`;
+  if (data.my_reservations.length === 0) return <>
+    <p className={styles.muted}>{copy.empty}</p>
+    <p className={styles.buttons}><Link className="st-btn" prefetch={false} href={to}>{copy.sections.reserve}</Link></p>
+  </>;
+  // the forms of a board ask for more than one press, so the buttons lead to them
+  return data.my_reservations.map((loan) => {
+    const isOut = loan.status === "picked_up", board = data.items.find((item) => item.id === loan.item_id);
+    const actions = equipmentActions(loan, data.refusal), main = isOut ? copy.return : actions.includes("pickup") ? copy.pickup : copy.cancel;
+    return <div key={loan.id}>
+      <p className={styles.fact}>{fill(isOut ? home.returnBy : home.pickUpOn, dayParts(isOut ? loan.ends_on : loan.starts_on))}</p>
+      <p className={styles.muted}>{[board?.model, isLate(loan, data.today) ? copy.overdue : copy.statuses[loan.status] ?? loan.status].filter(Boolean).join(" · ")}</p>
+      <p className={styles.buttons}>
+        <Link className="st-btn st-btn--primary" prefetch={false} href={to}>{main}</Link>
+        {loan.locker_available && <Link className="st-btn" prefetch={false} href={to}>{copy.locker}</Link>}
+      </p>
+    </div>;
+  });
+}
 
-          {stats ? <article className={styles.card}>
-            <header className={styles.cardHead}>
-              <span className={styles.cardLabel}>{copy.cards.admin}</span>
-            </header>
-            <p className={styles.body}>{copy.adminBody}</p>
-            <dl className={styles.stats}>
-              {(["total", "active", "pending", "operators"] as const).map((key) =>
-                <div key={key}><dt>{copy.stats[key]}</dt><dd>{stats[key]}</dd></div>)}
-            </dl>
-            <Link className={styles.linkButton} href={`/${locale}/server/admin`}>{copy.adminLink} →</Link>
-          </article> : <article className={styles.card}>
-            <header className={styles.cardHead}>
-              <span className={styles.cardLabel}>{copy.cards.help}</span>
-            </header>
-            <ul className={styles.points}>
-              {copy.helpItems.map((item) => <li key={item}>{item}</li>)}
-            </ul>
-          </article>}
-        </div>}
-      </div>
-    </section>
-  </SectionPage>;
+function Records({ locale }: { locale: Locale }) {
+  const { title } = recordsCopy[locale];
+  return <Sheet id="home-records" title={title} more={<More locale={locale} path="/server/records" title={title} />}><Later locale={locale}><LatestRecords locale={locale} /></Later></Sheet>;
+}
+
+async function LatestRecords({ locale }: { locale: Locale }) {
+  const copy = recordsCopy[locale];
+  const { data, problem } = await ask(locale, copy.dbDown, async () => {
+    const hash = await sessionHash();
+    return hash && webRecords(hash, { generation: null, kind: null, words: "", page: 1 });
+  });
+  if (!data) return <Problem>{problem}</Problem>;
+  if (data.records.length === 0) return <p className={styles.muted}>{copy.emptyList}</p>;
+  return <ul className={styles.lines}>{data.records.slice(0, 3).map((record) => <li key={record.id}>
+    <Link prefetch={false} href={`/${locale}/server/records/${record.id}`}>
+      <time dateTime={record.happened_on}>{record.happened_on.slice(5).replace("-", ".")}</time><b>{record.title}</b><span>{copy.kinds[record.kind] ?? record.kind}</span>
+    </Link>
+  </li>)}</ul>;
+}
+
+/** Open to everyone. `children` say where to ask. */
+function Guides({ locale, children }: { locale: Locale; children: ReactNode }) {
+  return <Sheet id="home-guides" title={portalCopy[locale].menu.guides}>
+    <ul className={styles.lines}>{guides.filter((guide) => guide.pinned).map((guide) => <li key={guide.slug}>
+      <Link href={`/${locale}/server/guides/${guide.slug}`} lang="ko">
+        <time dateTime={guide.date}>{guide.date.slice(5).replace("-", ".")}</time><b>{guide.title}</b>{guide.notice && <span>{guide.notice.badge}</span>}
+      </Link>
+    </li>)}</ul>
+    <div className={`${styles.muted} ${styles.help}`}>{children}</div>
+  </Sheet>;
+}
+
+function Members({ locale }: { locale: Locale }) {
+  const { members: title } = portalCopy[locale].menu;
+  return <Sheet id="home-members" title={title} isWide more={<More locale={locale} path="/server/admin" title={title} />}><Later locale={locale}><MemberStats locale={locale} /></Later></Sheet>;
+}
+
+async function MemberStats({ locale }: { locale: Locale }) {
+  const copy = portalCopy[locale];
+  const { data, problem } = await ask(locale, copy.login.unavailable, async () => {
+    const hash = await sessionHash();
+    return hash && memberStats(await listMembers(hash));
+  });
+  if (!data) return <Problem>{problem}</Problem>;
+  return <dl className={styles.stats}>{(["total", "active", "pending", "operators"] as const).map((key) => <div key={key}><dt>{copy.stats[key]}</dt><dd>{data[key]}</dd></div>)}</dl>;
 }

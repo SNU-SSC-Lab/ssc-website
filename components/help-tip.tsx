@@ -9,7 +9,7 @@ const SCREEN_EDGE = 8;
 
 type HelpTipProps = { label: string; text: string; more: string; href: string };
 
-/** A round "i" next to a word, which says in one or two lines what the word means and leads to the guide.
+/** A small "i" next to a word, which says in one or two lines what the word means and leads to the guide.
  *  Stands beside a heading or a label, not inside: a name that ends in "i" reads badly. */
 export function HelpTip({ label, text, more, href }: HelpTipProps) {
   const id = useId();

@@ -50,6 +50,9 @@ export type SessionMember = {
   email: string;
   role: Role;
   linux_account: string | null;
+  /** An older database does not answer these two for the session. */
+  division?: string | null;
+  generation?: number | null;
 };
 
 export type MemberRow = SessionMember & {
@@ -68,25 +71,27 @@ type RawSessionRow = {
   email: string;
   role: Role;
   linux_account: string | null;
+  division?: string | null;
+  generation?: number | null;
 };
 
 type RawMemberRow = RawSessionRow & {
   slack_user_id: string;
-  division: string | null;
-  generation: number | null;
   active: boolean;
   google_linked: boolean;
   updated_at: string;
   updated_by: string;
 };
 
-function toSessionMember(row: RawSessionRow): SessionMember {
+function toSessionMember(row: RawSessionRow) {
   return {
     member_id: String(row.member_id),
     display_name: row.display_name,
     email: row.email,
     role: row.role,
     linux_account: row.linux_account ?? null,
+    division: row.division ?? null,
+    generation: row.generation === null || row.generation === undefined ? null : Number(row.generation),
   };
 }
 
@@ -94,8 +99,6 @@ function toMemberRow(row: RawMemberRow): MemberRow {
   return {
     ...toSessionMember(row),
     slack_user_id: row.slack_user_id,
-    division: row.division ?? null,
-    generation: row.generation === null || row.generation === undefined ? null : Number(row.generation),
     active: Boolean(row.active),
     google_linked: Boolean(row.google_linked),
     updated_at: new Date(row.updated_at),

@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
-import { PageHead } from "@/components/page-head";
-import { SectionPage } from "@/components/section-pages";
+import { Page, PageBody, PageHead } from "@/components/steel";
 import type { Locale } from "@/lib/site-data";
 import scheduleData from "@/data/schedule.json";
 import {
   calendarPath, formatRange, kstToday, layoutLane, localized, monthsCovering, span, timelineScale, upcoming, validateSchedule,
 } from "@/lib/schedule.mjs";
+import styles from "./schedule.module.css";
 
 type Text = { ko: string; en?: string };
 type ScheduleItem = {
@@ -25,7 +25,7 @@ const MIN_PX = 34;
 
 const copy = {
   ko: {
-    kicker: "3 / SCHEDULE", title: "SSC의 한 학기를\n한눈에", lead: "세미나·성과공유·행사·대회 일정을 한눈에 확인하세요.",
+    title: "일정", lead: "세미나·성과공유·행사·대회 일정을 한눈에 확인하세요.",
     subscribe: "캘린더 구독 (.ics)", subscribeHint: "이 주소를 휴대폰이나 구글 캘린더에 추가하면 일정이 자동으로 갱신됩니다.",
     copied: "주소를 복사했습니다", today: "오늘", empty: "아직 공개된 일정이 없습니다.",
     sample: "지금 보이는 일정은 예시입니다. SSC Notion과 연결되면 실제 일정으로 바뀝니다.",
@@ -34,7 +34,7 @@ const copy = {
     none: "다음 일정은 곧 공지됩니다.", last: "마지막 일정",
   },
   en: {
-    kicker: "3 / SCHEDULE", title: "A semester of SSC,\nat a glance.", lead: "Seminars, progress reviews, events and competitions at a glance.",
+    title: "Schedule", lead: "Seminars, progress reviews, events and competitions at a glance.",
     subscribe: "Subscribe (.ics)", subscribeHint: "Add this address to your phone or Google Calendar to keep the schedule up to date.",
     copied: "Address copied", today: "Today", empty: "No public events yet.",
     sample: "These events are examples. Real events appear once the page is connected to SSC's Notion.",
@@ -88,18 +88,18 @@ function NextUp({ today, locale }: { today: number | null; locale: Locale }) {
     const { start } = span(next);
     if (start <= today) { big = text.now; label = text.todayIs; } else big = text.dday(start - today);
   }
-  return <div className={`sched-next${today === null ? " is-pending" : ""}`} aria-live="polite">
-    <div className="sched-next__count"><small>{label}</small><b className={/\d/.test(String(big)) ? undefined : "is-word"}>{big}</b></div>
+  return <section className={`st-gun ${styles.next}`} aria-live="polite" aria-label={text.next}>
+    <div><p className="st-label">{label}</p><b>{big}</b></div>
     {next
-      ? <div className="sched-next__body">
-          <small><span className={`lane-dot lane-dot--${next.lane}`}>{lane(next.lane)}</span></small>
-          <ItemLink item={next} locale={locale} className="sched-next__item" />
+      ? <div>
+          <p className="st-muted">{lane(next.lane)}</p>
+          <ItemLink item={next} locale={locale} className={styles.nextItem} />
         </div>
-      : <div className="sched-next__body">
+      : <div>
           <strong>{today === null ? "" : text.none}</strong>
-          {today !== null && last && <p>{text.last} · {formatRange(last)} {localized(last.title, locale)}</p>}
+          {today !== null && last && <p className="st-muted">{text.last} · {formatRange(last)} {localized(last.title, locale)}</p>}
         </div>}
-  </div>;
+  </section>;
 }
 
 export function SchedulePage({ locale }: { locale: Locale }) {
@@ -157,49 +157,44 @@ export function SchedulePage({ locale }: { locale: Locale }) {
     }
   };
 
-  return <SectionPage locale={locale} path="/schedule">
-  <PageHead id="schedule-title" label={text.kicker} title={text.title} lead={text.lead}>
-    <div className="schedule-subscribe">
-      <button type="button" className="cta schedule-cta" onClick={subscribe}>{copied ? text.copied : text.subscribe} <span>↗</span></button>
-      <a href={calendarPath(locale)} className="schedule-subscribe__file">.ics</a>
-      <small>{text.subscribeHint}</small>
-    </div>
-  </PageHead>
-  <section id="schedule" className="section-v2 schedule-v2">
-    <div className="container">
+  return <Page locale={locale} path="/schedule">
+    <PageHead id="schedule-title" title={text.title} lead={text.lead}>
+      <div className={styles.subscribe}>
+        <button type="button" className="st-btn st-btn--primary" onClick={subscribe}>{copied ? text.copied : text.subscribe}</button>
+        <a href={calendarPath(locale)} className="st-btn">.ics</a>
+        <p className={`st-plate ${styles.hint}`}>{text.subscribeHint}</p>
+      </div>
+    </PageHead>
+    <PageBody className="st-stack">
       <NextUp today={today} locale={locale} />
-      {schedule.sample && <p className="schedule-sample" role="note">{text.sample}</p>}
-      {!months.length && <p className="empty-state">{text.empty}</p>}
-      {months.length > 0 && <div className="schedule-board" data-reveal style={{ "--lanes": schedule.lanes.length } as CSSProperties}>
-        <div className="schedule-board__head" aria-hidden="true">
+      {schedule.sample && <p className="st-note" role="note">{text.sample}</p>}
+      {!months.length && <p className="st-sheet">{text.empty}</p>}
+      {months.length > 0 && <div className={`st-sheet ${styles.board}`} style={{ "--lanes": schedule.lanes.length } as CSSProperties}>
+        <div className={styles.lanes} aria-hidden="true">
           <span />
-          {schedule.lanes.map((lane) => <span key={lane.id} className={`lane-dot lane-dot--${lane.id}`}>{localized(lane.label, locale)}</span>)}
+          {schedule.lanes.map((lane) => <b key={lane.id}>{localized(lane.label, locale)}</b>)}
         </div>
-        <div className="schedule-board__body" style={{ height }} ref={board}>
-          {months.map((month) => <div key={month.key} className="schedule-month"
-            style={{ top: scale(month.start), height: scale(month.end + 1) - scale(month.start) }}>
-            <small>{String(month.month).padStart(2, "0")}</small><strong>{text.month(month.month)}</strong>
+        <div className={styles.days} style={{ height }} ref={board}>
+          {months.map((month) => <div key={month.key} className={styles.month}
+            style={{ top: scale(month.start), height: scale(month.end + 1) - scale(month.start) }}><strong>{text.month(month.month)}</strong></div>)}
+          <span />
+          {lanes.map(({ lane, boxes }) => <div key={lane.id} className={styles.lane} aria-label={localized(lane.label, locale)}>
+            {boxes.map((box) => <ItemLink key={box.item.id} item={box.item} locale={locale} measure
+              className={`${styles.item}${box.range ? ` ${styles.range}` : ""}`}
+              style={{ top: box.top, height: box.height, left: `calc(${(box.col / box.cols) * 100}% + 3px)`, width: `calc(${100 / box.cols}% - 6px)` }} />)}
           </div>)}
-          <span className="schedule-board__axis" />
-          {lanes.map(({ lane, boxes }) => <div key={lane.id} className={`schedule-lane schedule-lane--${lane.id}`} aria-label={localized(lane.label, locale)}>
-            {boxes.map((box) => {
-              return <ItemLink key={box.item.id} item={box.item} locale={locale} measure
-                className={`schedule-item schedule-item--${lane.id}${box.range ? " is-range" : ""}${box.short ? " is-short" : ""}`}
-                style={{ top: box.top, height: box.height, left: `calc(${(box.col / box.cols) * 100}% + 3px)`, width: `calc(${100 / box.cols}% - 6px)` }} />;
-            })}
-          </div>)}
-          {showToday && <div className="schedule-today" style={{ top: scale(today!) }}><span>{text.today}</span></div>}
+          {showToday && <div className={styles.today} style={{ top: scale(today!) }}><span>{text.today}</span></div>}
         </div>
       </div>}
-      <ol className="schedule-list" data-reveal>
-        {byMonth.map(({ month, items }) => <li key={month.key}>
+      <ol className={styles.list}>
+        {byMonth.map(({ month, items }) => <li key={month.key} className="st-sheet">
           <h2>{month.year}. {text.month(month.month)}</h2>
           <ul>{items.map((item) => <li key={item.id}>
-            <span className={`lane-dot lane-dot--${item.lane}`}>{laneLabel[item.lane]}</span>
-            <ItemLink item={item} locale={locale} className="schedule-list__item" />
+            <small>{laneLabel[item.lane]}</small>
+            <ItemLink item={item} locale={locale} className={styles.listItem} />
           </li>)}</ul>
         </li>)}
       </ol>
-    </div>
-  </section></SectionPage>;
+    </PageBody>
+  </Page>;
 }

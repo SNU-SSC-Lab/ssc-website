@@ -1,0 +1,8 @@
+.place { position: relative; display: block; overflow: hidden; background: var(--steel-inset); }
+.place img { object-fit: cover; }
+.cut { background: var(--steel-gun); }
+.cut::before {
+  content: ""; position: absolute; inset: 0; background: url("/images/steel/trace.webp") 78% 20% / 1100px auto no-repeat;
+  filter: invert(1); opacity: .34;
+  -webkit-mask-image: linear-gradient(#000 40%, transparent); mask-image: linear-gradient(#000 40%, transparent);
+}

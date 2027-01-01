@@ -78,13 +78,16 @@ test("localized pages keep each section on its own route with working navigation
   assert.equal(englishHomeResponse.status, 200);
   const englishHome = await englishHomeResponse.text();
   assert.match(englishHome, /<meta name="description" content="SNU SemiCon \(SSC\) is Seoul National University&#x27;s semiconductor club, exploring semiconductor design, AI hardware, circuit design, research projects, and industry collaboration\."/i);
-  // the theme is a content-page setting: no toggle on the landing, one on every content page
-  assert.doesNotMatch(englishHome, /aria-label="Switch to (?:dark|light) mode"/i);
-  assert.match(html, /aria-label="Switch to dark mode"/i);
+  // the landing has both themes too, so the button is on every page
+  for (const page of [englishHome, html]) assert.match(page, /aria-label="Switch to dark mode"/i);
   assert.match(englishHome, /aria-label="Open menu"/i);
   assert.match(englishHome, /id="hero-title"/);
   assert.doesNotMatch(englishHome, /<section[^>]*id="(?:about|programs|gallery|news|contact|faq)"/);
   assert.doesNotMatch(englishHome, /href="#(?:about|programs)"/);
+  // four scenes are in the document, the first one open; the first screen has one button, the sign-in
+  assert.equal((englishHome.match(/aria-roledescription="slide"/g) ?? []).length, 4);
+  assert.match(englishHome, /aria-current="step"[^>]*>PACKAGE</);
+  assert.match(englishHome, /<a href="\/api\/auth\/google\/login\?locale=en"[^>]*>(?:(?!<\/a>)[\s\S])*Member sign-in<\/a>/);
 
   for (const locale of ["en", "ko"]) {
     for (const section of ["about", "programs", "gallery", "news", "members", "contact"]) {
@@ -108,9 +111,8 @@ test("localized pages keep each section on its own route with working navigation
       if (section === "contact") assert.match(main, /id="faq"/);
       else assert.doesNotMatch(main, /id="(?:faq|about-faq-title)"/);
       if (locale === "en" && section === "programs") {
-        assert.match(main, /aria-label="Program filters"/);
-        const rows = [...main.matchAll(/class="prog-row[^"]*" href="\/en\/programs\/([\w-]+)"/g)].map((m) => m[1]);
-        assert.deepEqual(rows, ["study", "chip-design", "process-device", "technical-workshop", "industry-visit"]);
+        const cards = [...main.matchAll(/<a [^>]*href="\/en\/programs\/([\w-]+)"/g)].map((m) => m[1]);
+        assert.deepEqual(cards, ["study", "chip-design", "process-device", "technical-workshop", "industry-visit"]);
       }
       // the gallery shows the fallback mosaic until data/gallery.json has published events, then the event cards
       if (locale === "en" && section === "gallery") assert.match(main, /aria-label="(?:View details for Jeju Technical Workshop|Open album: [^"]+)"/);
@@ -131,26 +133,35 @@ test("localized pages keep each section on its own route with working navigation
     assert.equal(list.status, 200);
     const listMain = (await list.text()).match(/<main\b[^>]*>[\s\S]*?<\/main>/)?.[0];
     assert.equal((listMain.match(/<h1\b/g) ?? []).length, 1);
-    assert.match(listMain, new RegExp(`class="prog-row[^"]*" href="/${locale}/programs/chip-design/mychip-2026-fall"`));
-    assert.doesNotMatch(listMain, /<article class="pj-card"/);
+    // the project, then its chips: each card opens the project with that chip picked; two chips of one specification are one card
+    const cards = [...listMain.matchAll(/href="\/\w+\/programs\/chip-design\/mychip-2026-fall(?:\?chip=([\w-]+))?"/g)].map((m) => m[1]);
+    assert.deepEqual(cards, [undefined, "census8", "match4", "ternary8", "bgr", "ldo"]);
+    assert.match(listMain, new RegExp(`href="/${locale}/programs/process-device"`));
+    assert.match(listMain, new RegExp(`href="/${locale}/papers"`));
+    assert.doesNotMatch(listMain, /circuit-team-0\d|SNU-SSC-Lab|github\.com/);
     for (const missing of ["chip-design/nope", "study/mychip-2026-fall"]) assert.equal((await fetch(`${baseUrl}/${locale}/programs/${missing}`)).status, 404, missing);
 
     const page = await fetch(`${baseUrl}/${locale}/programs/chip-design/mychip-2026-fall`);
     assert.equal(page.status, 200);
     const document = await page.text();
     const header = document.match(/<header\b[^>]*>[\s\S]*?<\/header>/)?.[0];
-    assert.match(header, new RegExp(`<a(?=[^>]*href="/${locale}/programs")(?=[^>]*aria-current="page")[^>]*>`));
+    assert.match(header, new RegExp(`<a(?=[^>]*href="/${locale}/programs/chip-design")(?=[^>]*aria-current="page")[^>]*>`));
     assert.doesNotMatch(header, new RegExp(`href="/${locale}/projects"`));
     const main = document.match(/<main\b[^>]*>[\s\S]*?<\/main>/)?.[0];
     assert.equal((main.match(/<h1\b/g) ?? []).length, 1);
-    assert.match(main, new RegExp(`href="/${locale}/programs/process-device"`));
     assert.match(main, new RegExp(`href="/${locale}/programs/chip-design"`), "a way back to the list");
-    // six chip cards, both figures, and none of what must stay off the page
-    assert.equal((main.match(/<article class="pj-card"/g) ?? []).length, 6);
-    assert.equal((main.match(/<svg class="pj-svg"/g) ?? []).length, 2);
-    assert.equal((main.match(/<svg class="pj-svg pj-svg--card"/g) ?? []).length, 6, "one block diagram per card");
+    // six panels, the whole board first and alone; every chip can be pressed on the board; none of what must stay off the page
+    const panels = [...main.matchAll(/<article\b[^>]*>/g)].map(([tag]) => tag);
+    assert.deepEqual(panels.map((tag) => / hidden=/.test(tag)), [false, true, true, true, true, true]);
+    assert.deepEqual([...main.matchAll(/href="\?chip=([\w-]+)"/g)].map((m) => m[1]), ["census8", "match4", "ternary8", "ternary8", "bgr", "ldo"]);
+    assert.equal((main.match(/<svg class="drawing"/g) ?? []).length, 7, "one block diagram per chip, and the whole board");
+    if (locale === "en") assert.doesNotMatch(main, /<svg class="drawing"(?:(?!<\/svg>)[\s\S])*[가-힣]/, "the drawings speak English too");
+    assert.doesNotMatch(document, /circuit-team-0\d@/, "sources do not travel with the page's data either");
+    // team 3 has not agreed to name its design tools
+    assert.doesNotMatch(document, /Genus|Innovus/);
     // block diagrams only: no cell names, process-kit device names or transistor sizes
-    assert.doesNotMatch(main, /nmos4|pmos4|p2res|PNPBJT|PIPCAP|P2RES|NDIODE|PDIODE|DFFPOSX|NAND2X|INVX|BUFX|\bw=\d|\bl=\d/i);
+    // (the width in the address of a resized picture, "&w=640", is none)
+    assert.doesNotMatch(main.replace(/\/_next\/image\?[^"\s]*/g, ""), /nmos4|pmos4|p2res|PNPBJT|PIPCAP|P2RES|NDIODE|PDIODE|DFFPOSX|NAND2X|INVX|BUFX|\bw=\d|\bl=\d/i);
     assert.doesNotMatch(main, /circuit-team-0\d|SNU-SSC-Lab|github\.com|_top\b|TERNARY8_CHIP|census8_sop28|ssc30|@[\w.-]+\.(?:ac|com|kr)\b/);
     assert.match(main, locale === "ko" ? /팀원 3명/ : /3 members/);
     assert.match(main, /waiver/);
@@ -160,8 +171,17 @@ test("localized pages keep each section on its own route with working navigation
   assert.equal(koreanHomeResponse.status, 200);
   const koreanHome = await koreanHomeResponse.text();
   assert.match(koreanHome, /<html[^>]*\blang="ko"/i);
+  // the projects' card: one row a design (two of the six chips are one), and nothing in the place of a paper that is not there
+  for (const row of ["<b>Census8</b>", "<b>Match4</b>", "<b>Ternary8</b>", "<b>BGR</b>", "<b>LDO</b>", "칩 2개", "등록된 Paper 없음"]) assert.ok(koreanHome.includes(row), row);
+  assert.doesNotMatch(koreanHome, /<b>Ternary8 \(3-/);
   assert.match(koreanHome, /<meta[^>]*\bproperty="og:locale"[^>]*\bcontent="ko_KR"[^>]*>/i);
   assert.match(koreanHome, /<meta name="description" content="서울대학교 반도체 동아리 SNU SemiCon\(SSC\)\. 반도체 설계, AI 반도체, 회로 설계, 연구 프로젝트 및 산학 활동을 진행하는 서울대학교 학생 커뮤니티입니다\."/i);
+
+  // the landing's button is on every copy of the site: where sign-in is not set up it leads to the member page, which says so
+  if (child) {
+    const signIn = await fetch(`${baseUrl}/api/auth/google/login?locale=en`, { redirect: "manual" });
+    assert.equal(new URL(signIn.headers.get("location")).pathname, "/en/server");
+  }
 
   await verifySeo(baseUrl);
 });
@@ -189,7 +209,7 @@ async function verifySeo(baseUrl) {
   }
 
   const production = "https://www.snussc.com";
-  const sections = ["", "/about", "/programs", "/schedule", "/gallery", "/news", "/members", "/contact"];
+  const sections = ["", "/about", "/programs", "/papers", "/schedule", "/gallery", "/news", "/members", "/contact"];
   const programs = ["study", "chip-design", "chip-design/mychip-2026-fall", "process-device", "technical-workshop", "industry-visit"];
   const paths = [...["ko", "en"].flatMap((locale) => [
     ...sections.map((section) => `/${locale}${section}`),
@@ -338,9 +358,11 @@ async function verifySeo(baseUrl) {
     assert.equal((html.match(/<h1\b/g) ?? []).length, 1);
     assert.equal(html.includes("This guide is written in Korean."), locale === "en");
   }
-  // the pages that Next.js knows beforehand; a program or a guide that does not exist, a wrong language, a page that is gone
+  // a guide is made for each visit (the menu of the member stands beside it), so Next.js sends the words of its 404 with the script
+  assert.equal((await fetch(`${baseUrl}/ko/server/guides/missing`)).status, 404);
+  // the pages that Next.js knows beforehand; a program that does not exist, a wrong language, a page that is gone
   for (const path of ["/fr", "/fr/about", "/galery", "/ko/nope", "/en/nope/deeper", "/ko/gallery/an-old-album", "/ko/programs/missing",
-    "/en/programs/missing", "/en/programs/chip-design/missing", "/ko/server/guides/missing"]) {
+    "/en/programs/missing", "/en/programs/chip-design/missing"]) {
     const response = await fetch(`${baseUrl}${path}`);
     assert.equal(response.status, 404, `${path}: invalid routes stay 404`);
     const html = await response.text();

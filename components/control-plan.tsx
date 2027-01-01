@@ -5,7 +5,6 @@
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import styles from "@/app/[locale]/server/control/control-plan.module.css";
-import portal from "@/app/[locale]/server/portal.module.css";
 import { TONES } from "@/components/control-program";
 import type { Fmt } from "@/components/server-control";
 import type { ControlCopy } from "@/lib/control-copy";
@@ -37,7 +36,7 @@ export function ControlPlan({ copy, fmt, machines, lines, group, picked, onPick 
   return <div ref={root} className={styles.plan} role="group" aria-label={copy.plan.label}>
     {rects && <Wires copy={copy} machines={machines} lines={lines} rects={rects} group={group} turns={hot && turns} start={start} />}
     <div className={styles.outside}>
-      {OUTSIDE.map((id) => <Part key={id} part={`@${id}`} className={styles.pad} style={{ gridArea: id }} {...shared}><strong>{copy.plan.outside[id].name}</strong></Part>)}
+      {OUTSIDE.map((id) => <Part key={id} part={`@${id}`} className={`st-btn ${styles.pad}`} style={{ gridArea: id }} {...shared}><strong>{copy.plan.outside[id].name}</strong></Part>)}
     </div>
     {(host || guests.length > 0) && <section className={`${styles.machine} ${styles.host}`} data-part={host && HOST} data-state={host && machineState(host)} aria-label={host?.name}>
       {host && <Head machine={host} {...shared} />}
@@ -73,25 +72,25 @@ function Head({ machine, ...shared }: Shared & { machine: ControlMachine }) {
 /** The one thing to know about a machine: that it is silent, that a new version goes in or waits, or how many programs are in the state that needs a person most. */
 export function MachineBadge({ copy, fmt, machine }: { copy: ControlCopy; fmt: Fmt; machine: ControlMachine }) {
   const state = machineState(machine);
-  if (state === "waiting") return <span className={portal.badge} data-tone="muted">{copy.waiting}</span>;
-  if (state === "silent") return <span className={portal.badge} data-tone="amber">{fill(copy.silent, { age: fmt.age((machine.silent_seconds ?? 0) * 1000) })}</span>;
+  if (state === "waiting") return <span className="st-tag" data-tone="muted">{copy.waiting}</span>;
+  if (state === "silent") return <span className="st-tag" data-tone="warn">{fill(copy.silent, { age: fmt.age((machine.silent_seconds ?? 0) * 1000) })}</span>;
   const [first] = countStates(machine.programs), version = versionState(machine, fmt.now);
   const isWell = !first || first[0] === "ok" || first[0] === "idle";
-  if (version === "running" || (version === "due" && isWell)) return <span className={portal.badge} data-tone="blue">{version === "due" ? copy.recorded.due : copy.apply.states.taken}</span>;
-  return first ? <span className={portal.badge} data-tone={TONES[first[0]]} data-status={first[0]}>{fill(copy.counts[first[0]], { n: first[1] })}</span> : null;
+  if (version === "running" || (version === "due" && isWell)) return <span className="st-tag" data-tone="news">{version === "due" ? copy.recorded.due : copy.apply.states.taken}</span>;
+  return first ? <span className="st-tag" data-tone={TONES[first[0]]} data-status={first[0]}>{fill(copy.counts[first[0]], { n: first[1] })}</span> : null;
 }
 
 function Cells({ machine, isSplit = false, head, ...shared }: Shared & { machine: ControlMachine; isSplit?: boolean; head?: ReactNode }) {
   const { own, upkeep } = splitPrograms(machine.programs);
   const isSilent = machineState(machine) === "silent";
-  const cell = (program: Program, className: string) => <Part key={program.name} part={`${machine.id}/${program.name}`} className={className}
+  const cell = (program: Program, className: string, isShort = false) => <Part key={program.name} part={`${machine.id}/${program.name}`} className={className}
     data-state={isSilent ? "past" : programState(program)} data-wide={waitingJobs(program) !== null} {...shared}>
     <strong>{program.label}</strong>
-    <CellState copy={shared.copy} fmt={shared.fmt} program={program} isSilent={isSilent} isShort={className === styles.upkeep} />
+    <CellState copy={shared.copy} fmt={shared.fmt} program={program} isSilent={isSilent} isShort={isShort} />
   </Part>;
-  const first = <div className={styles.cells}>{head}{own.map((program) => cell(program, styles.cell))}
+  const first = <div className={styles.cells}>{head}{own.map((program) => cell(program, `st-btn ${styles.cell}`))}
     {machine.programs.length === 0 && <span className={styles.none}>{machineState(machine) === "waiting" ? shared.copy.waitingNote : shared.copy.noPrograms}</span>}</div>;
-  const last = upkeep.length > 0 && <div className={`${styles.cells} ${styles.basics}`}>{upkeep.map((program) => cell(program, styles.upkeep))}</div>;
+  const last = upkeep.length > 0 && <div className={`${styles.cells} ${styles.basics}`}>{upkeep.map((program) => cell(program, `st-btn ${styles.upkeep}`, true))}</div>;
   return isSplit ? <>{first}{last}</> : <div className={styles.stack}>{first}{last}</div>;
 }
 
@@ -108,7 +107,7 @@ function CellState({ copy, fmt, program, isSilent, isShort }: { copy: ControlCop
   return <span className={styles.says}>
     <Wave state={state} kind={program.kind} isPast={isSilent} />
     <span className={state === "ok" && !isSilent ? "sr-only" : undefined}>{word}{more && ","}</span>
-    {more}
+    {more && <span className={isOpenRequest(request) ? undefined : styles.news}>{more}</span>}
   </span>;
 }
 
@@ -122,6 +121,14 @@ export type WaveName = keyof typeof WAVES;
 export function Wave({ state, kind, isPast = false }: { state: string; kind: string; isPast?: boolean }) {
   const name: WaveName = state === "ok" ? (kind === "timer" ? "timer" : "service") : state in WAVES ? state as WaveName : "unknown";
   return <svg className={styles.wave} data-wave={name} data-past={isPast || undefined} viewBox="0 0 26 12" aria-hidden="true"><path d={WAVES[name]} /></svg>;
+}
+
+/** What the waves mean, under the plan. */
+export function WaveLegend({ copy }: { copy: ControlCopy }) {
+  return <dl className={styles.legend} aria-label={copy.plan.legend}>
+    {([["service", "ok", "service"], ["timer", "ok", "timer"], ["stopped", "stopped", ""], ["failed", "failed", ""], ["unknown", "unknown", ""], ["idle", "idle", ""]] as const).map(([name, state, kind]) =>
+      <div key={name}><dt><Wave state={state} kind={kind} /></dt><dd>{copy.plan.waves[name]}</dd></div>)}
+  </dl>;
 }
 
 // ---------------------------------------------------------------- the lines

@@ -15,7 +15,7 @@ export function HomeReveal({ children }: { children: React.ReactNode }) {
     let cancelled = false;
     // Failed fonts/images must not keep navigation hidden indefinitely.
     const timeout = window.setTimeout(() => setExpired(true), 12500);
-    const images = Array.from(root.current?.querySelectorAll<HTMLImageElement>(".chip-hero img") ?? []);
+    const images = Array.from(root.current?.querySelectorAll<HTMLImageElement>(".chip-lockup img") ?? []);
     void Promise.allSettled([document.fonts.ready, ...images.map((image) => image.decode())]).then(() => {
       if (!cancelled) setAssetsReady(true);
     });

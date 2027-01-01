@@ -8,7 +8,6 @@ import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { ApproveAnswer, applyAction } from "@/app/[locale]/server/control/actions";
 import styles from "@/app/[locale]/server/control/control.module.css";
-import portal from "@/app/[locale]/server/portal.module.css";
 import { useKept } from "@/components/kept-state";
 import type { Fmt, OnAnswer } from "@/components/server-control";
 import type { ControlCopy } from "@/lib/control-copy";
@@ -20,7 +19,7 @@ const DAY_MS = 864e5;
 const TOUCH_MS = 120_000;
 /** After this long an apply is no longer an ordinary one, and nothing is said about how long it takes. */
 const USUAL_MS = 180_000;
-const TONES = { pending: "blue", taken: "blue", done: "blue", failed: "amber", refused: "amber", expired: "muted", unanswered: "muted" };
+const TONES = { pending: "news", taken: "news", done: "plain", failed: "warn", refused: "warn", expired: "muted", unanswered: "muted" };
 
 /** How a machine is asked to apply its plan. Null while nothing may be pressed. */
 export type Approve = { apply: typeof applyAction; onAnswer: OnAnswer } | null;
@@ -181,12 +180,12 @@ function Approval({ copy, machine, approve, onRefusal, opened, setOpened }: {
 
   return <div className={styles.approval}>
     {opened === null
-      ? <button ref={button} type="button" className={portal.saveButton} onClick={open}>{say.open}</button>
+      ? <button ref={button} type="button" className="st-btn st-btn--primary" onClick={open}>{say.open}</button>
       : <div role="group" aria-label={say.open} onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); if (!isBusy) close(); } }}>
         <p>{fill(say.target, { machine: machine.name })}</p>
         <div className={styles.buttons}>
-          <button type="button" className={portal.saveButton} autoFocus disabled={isBusy} onClick={confirm}>{isBusy ? say.busy : say.confirm}</button>
-          <button type="button" className={portal.ghostButton} disabled={isBusy} onClick={close}>{copy.cancel}</button>
+          <button type="button" className="st-btn st-btn--primary" autoFocus disabled={isBusy} onClick={confirm}>{isBusy ? say.busy : say.confirm}</button>
+          <button type="button" className="st-btn" disabled={isBusy} onClick={close}>{copy.cancel}</button>
         </div>
       </div>}
   </div>;
@@ -197,8 +196,8 @@ function LastApply({ copy: { apply: say }, fmt, apply }: { copy: ControlCopy; fm
   const { state, step, message, requested_at, finished_at } = apply;
   const note = state === "expired" || state === "unanswered" ? say.notes[state] : message && (listed(say.messages, message) ?? fmt.reason(message));
   const took = state === "done" && finished_at && fill(say.took, { age: fmt.age(Date.parse(finished_at) - Date.parse(requested_at)) });
-  return <div className={styles.ending} data-tone={TONES[state]}>
-    <p role="status"><span className={portal.badge} data-tone={TONES[state]} data-status={state}>{say.states[state]}</span>{" "}
+  return <div className={styles.ending} data-state={state}>
+    <p role="status"><span className="st-tag" data-tone={TONES[state]} data-status={state}>{say.states[state]}</span>{" "}
       {[fmt.at(finished_at ?? requested_at), took].filter(Boolean).join(" · ")}</p>
     {note && <p>{[state === "failed" && step && step !== "back" && (listed(say.steps, step) ?? step), note].filter(Boolean).join(" · ")}</p>}
   </div>;
@@ -232,16 +231,18 @@ export function Passkeys({ copy: { passkey: say } }: { copy: ControlCopy }) {
       setRefused(true);
     }
   });
-  return <details className={styles.ended}>
-    <summary>{say.title} <span className={styles.note}>{say.note}</span></summary>
-    <div className={styles.passkey}>
-      <button type="button" className={portal.ghostButton} disabled={isBusy} onClick={create}>{say.create}</button>
+  return <section className="st-sheet" aria-labelledby="control-passkeys">
+    <div className={styles.head}>
+      <div><h2 id="control-passkeys">{say.title}</h2><p className={styles.note}>{say.note}</p></div>
+      <button type="button" className="st-btn" disabled={isBusy} onClick={create}>{say.create}</button>
+    </div>
+    {(isRefused || key) && <div className={styles.passkey}>
       {isRefused && <p className={styles.refusal} role="alert">{say.refused}</p>}
       {key && <>
         <p>{say.made}</p>
-        <pre className={portal.mono} tabIndex={0}>{key}</pre>
-        <button type="button" className={portal.ghostButton} onClick={() => navigator.clipboard.writeText(key).then(() => setCopied(true), () => {})}>{isCopied ? say.copied : say.copy}</button>
+        <pre className={styles.mono} tabIndex={0}>{key}</pre>
+        <button type="button" className="st-btn st-btn--small" onClick={() => navigator.clipboard.writeText(key).then(() => setCopied(true), () => {})}>{isCopied ? say.copied : say.copy}</button>
       </>}
-    </div>
-  </details>;
+    </div>}
+  </section>;
 }
