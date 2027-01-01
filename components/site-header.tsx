@@ -90,12 +90,13 @@ export function SiteHeader({ locale, path = "", member }: { locale: Locale; path
   }, [menuOpen]);
   // Three groups instead of a long row; the logo is the way home. Every link stays in the page (CSS shows a
   // group on hover, focus or click), so crawlers and the navigation test still see all of them.
-  // A member finds the member pages in groups of their own after them.
+  // A member finds the member pages in two groups of their own after them. Then the small lines of the public groups go:
+  // five names are enough to read in one row.
   const signed = useSigned(locale, member);
-  const groups = [...getNavGroups(locale).map((group) => ({ ...group, category: GROUPS[group.key].category, isPublic: true })),
-    ...(signed?.groups ?? []).map((group) => ({ ...group, isPublic: false }))];
+  const groups = [...getNavGroups(locale).map((group) => ({ ...group, category: signed ? null : GROUPS[group.key].category, isPublic: true, more: undefined })),
+    ...(signed?.groups ?? []).map((group) => ({ ...group, category: null, isPublic: false }))];
   // the longest address that leads to this page: /programs/chip-design belongs to the projects, not to the programs
-  const current = groups.flatMap((group) => group.items.map(([href]) => href))
+  const current = groups.flatMap(({ items, more }) => [...items, ...(more?.items ?? [])].map(([href]) => href))
     .filter((href) => safePath === href || safePath.startsWith(`${href}/`)).sort((a, b) => b.length - a.length)[0];
   const follow = () => { setMenuOpen(false); setOpenGroup(null); };
   const otherLanguage = (className: string) => <Link className={className} href={`/${other}${safePath}`} hrefLang={other} onClick={() => { rememberLocale(other); setMenuOpen(false); }}
@@ -114,18 +115,20 @@ export function SiteHeader({ locale, path = "", member }: { locale: Locale; path
       <nav id="primary-navigation" ref={navRef} className={`st-nav${menuOpen ? " is-open" : ""}${signed ? " st-nav--member" : ""}`} aria-label={ui.primaryNavigation}>
         {groups.map((group) => {
           const open = openGroup === group.key;
-          return <div key={group.key} className={`st-nav__group${open ? " is-open" : ""}${group.items.some(([href]) => href === current) ? " is-current" : ""}`}
+          const link = ([href, label]: [string, string]) => <Link key={href} href={`/${locale}${href}`} prefetch={group.isPublic ? undefined : false}
+                aria-current={href === current ? "page" : undefined} onClick={follow}
+                onNavigate={(e) => chip.intercept(e, `/${locale}${href}`)}
+                onMouseEnter={() => chip.hover(slugOf(`/${locale}${href}`))} onMouseLeave={() => chip.hover(null)}>{label}</Link>;
+          return <div key={group.key} className={`st-nav__group${open ? " is-open" : ""}${[...group.items, ...(group.more?.items ?? [])].some(([href]) => href === current) ? " is-current" : ""}${group.isPublic ? "" : " st-nav__group--own"}`}
                       onMouseEnter={() => enterGroup(group.key)} onMouseLeave={leaveGroup}>
             <button type="button" className="st-nav__toggle" aria-expanded={open} aria-controls={`nav-${group.key}`}
                     onClick={() => setOpenGroup(open ? null : group.key)}>
-              {group.label}<small aria-hidden="true">{group.category}</small>
+              {group.label}{group.category && <small aria-hidden="true">{group.category}</small>}
             </button>
             <p className="st-nav__label" aria-hidden="true">{group.label}</p>
             <div id={`nav-${group.key}`} className="st-nav__menu">
-              {group.items.map(([href, label]) => <Link key={href} href={`/${locale}${href}`} prefetch={group.isPublic ? undefined : false}
-                aria-current={href === current ? "page" : undefined} onClick={follow}
-                onNavigate={(e) => chip.intercept(e, `/${locale}${href}`)}
-                onMouseEnter={() => chip.hover(slugOf(`/${locale}${href}`))} onMouseLeave={() => chip.hover(null)}>{label}</Link>)}
+              {group.items.map(link)}
+              {group.more && <><p>{group.more.label}</p>{group.more.items.map(link)}</>}
             </div>
           </div>;
         })}

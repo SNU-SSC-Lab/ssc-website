@@ -293,7 +293,7 @@ describe("the server portal", { skip: notBuilt }, () => {
 
     portal.db = { web_session: [200, [member]] };
     const page = bar((await portal.get("/ko/server/guides/tcad", { signedIn: true })).html);
-    for (const word of ["홍길동", "SSC 멤버", "회원 활동", "/ko/server/reserve", "/ko/server/equipment", "/ko/server/papers"]) assert.ok(page.includes(word), word);
+    for (const word of ["홍길동", "SSC 멤버", "/ko/server/reserve", "/ko/server/equipment", "/ko/server/papers"]) assert.ok(page.includes(word), word);
     assert.doesNotMatch(page, /회원 관리|컨트롤|멤버 로그인/);
     portal.db = { web_session: [200, [owner]] };
     assert.match(bar((await portal.get("/ko/server/guides/tcad", { signedIn: true })).html), /SSC 임원/);
