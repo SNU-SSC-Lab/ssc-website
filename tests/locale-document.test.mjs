@@ -358,9 +358,11 @@ async function verifySeo(baseUrl) {
     assert.equal((html.match(/<h1\b/g) ?? []).length, 1);
     assert.equal(html.includes("This guide is written in Korean."), locale === "en");
   }
-  // the pages that Next.js knows beforehand; a program or a guide that does not exist, a wrong language, a page that is gone
+  // a guide is made for each visit (the menu of the member stands beside it), so Next.js sends the words of its 404 with the script
+  assert.equal((await fetch(`${baseUrl}/ko/server/guides/missing`)).status, 404);
+  // the pages that Next.js knows beforehand; a program that does not exist, a wrong language, a page that is gone
   for (const path of ["/fr", "/fr/about", "/galery", "/ko/nope", "/en/nope/deeper", "/ko/gallery/an-old-album", "/ko/programs/missing",
-    "/en/programs/missing", "/en/programs/chip-design/missing", "/ko/server/guides/missing"]) {
+    "/en/programs/missing", "/en/programs/chip-design/missing"]) {
     const response = await fetch(`${baseUrl}${path}`);
     assert.equal(response.status, 404, `${path}: invalid routes stay 404`);
     const html = await response.text();

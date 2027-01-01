@@ -152,7 +152,7 @@ describe("the server portal", { skip: notBuilt }, () => {
       portal.db = { web_session: [200, [isOrganizer ? owner : member]], web_records: list(isRuled, isOrganizer) };
       return (await portal.get(`/ko/server/records${query}`, { signedIn: true })).main;
     };
-    const elsewhere = /대화는 이 목록에 없음\. Slack의 SSCAgent에게 질문하거나 PC에 연결한 AI 도구로 검색\./;
+    const elsewhere = /대화는 이 목록에 없음\. 동아리 PC에 연결한 AI 도구로 검색\./;
 
     test("a database without the rule lists them, and the page says nothing else", async () => {
       for (const isOrganizer of [false, true]) {
