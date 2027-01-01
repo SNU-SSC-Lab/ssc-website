@@ -3,13 +3,15 @@ import { projectList } from "@/data/projects";
 import { galleryEvents } from "@/lib/gallery-data";
 import { getPrograms } from "@/lib/program-data";
 import { languageAlternates, publicSections, siteUrl } from "@/lib/seo";
+import { latestPapers } from "@/lib/server/papers-db";
 import { locales } from "@/lib/site-data";
 
 // Date of the latest site-wide metadata update. Advance when content changes;
 // don't use request/build time to imply that unchanged content was modified.
 const lastModified = "2026-12-25";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const papers = await latestPapers(30);
   return [
     // "/" only redirects to /ko or /en (by cookie or Accept-Language), so it is the x-default alternate, not an entry.
     ...locales.flatMap((locale): MetadataRoute.Sitemap => [
@@ -23,7 +25,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       ...publicSections.map((section): MetadataRoute.Sitemap[number] => ({
         url: `${siteUrl}/${locale}/${section}`,
         lastModified,
-        changeFrequency: section === "news" || section === "schedule" ? "weekly" : "monthly",
+        changeFrequency: section === "news" || section === "schedule" || section === "papers" ? "weekly" : "monthly",
         priority: section === "about" || section === "programs" ? 0.8 : 0.6,
         alternates: { languages: languageAlternates(`/${section}`) },
       })),
@@ -40,6 +42,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
         changeFrequency: "monthly",
         priority: 0.7,
         alternates: { languages: languageAlternates(`/programs/chip-design/${project.slug}`) },
+      })),
+      ...papers.map((paper): MetadataRoute.Sitemap[number] => ({
+        url: `${siteUrl}/${locale}/papers/${paper.slug}`,
+        lastModified: paper.date,
+        changeFrequency: "yearly",
+        priority: 0.6,
+        alternates: { languages: languageAlternates(`/papers/${paper.slug}`) },
       })),
       // An album's photos are published once, after the event: its last day is the best revision date there is.
       ...galleryEvents.map((event): MetadataRoute.Sitemap[number] => ({

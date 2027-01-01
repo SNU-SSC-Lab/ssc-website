@@ -7,8 +7,9 @@ export type SitePictureName = `program-${ProgramSlug}` | "project-ptile" | "proj
 export type SitePicture = { src: string; alt: Record<Locale, string>; position?: string };
 
 // Only pictures that are in public/ already. Photos of members stay in the club's database and never come into this
-// repository; until they are read from there a place without a picture shows a cut plate (components/site-picture.tsx).
-const inPublic: Partial<Record<SitePictureName, SitePicture>> = {
+// repository: getSitePictures() of lib/server/site-pictures-db.ts puts them over these. A place without either shows a cut
+// plate (components/site-picture.tsx).
+export const publicPictures: Partial<Record<SitePictureName, SitePicture>> = {
   "program-chip-design": {
     src: "/images/projects/mychip-package.webp",
     alt: { ko: "SSC 로고가 새겨진 28핀 칩 패키지의 3D 그림", en: "3D picture of a 28-pin chip package with the SSC logo" },
@@ -18,7 +19,3 @@ const inPublic: Partial<Record<SitePictureName, SitePicture>> = {
     alt: { ko: "제주 기술 워크숍에 참여한 SSC 구성원", en: "SSC members at the Jeju Technical Workshop" },
   },
 };
-
-export function sitePicture(name: SitePictureName): SitePicture | undefined {
-  return inPublic[name];
-}

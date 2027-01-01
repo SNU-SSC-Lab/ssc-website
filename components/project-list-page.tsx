@@ -5,15 +5,16 @@ import { Page, PageBody, PageHead } from "@/components/steel";
 import { WorkTabs } from "@/components/work-tabs";
 import { chipEntries, otherProjects, overview, projectList } from "@/data/projects";
 import { landing } from "@/lib/landing-data";
+import { getSitePictures } from "@/lib/server/site-pictures-db";
 import type { Locale } from "@/lib/site-data";
-import { sitePicture } from "@/lib/site-pictures";
 import styles from "./project-list.module.css";
 
 // The projects (/programs/chip-design): the newest one large with its chips, the others as cards under it. A server
 // component, like the project's own page: the data file also holds what must stay out of the browser.
-export function ProjectListPage({ locale }: { locale: Locale }) {
+export async function ProjectListPage({ locale }: { locale: Locale }) {
   const ko = locale === "ko";
   const [project] = projectList;
+  const pictures = await getSitePictures();
   const href = `/${locale}/programs/chip-design/${project.slug}`;
   const { service, process, students, progress } = overview.facts;
 
@@ -51,7 +52,7 @@ export function ProjectListPage({ locale }: { locale: Locale }) {
 
       <ul className={styles.others}>
         {otherProjects.map((other) => <li key={other.id} className={`st-sheet ${styles.other}`}>
-          <SitePicture picture={sitePicture(other.picture)} locale={locale} className={styles.photo} sizes="(max-width: 900px) 100vw, 588px" />
+          <SitePicture picture={pictures[other.picture]} locale={locale} className={styles.photo} sizes="(max-width: 900px) 100vw, 588px" />
           <div className={styles.otherText}>
             <h2>{other.title[locale]}</h2>
             <p>{other.text[locale]}</p>
