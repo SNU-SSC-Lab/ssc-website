@@ -5,11 +5,13 @@ import { Page, PageHead } from "@/components/steel";
 import { guides } from "@/content/guides";
 import { showControlLink } from "@/lib/control-model.mjs";
 import { equipmentCopy } from "@/lib/equipment-copy";
+import { papersCopy } from "@/lib/papers-copy";
 import { portalCopy } from "@/lib/portal-copy";
 import { fill } from "@/lib/reserve-copy";
 import { scheduleBounds } from "@/lib/reserve-model.mjs";
 import { DbAuthError, DbUnavailableError, isOwnerOrAbove, type SessionMember } from "@/lib/server/db";
 import { webEquipment } from "@/lib/server/equipment-db";
+import { myPapersNow } from "@/lib/server/papers-db";
 import { webMachines } from "@/lib/server/reserve-db";
 import { sessionHash } from "@/lib/server/session";
 import type { Locale } from "@/lib/site-data";
@@ -43,6 +45,9 @@ async function ReserveNote({ locale }: { locale: Locale }) {
 async function BoardNote({ locale }: { locale: Locale }) {
   return noteOf(equipmentNow, ({ my_reservations: mine }) => (mine?.length ? equipmentCopy[locale].statuses[mine[0].status] : undefined));
 }
+async function PaperNote({ locale }: { locale: Locale }) {
+  return noteOf(myPapersNow, ({ new_comment_count: n }) => (n ? fill(papersCopy[locale].mine.menuNote, { n }) : undefined));
+}
 
 function MemberRail({ locale, member, current }: { locale: Locale; member: SessionMember; current: string }) {
   const { menu, signOut: signOutText } = portalCopy[locale];
@@ -58,7 +63,7 @@ function MemberRail({ locale, member, current }: { locale: Locale; member: Sessi
     <p>{menu.library}</p>
     <ul>
       {link("/server/records", menu.records)}
-      {link("/server/papers", menu.papers)}
+      {link("/server/papers", menu.papers, <PaperNote locale={locale} />)}
       {guides[0] && link(`/server/guides/${guides[0].slug}`, menu.guides)}
     </ul>
     {isOwnerOrAbove(member.role) && <>

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { HomePage } from "@/components/home-page";
 import { isLocale, locales } from "@/lib/site-data";
 import { homeMetadata, localizedMetadata } from "@/lib/seo";
+import { latestPapers } from "@/lib/server/papers-db";
 
 export function generateStaticParams() { return locales.map((locale) => ({ locale })); }
 
@@ -16,5 +17,5 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 export default async function LocalizedHome({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
-  return <HomePage locale={locale} papers={[]} />;
+  return <HomePage locale={locale} papers={await latestPapers(2, locale)} />;
 }

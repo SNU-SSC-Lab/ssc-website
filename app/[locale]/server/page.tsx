@@ -5,6 +5,7 @@ import { Suspense, type ReactNode } from "react";
 import { GoogleMark } from "@/components/google-mark";
 import { MemberPage, equipmentNow, machinesNow } from "@/components/member-page";
 import { MemberToday } from "@/components/member-today";
+import { PaperNewsSheet } from "@/components/paper-news-sheet";
 import { guides } from "@/content/guides";
 import { listed } from "@/lib/control-model.mjs";
 import { equipmentCopy } from "@/lib/equipment-copy";
@@ -76,6 +77,7 @@ export default async function MemberHome({ params, searchParams }: RouteProps) {
       : <Plate locale={locale} title={copy.account} fact={copy.pending}>{copy.noAccount}</Plate>}
     <div className={styles.sheets}>
       <Boards locale={locale} />
+      <PaperNewsSheet locale={locale} />
       <Records locale={locale} />
       <Guides locale={locale}>{copy.helpItems.map((item) => <p key={item}>{item}</p>)}</Guides>
       {isOperator && <Members locale={locale} />}
