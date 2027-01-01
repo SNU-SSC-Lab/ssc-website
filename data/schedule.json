@@ -198,6 +198,23 @@
       "url": "https://polargate.disu.ac.kr/contest/SIF2027POLARIS"
     },
     {
+      "id": "5a1c02e70102",
+      "lane": "events",
+      "title": {
+        "ko": "2027 첫 세션 · 대형 프로젝트 팀 구성",
+        "en": "First session of 2027 · Teams for the flagship projects"
+      },
+      "start": "2027-01-02",
+      "end": null,
+      "time": "12:00",
+      "location": {
+        "ko": "36동 209호 · 14:00까지",
+        "en": "Bldg. 36, Room 209 · until 14:00"
+      },
+      "program": null,
+      "url": null
+    },
+    {
       "id": "37e9b920e82c",
       "lane": "external",
       "title": {
