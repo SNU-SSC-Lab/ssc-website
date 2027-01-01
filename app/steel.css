@@ -217,6 +217,7 @@ textarea.st-field { padding-block: 10px; line-height: 1.6; resize: vertical; }
   .st-nav { display: flex; gap: clamp(28px, 4vw, 56px); }
   /* 로그인하면 묶음이 둘 늘어난다. 공개 묶음과는 세로줄 하나로 나눈다 */
   .st-page .st-nav--member, .chip-home .st-bar .st-nav--member { gap: clamp(20px, 2.8vw, 40px); }
+  .st-nav--member .st-nav__toggle { align-content: center; min-height: 59px; }        /* as high as with its small line */
   .st-nav__group:not(.st-nav__group--own) + .st-nav__group--own::before { content: ""; position: absolute; left: clamp(-20px, -1.4vw, -10px); top: 30%; height: 40%; border-left: 1px solid var(--steel-bar-edge); }
   .st-nav__toggle { white-space: nowrap; }
   .st-nav__group:is(.is-open, :hover) .st-nav__toggle { border-bottom-color: var(--steel-bar-edge); }
