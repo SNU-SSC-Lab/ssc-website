@@ -277,6 +277,40 @@ describe("the server portal", { skip: notBuilt }, () => {
     assert.match(await read([200, [member]], { signedIn: true }), /멤버 메뉴/);
   });
 
+  test("the menu bar says who is signed in and has the groups of that tier, also for the pages that ask afterwards", async () => {
+    const bar = (html) => html.match(/<header\b[\s\S]*?<\/header>/)[0];
+    const asked = async (who) => { portal.db = { web_session: [200, who ? [who] : []] }; return JSON.parse((await portal.get("/api/session?locale=ko", { signedIn: true })).html).signed; };
+    const keys = (signed) => signed.groups.map(({ key }) => key);
+
+    assert.equal(await asked(null), null);
+    const plain = await asked(member);
+    assert.deepEqual([plain.name, plain.isExecutive, keys(plain)], ["홍길동", false, ["reserve", "club"]]);
+    assert.doesNotMatch(JSON.stringify(plain), /admin|control/);
+    assert.match(JSON.stringify(await asked(owner)), /server\/admin/);
+    assert.doesNotMatch(JSON.stringify(await asked(owner)), /server\/control/);
+    assert.match(JSON.stringify(await asked(superadmin)), /server\/control/);
+    assert.equal((await asked(owner)).isExecutive, true);
+
+    portal.db = { web_session: [200, [member]] };
+    const page = bar((await portal.get("/ko/server/guides/tcad", { signedIn: true })).html);
+    for (const word of ["홍길동", "SSC 멤버", "회원 활동", "/ko/server/reserve", "/ko/server/equipment", "/ko/server/papers"]) assert.ok(page.includes(word), word);
+    assert.doesNotMatch(page, /회원 관리|컨트롤|멤버 로그인/);
+    portal.db = { web_session: [200, [owner]] };
+    assert.match(bar((await portal.get("/ko/server/guides/tcad", { signedIn: true })).html), /SSC 임원/);
+  });
+
+  test("my page tells a member the rights of their own tier and of no other, and what they have going on", async () => {
+    const read = async (who, db = {}) => { portal.db = { web_session: [200, [who]], ...db }; return (await portal.get("/ko/server/me", { signedIn: true })).main; };
+    const plain = await read(member, { web_my_papers: unknownFunction, web_equipment: silent });
+    for (const word of ["홍길동", "hong@example.test", "ssc07", "부원", "Paper 등록과 댓글", "사이트 오류 제보", "권한 문의", "Paper 준비 중"]) assert.ok(plain.includes(word), word);
+    assert.doesNotMatch(plain, /컨트롤|관리자 지정|등급 변경|다른 부원의 예약/);
+    assert.match(await read(owner), /임원[^]*다른 부원의 예약 종료/);
+    assert.doesNotMatch(await read(owner), /컨트롤 모듈<\/li>/);
+    assert.match(await read(superadmin), /책임자[^]*컨트롤 모듈<\/li>/);
+    portal.db = { web_session: [200, []] };
+    assert.match((await portal.get("/ko/server/me", { signedIn: true })).location, /\/ko\/server$/);
+  });
+
   test("the control page is there for a superadmin only", async () => {
     portal.db = { web_session: [200, [superadmin]], op_cockpit: unknownFunction };
     const early = await portal.get("/ko/server/control", { signedIn: true });

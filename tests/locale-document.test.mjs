@@ -87,7 +87,7 @@ test("localized pages keep each section on its own route with working navigation
   // four scenes are in the document, the first one open; the first screen has one button, the sign-in
   assert.equal((englishHome.match(/aria-roledescription="slide"/g) ?? []).length, 4);
   assert.match(englishHome, /aria-current="step"[^>]*>PACKAGE</);
-  assert.match(englishHome, /<a href="\/api\/auth\/google\/login\?locale=en"[^>]*>(?:(?!<\/a>)[\s\S])*Member sign-in<\/a>/);
+  assert.match(englishHome, /<a href="\/api\/auth\/google\/login\?locale=en"[^>]*>(?:(?!<\/a>)[\s\S])*Sign in with Google<\/a>/);
 
   for (const locale of ["en", "ko"]) {
     for (const section of ["about", "programs", "gallery", "news", "members", "contact"]) {

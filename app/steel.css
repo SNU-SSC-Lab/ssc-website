@@ -189,16 +189,24 @@ textarea.st-field { padding-block: 10px; line-height: 1.6; resize: vertical; }
 }
 @media (prefers-reduced-motion: reduce) { .st-btn, .st-switch::before { transition: none; } }
 
+/* 메뉴가 여섯 묶음인 사람의 좁은 창: 묶음의 작은 글자와 소속을 접어 한 줄로 둔다 */
+.st-bar { container: bar / inline-size; }
+@container bar (min-width: 1001px) and (max-width: 1190px) {
+  .st-nav--member small, .st-nav--member + .st-bar__actions .st-bar__who:lang(en) span { display: none; }
+}
+
 /* ---- 10. 메뉴 바의 안쪽 (components/site-header.tsx). 1000px 이하에서는 메뉴가 아래로 펼쳐진다 -------------- */
 .st-bar__in { display: flex; align-items: center; justify-content: space-between; gap: 24px; height: 77px; }
 .st-bar .wordmark { display: block; flex: none; width: 150px; line-height: 0; }
 .st-bar .wordmark img { width: 100%; height: auto; }
 .st-bar :focus-visible { outline-color: var(--steel-bar-ink); }
-.st-bar__actions { display: flex; align-items: center; gap: 8px; }
+.st-bar__actions { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.st-bar__actions > :not(.st-bar__who) { flex: none; }
+/* 로그인한 사람: 이름과 소속만. 누르는 것이 아니다. 좁으면 이름이 줄고 소속은 남는다 */
+.st-bar__who { display: flex; min-width: 0; margin: 0 6px 0 0; font-size: var(--fs-ui); white-space: pre; }
+.st-bar__who b { overflow: hidden; text-overflow: ellipsis; font-weight: 700; }
+.st-bar__who span { flex: none; color: var(--steel-bar-muted); }
 .st-bar__member { border-radius: var(--radius-control); display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; font-weight: 600; white-space: nowrap; transition: opacity var(--t-ui); }
-.st-bar__member.st-bar__outline { gap: 10px; padding: 0 14px; }
-.st-bar__member i { width: 8px; height: 8px; background: var(--steel-bar-ink); }
-.st-bar__name { white-space: pre; margin-right: -10px; }
 .st-bar__fill:hover { opacity: .88; }
 .st-bar__outline:hover { background: color-mix(in srgb, var(--steel-bar-ink) 14%, transparent); }
 .st-bar__icon { border-radius: var(--radius-control); display: grid; place-items: center; width: 44px; height: 44px; padding: 0; cursor: pointer; font-size: var(--fs-sm); font-weight: 600; }
@@ -212,6 +220,9 @@ textarea.st-field { padding-block: 10px; line-height: 1.6; resize: vertical; }
 .st-nav__menu { color: var(--ink); }
 @media (min-width: 1001px) {
   .st-nav { display: flex; gap: clamp(28px, 4vw, 56px); }
+  /* 로그인하면 묶음이 둘이나 셋 늘어난다 */
+  .st-page .st-nav--member, .chip-home .st-bar .st-nav--member { gap: clamp(14px, 2vw, 32px); }
+  .st-nav__toggle { white-space: nowrap; }
   .st-nav__group:is(.is-open, :hover) .st-nav__toggle { border-bottom-color: var(--steel-bar-edge); }
   .st-nav__group.is-current .st-nav__toggle { border-bottom-color: var(--steel-bar-ink); }
   .st-nav__menu {
@@ -240,10 +251,10 @@ textarea.st-field { padding-block: 10px; line-height: 1.6; resize: vertical; }
 }
 @media (max-width: 560px) {
   .st-bar__in { gap: clamp(8px, 2.4vw, 12px); }      /* everything fits down to 320px: the logo gives way */
-  .st-bar .wordmark { flex: 0 1 118px; width: auto; min-width: 64px; }
+  .st-bar .wordmark { flex: 0 99 118px; width: auto; min-width: 64px; }
   .st-bar__actions { gap: clamp(4px, 1.4vw, 6px); }
-  .st-bar__member, .st-bar__member.st-bar__outline { padding: 0 clamp(7px, 2.8vw, 12px); font-size: var(--fs-sm); letter-spacing: -.01em; }
-  .st-bar__name, .st-bar__member i { display: none; }
+  .st-bar__member { padding: 0 clamp(7px, 2.8vw, 12px); font-size: var(--fs-sm); letter-spacing: -.01em; }
+  .st-bar__who { margin-right: 2px; font-size: var(--fs-sm); letter-spacing: -.01em; }
   .st-bar .st-bar__language { display: none; }
   .st-nav__language { display: inline-flex; border-radius: var(--radius-control); align-items: center; justify-content: center; min-height: 50px; border: 1px solid var(--line-strong); background: var(--surface); font-weight: 600; }
 }
