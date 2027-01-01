@@ -130,13 +130,12 @@
 
 /* ---- what happened */
 .log ol { max-height: 540px; margin: 14px 0 0; padding: 0; overflow-y: auto; list-style: none; }
-.log li { display: grid; grid-template-columns: 132px 80px minmax(0, 1fr) auto; align-items: center; gap: var(--sp-3); min-height: 54px; border-top: 1px solid var(--line); font-size: var(--fs-ui); }
+.log li { display: grid; grid-template-columns: 132px 80px minmax(0, 2fr) minmax(0, 3fr); align-items: center; gap: var(--sp-3); min-height: 54px; padding: var(--sp-1) 0; border-top: 1px solid var(--line); font-size: var(--fs-ui); }
 .log time { color: var(--muted); font-variant-numeric: tabular-nums; }
 .kind { font-weight: 600; }
 [data-kind="opened"] > .kind { color: var(--signal); }
 .log button { min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--ink); text-align: left; }
 .log button:hover { text-decoration: underline; text-underline-offset: 4px; }
-.log li > :last-child { text-align: right; }
 
 /* the small cells have no room for a time; it stands in the details and in the tables */
 @media (min-width: 1001px) { .cell:not([data-wide]) .news { display: none; } }
@@ -167,6 +166,5 @@
   .cell[data-wide] { grid-column: 1 / -1; }
   .log li { grid-template-columns: 124px minmax(0, 1fr); gap: 0 var(--sp-3); padding: var(--sp-2) 0; }
   .log li > :nth-child(n + 3) { grid-column: 2; }
-  .log li > :last-child { text-align: left; }
   .log li > :empty { display: none; }
 }
