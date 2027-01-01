@@ -58,6 +58,7 @@ export function Planner({ locale, copy, data, machine, now, fmt, reserve, childr
   const [state, action, pending] = useAnswer(reserve);
 
   const durationMin = lengthKey === "custom" ? custom.days * 1440 + custom.hours * 60 : LENGTH_MIN[lengthKey];
+  const maxDays = data.max_days ?? 30;
   const waiting = waitingAt(data.my_reservations, now);
   const ctxFor = (amounts: Record<string, number>) => ({
     resources: machine.resources, reservations: machine.reservations, amounts, now,
@@ -102,6 +103,9 @@ export function Planner({ locale, copy, data, machine, now, fmt, reserve, childr
       setDay(on);
       setMinute(time.endsWith("30") ? "30" : "00");
     }
+  }
+  function pickDays(days: number) {
+    setCustom({ days, hours: Math.min(custom.hours || (days === 0 ? 1 : 0), (maxDays - days) * 24) });
   }
   function pickDay(key: string) {
     setDay(key);
@@ -192,11 +196,11 @@ export function Planner({ locale, copy, data, machine, now, fmt, reserve, childr
                   onClick={() => { setLengthKey(key); setExplain(null); }}>{label}</button>)}
               </div>
               {lengthKey === "custom" && <div className={styles.custom}>
-                <label><select className="st-field" value={custom.days} onChange={(e) => setCustom({ days: Number(e.target.value), hours: custom.hours || (e.target.value === "0" ? 1 : 0) })}>
-                  {Array.from({ length: 31 }, (_, n) => <option key={n} value={n}>{n}</option>)}
+                <label><select className="st-field" value={custom.days} onChange={(e) => pickDays(Number(e.target.value))}>
+                  {Array.from({ length: maxDays + 1 }, (_, n) => <option key={n} value={n}>{n}</option>)}
                 </select>{p.customDays}</label>
                 <label><select className="st-field" value={custom.hours} onChange={(e) => setCustom({ ...custom, hours: Number(e.target.value) })}>
-                  {Array.from({ length: 48 }, (_, n) => n / 2).filter((h) => h > 0 || custom.days > 0).map((h) => <option key={h} value={h}>{h}</option>)}
+                  {Array.from({ length: 48 }, (_, n) => n / 2).filter((h) => (h > 0 || custom.days > 0) && h <= (maxDays - custom.days) * 24).map((h) => <option key={h} value={h}>{h}</option>)}
                 </select>{p.customHours}</label>
               </div>}
             </div>

@@ -66,6 +66,8 @@ export type MachinesAnswer = {
   now: string;
   my_waiting: number;
   my_waiting_max: number;
+  /** The most days of one reservation. A database from before this limit sends none. */
+  max_days?: number;
   my_reservations: MyReservation[];
   machines: Machine[];
 };
