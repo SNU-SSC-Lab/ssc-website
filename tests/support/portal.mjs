@@ -22,12 +22,13 @@ export const silent = "silent";
 
 /**
  * `db` holds the answer of each function of the database: a value, [status, value], `silent`, or a function of the
- * parameters that gives one of them. `google` holds the answers of its two addresses in the same way.
+ * parameters that gives one of them. `google` holds the answers of its two addresses in the same way. With `withFiles` the
+ * site also has a files server, which gives what `files` holds by the hash.
  */
-export async function startPortal({ port = 0 } = {}) {
+export async function startPortal({ port = 0, withFiles = false } = {}) {
   const keys = await generateKeyPair("RS256");
   const portal = {
-    db: {}, google: {}, called: [], log: "",
+    db: {}, google: {}, files: {}, called: [], log: "",
     /** An ID token as Google signs it. */
     idToken: (claims, key = keys.privateKey) => new SignJWT(claims).setProtectedHeader({ alg: "RS256", kid: "g1" })
       .setIssuedAt().setExpirationTime("5m").setIssuer("https://accounts.google.com").setAudience(CLIENT_ID).sign(key),
@@ -35,6 +36,12 @@ export async function startPortal({ port = 0 } = {}) {
   const jwks = { keys: [{ ...(await exportJWK(keys.publicKey)), kid: "g1", alg: "RS256", use: "sig" }] };
 
   const answers = http.createServer(async (request, response) => {
+    const sha256 = /^\/files\/([0-9a-f]{64})\?/.exec(request.url)?.[1];
+    if (sha256) {
+      portal.called.push({ kind: "file", name: request.url });
+      const bytes = portal.files[sha256];
+      return response.writeHead(bytes ? 200 : 404, { "Content-Type": "image/webp" }).end(bytes);
+    }
     const body = await text(request);
     const [, kind, name] = /^\/(rpc|google)\/(.+)$/.exec(request.url.replace(/^\/(token|oauth2)/, "/google/$1")) ?? [];
     portal.called.push({ kind, name, body });
@@ -61,7 +68,7 @@ export async function startPortal({ port = 0 } = {}) {
       NODE_OPTIONS: `--import ${new URL("./fake-google.mjs", import.meta.url).href}`,
       GOOGLE_CLIENT_ID: CLIENT_ID, GOOGLE_CLIENT_SECRET: "made-up-secret",
       SSC_DB_REST_URL: source, SSC_DB_JWT_SECRET: randomBytes(32).toString("base64url"),
-      SSC_DB_SITE_KEY: "", SSC_DB_FALLBACK_ADDRESSES: "", SSC_DB_FILES_URL: "", SSC_DB_FILES_KEY: "",
+      SSC_DB_SITE_KEY: "", SSC_DB_FALLBACK_ADDRESSES: "", SSC_DB_FILES_URL: withFiles ? source : "", SSC_DB_FILES_KEY: withFiles ? randomBytes(32).toString("hex") : "",
     },
   });
   for (const stream of [site.stdout, site.stderr]) stream.on("data", (chunk) => { portal.log += chunk; });
