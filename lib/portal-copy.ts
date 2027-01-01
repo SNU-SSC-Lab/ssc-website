@@ -7,7 +7,7 @@ export const portalCopy = {
     title: "멤버 페이지",
     menu: {
       name: "멤버 메뉴", home: "홈", reserve: "TCAD 예약", boards: "FPGA 보드", library: "자료", records: "활동 기록", papers: "Paper", guides: "안내서",
-      operators: "운영진", members: "회원 관리", control: "컨트롤 모듈", nameless: "부원", count: (n: number) => `${n}건`,
+      operators: "운영진", members: "회원 관리", control: "컨트롤 모듈", nameless: "부원", count: "{n}건",
     },
     lead: "SSC 부원 전용 공간. 서버 계정 확인 및 TCAD PC 프로그램 자리·메모리 예약.",
     signInBody: "Slack 프로필 이메일과 같은 Google 계정으로 로그인. 학교 이메일이면 학교 Google 계정 선택.",
@@ -84,7 +84,7 @@ export const portalCopy = {
     title: "Member page",
     menu: {
       name: "Member menu", home: "Home", reserve: "TCAD", boards: "FPGA boards", library: "Library", records: "Records", papers: "Papers", guides: "Guide",
-      operators: "Operators", members: "Members", control: "Control module", nameless: "Member", count: (n: number) => String(n),
+      operators: "Operators", members: "Members", control: "Control module", nameless: "Member", count: "{n}",
     },
     lead: "For SSC members. Check your server account and reserve program seats and memory on the TCAD PC.",
     signInBody: "Use the Google account of the email in your Slack profile.",

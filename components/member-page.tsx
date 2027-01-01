@@ -6,6 +6,7 @@ import { guides } from "@/content/guides";
 import { showControlLink } from "@/lib/control-model.mjs";
 import { equipmentCopy } from "@/lib/equipment-copy";
 import { portalCopy } from "@/lib/portal-copy";
+import { fill } from "@/lib/reserve-copy";
 import { scheduleBounds } from "@/lib/reserve-model.mjs";
 import { DbAuthError, DbUnavailableError, isOwnerOrAbove, type SessionMember } from "@/lib/server/db";
 import { webEquipment } from "@/lib/server/equipment-db";
@@ -37,7 +38,7 @@ async function noteOf<T>(ask: () => Promise<T | null>, say: (answer: T) => strin
 }
 
 async function ReserveNote({ locale }: { locale: Locale }) {
-  return noteOf(machinesNow, ({ my_reservations: mine }) => (mine?.length ? portalCopy[locale].menu.count(mine.length) : undefined));
+  return noteOf(machinesNow, ({ my_reservations: mine }) => (mine?.length ? fill(portalCopy[locale].menu.count, { n: mine.length }) : undefined));
 }
 async function BoardNote({ locale }: { locale: Locale }) {
   return noteOf(equipmentNow, ({ my_reservations: mine }) => (mine?.length ? equipmentCopy[locale].statuses[mine[0].status] : undefined));
