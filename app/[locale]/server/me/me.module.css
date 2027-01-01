@@ -1,5 +1,5 @@
 /* The member's own page. Sheets two in a row; the activity takes the whole width. */
-.sheets { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); gap: 24px; }
+.sheets { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(480px, 100%), 1fr)); gap: 24px; }
 .sheets h2 { margin: 0 0 14px; font-size: var(--fs-h4); letter-spacing: -.02em; }
 .sheets h3 { margin: 0; font-size: var(--fs-btn); letter-spacing: -.02em; }
 .wide { grid-column: 1 / -1; }

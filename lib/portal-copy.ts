@@ -6,9 +6,9 @@ export const portalCopy = {
     kicker: "SERVER PORTAL",
     title: "멤버 페이지",
     menu: {
-      name: "멤버 메뉴", home: "홈", reserve: "TCAD 예약", boards: "FPGA 보드", library: "자료", records: "활동 기록", papers: "Paper", guides: "안내서",
+      reserve: "TCAD 예약", boards: "FPGA 보드", records: "활동 기록", guides: "안내서",
       me: "마이페이지", clubHome: "멤버 홈", myPapers: "내 Paper", groups: { reserve: "예약", club: "회원" },
-      operators: "운영진", members: "회원 관리", control: "컨트롤 모듈", nameless: "부원", count: "{n}건",
+      operators: "운영진", members: "회원 관리", control: "컨트롤 모듈", nameless: "부원",
     },
     lead: "SSC 부원 전용 공간. 서버 계정 확인 및 TCAD PC 프로그램 자리·메모리 예약.",
     signInBody: "Slack 프로필 이메일과 같은 Google 계정으로 로그인. 학교 이메일이면 학교 Google 계정 선택.",
@@ -87,9 +87,9 @@ export const portalCopy = {
     kicker: "SERVER PORTAL",
     title: "Member page",
     menu: {
-      name: "Member menu", home: "Home", reserve: "TCAD", boards: "FPGA boards", library: "Library", records: "Records", papers: "Papers", guides: "Guide",
+      reserve: "TCAD", boards: "FPGA boards", records: "Records", guides: "Guide",
       me: "My page", clubHome: "Member home", myPapers: "My papers", groups: { reserve: "Reserve", club: "Member" },
-      operators: "Operators", members: "Members", control: "Control module", nameless: "Member", count: "{n}",
+      operators: "Operators", members: "Members", control: "Control module", nameless: "Member",
     },
     lead: "For SSC members. Check your server account and reserve program seats and memory on the TCAD PC.",
     signInBody: "Use the Google account of the email in your Slack profile.",

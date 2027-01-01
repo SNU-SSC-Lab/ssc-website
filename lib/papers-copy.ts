@@ -48,7 +48,7 @@ export const papersCopy = {
       newComments: "새 댓글", newCommentsCount: "새 댓글 {n}", allRead: "모두 읽음", read: "읽음", noNewComments: "새 댓글 없음", moreComments: "가장 최근 {n}개만 표시",
       myComments: "내가 쓴 댓글", noComments: "아직 없음.", openList: "Paper 목록 보기",
       takenDownList: "내려진 Paper", takenDownNone: "내려진 Paper 없음. 내리기는 각 Paper 화면의 운영진 칸에서 가능.", takenDownBy: "올린 부원: {name}",
-      menuNote: "새 댓글 {n}", news: "Paper 새 댓글", all: "전체",
+      news: "Paper 새 댓글", all: "전체",
     },
     missing: { title: "제목", authors: "저자", happened_on: "날짜", pdf: "PDF 파일", page: "페이지 그림" },
     form: {
@@ -135,7 +135,7 @@ export const papersCopy = {
       newComments: "New comments", newCommentsCount: "New comments {n}", allRead: "Mark all read", read: "Mark read", noNewComments: "No new comments", moreComments: "Only the latest {n} are shown.",
       myComments: "My comments", noComments: "None yet.", openList: "Open the papers",
       takenDownList: "Taken down", takenDownNone: "Nothing is taken down. You take a paper down on its own page.", takenDownBy: "Added by {name}",
-      menuNote: "{n} new", news: "New comments on papers", all: "All",
+      news: "New comments on papers", all: "All",
     },
     missing: { title: "title", authors: "authors", happened_on: "date", pdf: "PDF file", page: "page picture" },
     form: {

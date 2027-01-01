@@ -138,14 +138,6 @@ textarea.st-field { padding-block: 10px; line-height: 1.6; resize: vertical; }
 .st-line:hover { background: var(--steel-hover); }
 .st-line[aria-pressed="true"] { background: var(--steel-picked); color: var(--steel-picked-ink); }
 
-/* 멤버 페이지의 왼쪽 메뉴. 좁은 화면에서는 가로로 넘기는 줄 */
-.st-rail { padding: 0; border-top: 2px solid var(--ink); }
-.st-rail ul { margin: 0; padding: 0 0 8px; list-style: none; }
-.st-rail p { margin: 0; padding: 14px 18px 4px; border-top: 1px solid var(--line); color: var(--muted); font-size: var(--fs-label); }
-.st-rail a { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 46px; padding: 0 18px; font-weight: 500; }
-.st-rail a:hover { background: var(--steel-hover); }
-.st-rail a[aria-current="page"] { background: var(--steel-picked); color: var(--steel-picked-ink); font-weight: 700; }
-.st-rail a small { color: inherit; font-size: var(--fs-label); font-weight: 500; }
 
 /* ---- 7. 그림 ---------------------------------------------------------------------------------------------- */
 /* 썸네일은 모두 3:2, 원본 색 그대로. 칩 전체 도면만 1:1 */
@@ -171,7 +163,6 @@ textarea.st-field { padding-block: 10px; line-height: 1.6; resize: vertical; }
 /* ---- 9. 배치 ---------------------------------------------------------------------------------------------- */
 .st-wrap { box-sizing: border-box; width: 100%; max-width: 1280px; margin: 0 auto; padding-inline: clamp(16px, 4vw, 40px); }  /* 안쪽 1200px = 격자 10칸 */
 .st-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
-.st-member { display: grid; grid-template-columns: 224px minmax(0, 1fr); gap: 24px; align-items: start; }
 /* Paper 상세: 포스터가 주인공. 옆은 270~340px, 글자 14px, 포스터를 내리는 동안 따라온다 */
 .st-poster { display: grid; grid-template-columns: minmax(0, 1fr) minmax(270px, 346px); gap: 24px; align-items: start; }
 .st-poster > .st-sheet:first-child { padding: 10px; }
@@ -179,13 +170,8 @@ textarea.st-field { padding-block: 10px; line-height: 1.6; resize: vertical; }
 .st-poster > aside .st-sheet { padding: 18px 20px; }
 
 @media (max-width: 900px) {
-  .st-member, .st-poster { grid-template-columns: minmax(0, 1fr); }
+  .st-poster { grid-template-columns: minmax(0, 1fr); }
   .st-poster > aside { position: static; }
-  /* 줄마다 세 칸 이상. 옆으로 밀어야 보이는 칸이 없다 */
-  .st-rail { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); }
-  .st-rail ul { display: contents; }
-  .st-rail p { display: none; }
-  .st-rail a { flex-wrap: wrap; align-content: center; gap: 0 8px; min-height: 50px; padding: 4px 14px; }
 }
 @media (prefers-reduced-motion: reduce) { .st-btn, .st-switch::before { transition: none; } }
 
@@ -212,13 +198,16 @@ textarea.st-field { padding-block: 10px; line-height: 1.6; resize: vertical; }
 .st-nav__toggle { display: grid; gap: 2px; padding: 8px 0 5px; border: 0; border-bottom: 3px solid transparent; background: none; color: inherit; font-weight: 500; line-height: 1.6; text-align: left; cursor: pointer; }
 .st-nav__toggle small { font: 500 var(--fs-micro)/1.4 var(--font-label); letter-spacing: .1em; }
 .st-nav__menu { color: var(--ink); }
+.st-nav__out { margin: 0; }
+.st-nav__out button { width: 100%; border: 0; border-top: 1px solid var(--line); border-radius: 0 0 9px 9px; /* design-ok: 테두리 안쪽의 모서리 */ background: none; color: var(--muted); font-weight: 500; text-align: left; cursor: pointer; }
+.st-nav__out button:hover { background: var(--steel-hover); }
 .st-nav__menu p { margin: 0; color: var(--muted); font-size: var(--fs-label); }
 @media (min-width: 1001px) {
-  .st-nav { display: flex; gap: clamp(28px, 4vw, 56px); }
+  .st-nav { display: flex; gap: clamp(36px, 5vw, 72px); }
   /* 로그인하면 묶음이 둘 늘어난다. 공개 묶음과는 세로줄 하나로 나눈다 */
-  .st-page .st-nav--member, .chip-home .st-bar .st-nav--member { gap: clamp(20px, 2.8vw, 40px); }
+  .st-page .st-nav--member, .chip-home .st-bar .st-nav--member { gap: clamp(40px, 5.4vw, 80px); }
   .st-nav--member .st-nav__toggle { align-content: center; min-height: 59px; }        /* as high as with its small line */
-  .st-nav__group:not(.st-nav__group--own) + .st-nav__group--own::before { content: ""; position: absolute; left: clamp(-20px, -1.4vw, -10px); top: 30%; height: 40%; border-left: 1px solid var(--steel-bar-edge); }
+  .st-nav__group:not(.st-nav__group--own) + .st-nav__group--own::before { content: ""; position: absolute; left: clamp(-40px, -2.7vw, -20px); top: 30%; height: 40%; border-left: 1px solid var(--steel-bar-edge); }
   .st-nav__toggle { white-space: nowrap; }
   .st-nav__group:is(.is-open, :hover) .st-nav__toggle { border-bottom-color: var(--steel-bar-edge); }
   .st-nav__group.is-current .st-nav__toggle { border-bottom-color: var(--steel-bar-ink); }
@@ -228,9 +217,10 @@ textarea.st-field { padding-block: 10px; line-height: 1.6; resize: vertical; }
   }
   .st-nav__menu::before { content: ""; position: absolute; left: 0; right: 0; top: -12px; height: 12px; }   /* the pointer crosses the 9px gap on it */
   .st-nav__group.is-open .st-nav__menu, .st-nav__group:has(:focus-visible) .st-nav__menu { clip-path: inset(-14px -1px -1px -1px); visibility: visible; pointer-events: auto; transition: clip-path var(--t-ui) var(--ease), visibility 0s; }
-  .st-nav__menu a { display: flex; align-items: center; min-height: 46px; padding: 0 18px; font-weight: 500; white-space: nowrap; }
+  .st-nav__menu a { display: flex; align-items: center; min-height: 50px; padding: 0 20px; font-weight: 500; white-space: nowrap; }
   .st-nav__menu a + a, .st-nav__menu p { border-top: 1px solid var(--line); }
-  .st-nav__menu p { padding: 12px 18px 2px; }
+  .st-nav__menu p { padding: 12px 20px 2px; }
+  .st-nav__out button { min-height: 50px; padding: 0 20px; }
   .st-nav__menu a:first-child { border-radius: 9px 9px 0 0; /* design-ok: 테두리 안쪽의 모서리 */ }
   .st-nav__menu a:last-child { border-radius: 0 0 9px 9px; /* design-ok: 테두리 안쪽의 모서리 */ }
 }
@@ -245,6 +235,8 @@ textarea.st-field { padding-block: 10px; line-height: 1.6; resize: vertical; }
   .st-nav__toggle { display: none; }                 /* every group is open here: a heading, not a button */
   .st-nav__label { display: block; margin: 0 0 8px; color: var(--muted); font-size: var(--fs-sm); font-weight: 600; }
   .st-nav__menu { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .st-nav__out { grid-column: 1 / -1; }
+  .st-nav__out button { min-height: 50px; padding: 0 16px; border: 1px solid var(--steel-sheet-edge); border-radius: var(--radius-control); background: var(--surface); }
   .st-nav__menu p { grid-column: 1 / -1; margin-top: 14px; font-size: var(--fs-sm); font-weight: 600; }
   .st-nav__menu a { display: flex; align-items: center; min-height: 50px; border-radius: var(--radius-control); padding: 0 16px; border: 1px solid var(--steel-sheet-edge); background: var(--surface); font-weight: 500; }
 }
@@ -291,19 +283,13 @@ textarea.st-field { padding-block: 10px; line-height: 1.6; resize: vertical; }
 .st-body__in { padding-block: 24px 96px; }
 .st-body__in--member { padding-top: 20px; }
 .st-page main section + section:not([class]) { margin-top: 24px; }
-.st-rail__out { padding: 6px 0; border-top: 1px solid var(--line); }
-.st-rail__out button { width: 100%; min-height: 46px; padding: 0 18px; border: 0; background: none; color: inherit; font-weight: 500; text-align: left; cursor: pointer; }
-.st-rail__out button:hover { background: var(--steel-hover); }
 @media (max-width: 900px) {
   .st-head--page, .st-head--page:has(> .st-head__above) { padding-block: 118px 40px; }
   .st-head--member { padding-block: 108px 28px; }
   .st-head__above + .st-head__row { margin-top: 32px; }
   .st-head__side { flex-basis: 100%; }
   .st-sheet { padding: 22px 18px; }
-  .st-rail { padding: 0; }
   .st-gun { padding: 24px 20px; }
-  .st-rail__out { padding: 0; border-top: 0; }
-  .st-rail__out button { min-height: 50px; padding: 0 14px; }
 }
 
 /* ---- 12. 푸터 (components/site-footer.tsx) ------------------------------------------------------------------ */

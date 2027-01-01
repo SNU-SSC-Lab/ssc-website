@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useSigned } from "@/components/use-signed";
 import type { Signed } from "@/lib/member-nav";
+import { signOut } from "@/app/[locale]/server/actions";
 import { getNavGroups } from "@/lib/nav-groups";
 import type { Locale } from "@/lib/landing-data";
 import { getHomeUiCopy } from "@/lib/home-ui-copy.mjs";
@@ -129,6 +130,9 @@ export function SiteHeader({ locale, path = "", member }: { locale: Locale; path
             <div id={`nav-${group.key}`} className="st-nav__menu">
               {group.items.map(link)}
               {group.more && <><p>{group.more.label}</p>{group.more.items.map(link)}</>}
+              {signed && group.key === "club" && <form className="st-nav__out" action={signOut}>
+                <input type="hidden" name="locale" value={locale} /><button type="submit">{signed.signOut}</button>
+              </form>}
             </div>
           </div>;
         })}
