@@ -147,7 +147,7 @@
 | 표·폼 | `portal.module.css`의 `.table`, `.search`, `.badge` | 포털과 관리 화면 | 세로 줄무늬, 둥근 입력창 | `member-admin.tsx` |
 | 모달 | `<dialog>`와 `showModal()`, `.gallery-lightbox` | 사진 크게 보기. 초점은 브라우저가 창 안에 두고, 닫으면 누른 사진으로 돌려준다 | 본문 내용을 숨기기, `div`로 창을 흉내 내기 | `gallery-album-page.tsx` |
 | 평면도 | `control-plan.tsx`, `lib/control-map.mjs` | 기계와 프로그램이 서로 무엇을 주고받는지 보여 줄 때. 상태는 논리 파형(High 켜짐, 클록 주기 실행, Low 멈춤, X 고장, Z 확인 불가, 평평한 Low 실행 전)과 말을 함께 쓴다. 정상인 작은 칸은 파형만 보이고 말은 화면 읽기 프로그램에 남긴다. 설명 칸은 자리가 1140px보다 좁으면 아래에서 올라온다 | 통신이 저절로 흐르는 것처럼 그리기, 색으로만 상태 구분 | `server-control.tsx` |
-| 도움말 | `HelpTip`(`help-tip.tsx`) | 뜻이 바로 보이지 않는 말 옆. 한두 줄 설명과 안내서 링크 | 꼭 알아야 할 규칙을 여기에만 적기 | `server-reservation.tsx` |
+| 도움말 | `HelpTip`(`help-tip.tsx`) | 뜻이 바로 보이지 않는 말 옆. 한두 줄 설명과 안내서 링크 | 꼭 알아야 할 규칙을 여기에만 적기 | `reserve/parts.tsx` |
 | 빈 상태 | `.empty-state` | 결과나 자료가 없을 때 한 문장 | 빈 화면 그대로 두기 | `schedule-page.tsx` |
 
 - 링크인 것만 hover에 반응한다. 글 속 링크는 아래 선이 왼쪽에서 오른쪽으로 그려지고, 링크 행(`.prog-row`, 소식)은 아래에서부터 잉크로 채워지며 글자가 종이색이 된다.

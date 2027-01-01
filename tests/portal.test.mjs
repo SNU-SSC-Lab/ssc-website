@@ -190,6 +190,49 @@ describe("the server portal", { skip: notBuilt }, () => {
     assert.doesNotMatch(main, />열림</);
   });
 
+  describe("the home", () => {
+    const home = async (db, options = { signedIn: true }) => { portal.db = db; return (await portal.get("/ko/server", options)).main; };
+
+    test("goes on when one question fails, and says which one", async () => {
+      const page = await home({ web_session: [200, [member]], web_machines: silent, web_equipment: [500, { code: "XX000", message: "made-up" }], web_records: records });
+      assert.match(page, /예약 서버 연결 실패/);
+      assert.match(page, /서버 오류 \(XX000\)\. 운영진에게 문의\./);
+      assert.match(page, /조건에 맞는 기록 없음/);
+      assert.match(page, /TCAD 예약 안내서/);
+      assert.doesNotMatch(page, /made-up/);
+    });
+
+    test("tells a member without a server account what is missing, and does not ask for the PC", async () => {
+      const page = await home({ web_session: [200, [{ ...member, linux_account: null }]] });
+      assert.match(page, /배정 대기/);
+      assert.match(page, /서버 계정 배정 후 예약 가능/);
+      assert.ok(!portal.called.some(({ name }) => name === "web_machines"));
+    });
+
+    test("shows the division and the generation once the database answers them", async () => {
+      assert.doesNotMatch(await home({ web_session: [200, [member]] }), />분과<|>기수</);
+      const page = await home({ web_session: [200, [{ ...member, division: "Digital", generation: 2 }]] });
+      assert.match(page, />Digital</);
+      assert.match(page, />2기</);
+    });
+
+    test("offers a visitor the sign-in and the guide, and asks the database nothing", async () => {
+      const page = await home({}, {});
+      assert.match(page, /href="\/api\/auth\/google\/login\?locale=ko"/);
+      assert.match(page, /TCAD 예약 안내서/);
+      assert.equal(portal.called.filter(({ kind }) => kind === "rpc").length, 0);
+    });
+  });
+
+  test("a guide is open to everybody, with the menu for a member, also while the database is away", async () => {
+    const read = async (session, options) => { portal.db = { web_session: session }; return (await portal.get("/ko/server/guides/tcad", options)).main; };
+    for (const page of [await read([200, []], {}), await read(silent, { signedIn: true })]) {
+      assert.match(page, /예약해야 켜져요/);
+      assert.doesNotMatch(page, /멤버 메뉴/);
+    }
+    assert.match(await read([200, [member]], { signedIn: true }), /멤버 메뉴/);
+  });
+
   test("the control page is there for a superadmin only", async () => {
     portal.db = { web_session: [200, [superadmin]], op_cockpit: unknownFunction };
     const early = await portal.get("/ko/server/control", { signedIn: true });

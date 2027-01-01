@@ -1,0 +1,23 @@
+/* Lines of time. A column of the axis is one part of --columns; bars that overlap stand in lanes under one another. */
+.scroll { overflow-x: auto; }
+.band { min-width: 720px; }
+.axis { display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); padding: 0 0 6px 116px; color: var(--muted); font-size: var(--fs-note); font-variant-numeric: tabular-nums; }
+.row { display: grid; grid-template-columns: 116px minmax(0, 1fr); border-top: 1px solid var(--line); }
+.name { position: sticky; z-index: 1; left: 0; display: grid; align-content: center; padding: 8px 8px 8px 0; background: var(--surface); line-height: 1.4; }
+.name b { font-size: var(--fs-ui); }
+.name small { color: var(--muted); font-size: var(--fs-note); }
+.track, .day { position: relative; background: linear-gradient(90deg, var(--line) 1px, transparent 1px) 0 0 / calc(100% / var(--columns)) 100%; }
+.track { min-height: calc(var(--lanes) * 30px + 8px); }
+.track[data-single] { min-height: 60px; }
+.bar { position: absolute; top: calc(6px + var(--lane) * 30px); height: 26px; overflow: hidden; font-size: var(--fs-sm); font-weight: 600; font-variant-numeric: tabular-nums; line-height: 26px; text-indent: 10px; white-space: nowrap; }   /* no padding: a bar may be 2px wide */
+.track[data-single] .bar { top: 6px; height: 48px; line-height: 48px; }
+.pick { position: absolute; top: 2px; bottom: 2px; pointer-events: none; }
+.now { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--signal); }
+
+.day { height: calc(var(--lanes) * 30px + 4px); border: 1px solid var(--line); }
+.day > span { position: absolute; top: calc(3px + var(--lane) * 30px); height: 26px; box-sizing: border-box; overflow: hidden; font-size: var(--fs-note); font-weight: 600; line-height: 26px; text-indent: 6px; white-space: nowrap; }
+.day > [data-kind="choice"] { line-height: 22px; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0; color: var(--muted); font-size: var(--fs-sm); }
+.legend span { display: inline-flex; align-items: center; gap: 7px; }
+.legend i { width: 18px; height: 12px; }

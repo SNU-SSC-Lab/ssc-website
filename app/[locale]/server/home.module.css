@@ -1,0 +1,48 @@
+/* The member home. One column of the plate and the PC of today, then sheets two in a row; a new sheet just goes into .sheets. */
+.next { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px 40px; }
+.next > div:first-child { flex: 1 1 360px; min-width: 0; }
+.next h2 { margin: 0; font-size: var(--fs-body); }
+.next p { margin: 0; }
+.next .when { margin: 6px 0 4px; font-size: var(--fs-h2); font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: var(--ls-head); line-height: 1.2; }
+.next > div > :global(.st-muted) { font-size: var(--fs-lead); }
+.next :global(.st-btn) { min-height: 50px; font-size: var(--fs-btn); }
+.book { flex: none; }
+
+.head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 20px; margin-bottom: 14px; }
+.sheet h2, .head h2 { margin: 0; font-size: var(--fs-h4); letter-spacing: -.02em; }
+.head :global(.st-note) { flex-basis: 100%; }
+.head + :global(.st-note) { margin-bottom: 14px; }
+.head .nowMark { width: 2px; height: 14px; background: var(--signal); }
+
+.sheets { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); gap: 24px; }
+.wide { grid-column: 1 / -1; }
+.sheet > .head { margin-bottom: 8px; min-height: 44px; }
+.sheet > .head > a { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--fs-ui); font-weight: 600; }
+.sheet p { margin: 0; }
+.muted { color: var(--muted); font-size: var(--fs-ui); }
+.sheet .fact { margin: 8px 0 2px; font-size: var(--fs-h3); font-weight: 600; letter-spacing: -.02em; }
+.sheet .buttons { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+
+.lines { margin: 0; padding: 0; list-style: none; }
+.lines > li { border-top: 1px solid var(--line); }
+.lines a { display: grid; grid-template-columns: 58px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 52px; padding: 6px 0; }
+.lines a:hover { background: var(--steel-hover); }
+.lines time { color: var(--muted); font-size: var(--fs-ui); font-variant-numeric: tabular-nums; }
+.lines b { font-weight: 600; }
+.lines span { color: var(--muted); font-size: var(--fs-sm); }
+.help { margin-top: 16px; }
+.help p + p { margin-top: 4px; }
+
+.stats { display: flex; flex-wrap: wrap; gap: 12px 48px; margin: 0; padding-top: 14px; border-top: 1px solid var(--line); }
+.stats dt { color: var(--muted); font-size: var(--fs-sm); }
+.stats dd { margin: 0; font-size: var(--fs-fact); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* signed out: the button stands in the head, not in a box. Google wants its mark on white. */
+.google { gap: 14px; margin-top: 22px; padding-left: 14px; }
+.google > span:first-child { display: grid; place-items: center; width: 30px; height: 30px; background: var(--surface); }
+:global(:root[data-theme="dark"]) .google > span:first-child { background: none; }
+.lead > span { display: block; }
+
+@media (max-width: 560px) {
+  .next .when { font-size: var(--fs-card); }
+}

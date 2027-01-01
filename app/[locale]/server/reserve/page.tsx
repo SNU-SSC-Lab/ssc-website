@@ -1,19 +1,16 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { Page, PageHead } from "@/components/steel";
-import { ReserveHelp, ServerReservation } from "@/components/server-reservation";
-import { portalCopy } from "@/lib/portal-copy";
+import { MemberPage, machinesNow } from "@/components/member-page";
+import { ReserveHelp } from "@/components/reserve/parts";
+import { ReserveScreen } from "@/components/reserve/screen";
 import { fill, reserveCopy } from "@/lib/reserve-copy";
-import { scheduleBounds } from "@/lib/reserve-model.mjs";
 import { DbAuthError, DbUnavailableError, isDbConfigured } from "@/lib/server/db";
-import { isReserveOperator, webMachines, type MachinesAnswer } from "@/lib/server/reserve-db";
-import { currentMember, sessionHash } from "@/lib/server/session";
+import { isReserveOperator, type MachinesAnswer } from "@/lib/server/reserve-db";
+import { currentMember } from "@/lib/server/session";
 import { isLocale } from "@/lib/site-data";
 import {
   cancelAction, changeEndAction, opCancelAction, opStopCalculationAction, reserveAction, takeOverAction,
 } from "./actions";
-import styles from "./reserve.module.css";
 
 type RouteProps = { params: Promise<{ locale: string }> };
 
@@ -30,7 +27,6 @@ export default async function ReservePage({ params }: RouteProps) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const copy = reserveCopy[locale];
-  const portal = portalCopy[locale];
   const signInReady = Boolean(process.env.GOOGLE_CLIENT_ID && isDbConfigured());
   let member = null;
   if (signInReady) {
@@ -42,15 +38,10 @@ export default async function ReservePage({ params }: RouteProps) {
     }
   }
   if (!member) redirect(`/${locale}/server`);
-  const hash = await sessionHash();
-  if (!hash) redirect(`/${locale}/server`);
-
-  const isOperator = isReserveOperator(member.role);
   let data: MachinesAnswer | null = null;
   if (member.linux_account) {
     try {
-      const { from, to } = scheduleBounds(new Date());
-      data = await webMachines(hash, from, to);
+      data = await machinesNow();
     } catch (error) {
       if (error instanceof DbAuthError || (error as { code?: string }).code === "42501") {
         redirect(`/${locale}/server`);
@@ -59,30 +50,18 @@ export default async function ReservePage({ params }: RouteProps) {
     }
   }
   const machine = data?.result === "ok" ? data.machines[0] ?? null : null;
-  const seatCount = machine?.resources.filter((r) => r.name !== "ram_gib").reduce((n, r) => n + r.capacity, 0);
-  const ram = machine?.resources.find((r) => r.name === "ram_gib");
 
-  return <Page locale={locale} path="/server/reserve">
-    <PageHead id="reserve-title"
-      crumb={<><Link className="ds-back" href={`/${locale}/server`} aria-label={portal.back}>{portal.kicker}</Link> / {copy.crumb}</>}
-      title={copy.title} lead={copy.lead}
-      spec={machine ? [
-        [copy.spec.machine, machine.name],
-        [copy.spec.seats, String(seatCount)],
-        [copy.spec.memory, `${ram?.capacity ?? 0} GiB`],
-        [copy.spec.mine, `${data!.my_waiting} / ${data!.my_waiting_max}`,
-          <ReserveHelp key="help" locale={locale} copy={copy.help} topic="waiting" max={data!.my_waiting_max} />],
-      ] : undefined} />
-    <section className={`section-v2 ${styles.page}`}>
-      <div className="container">
-        {!member.linux_account ? <p className="empty-state">{copy.noAccount}</p>
-          : !data || data.result !== "ok" || !machine ? <p className={styles.alert} role="alert">{copy.dbDown}</p>
-          : <ServerReservation locale={locale} copy={copy} data={data} machine={machine}
-              isOperator={isOperator}
-              rules={copy.rules.map((rule) => fill(rule, { max: data.my_waiting_max }))}
-              reserve={reserveAction} changeEnd={changeEndAction} cancel={cancelAction}
-              takeOver={takeOverAction} opCancel={opCancelAction} opStopCalculation={opStopCalculationAction} />}
-      </div>
-    </section>
-  </Page>;
+  return <MemberPage locale={locale} path="/server/reserve" member={member} id="reserve-title" title={copy.title} lead={copy.lead}
+    spec={machine ? [
+      [machine.name, machine.open ? copy.machineOpen : copy.machineClosed],
+      [copy.spec.mine, fill(copy.plan.upcomingValue, { n: data!.my_waiting, max: data!.my_waiting_max }),
+        <ReserveHelp key="help" locale={locale} copy={copy.help} topic="waiting" max={data!.my_waiting_max} />],
+    ] : undefined}>
+    {!member.linux_account ? <section className="st-sheet"><p className="st-note">{copy.noAccount}</p></section>
+      : !data || !machine ? <section className="st-sheet"><p className="st-note" role="alert">{copy.dbDown}</p></section>
+      : <ReserveScreen locale={locale} copy={copy} data={data} machine={machine} isOperator={isReserveOperator(member.role)}
+          rules={copy.rules.map((rule) => fill(rule, { max: data.my_waiting_max }))}
+          reserve={reserveAction} changeEnd={changeEndAction} cancel={cancelAction}
+          takeOver={takeOverAction} opCancel={opCancelAction} opStopCalculation={opStopCalculationAction} />}
+  </MemberPage>;
 }

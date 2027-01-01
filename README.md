@@ -2,7 +2,7 @@
 
 서울대학교 반도체 학회 SNU SemiCon(SSC)의 공식 사이트다. 주소는 [www.snussc.com](https://www.snussc.com)이고 한국어와 영어로 나온다. Next.js와 React로 만든다.
 
-화면은 두 묶음이다. 공개 화면은 누구나 본다. 서버 포털(`/ko/server`)은 부원이 Google 계정으로 로그인해서 쓴다. TCAD 예약, FPGA 보드 예약, 활동 기록, 회원 관리, 기계의 상태를 보는 컨트롤 모듈이 포털 안에 있다.
+화면은 두 묶음이다. 공개 화면은 누구나 본다. 멤버 페이지(`/ko/server`)는 부원이 Google 계정으로 로그인해서 쓴다. TCAD 예약, FPGA 보드 예약, 활동 기록, 회원 관리, 기계의 상태를 보는 컨트롤 모듈이 포털 안에 있다.
 
 **이 저장소는 공개다.** 비밀번호, 사물함의 위치와 번호, 기계의 주소와 계정, 부원의 연락처를 코드, 글, 그림, 이슈, PR 어디에도 넣지 않는다. 한 번 올라간 것은 지워도 이력에 남는다.
 
@@ -26,7 +26,7 @@
 | 멤버 | `lib/site-data.ts` | PR |
 | 일정, 구독 달력 `/schedule.ics`(한국어), `/en/schedule.ics`(영어) | `data/schedule.json` | Notion. 봇이 이 파일을 다시 쓴다 |
 | 갤러리 | `data/gallery.json`, `public/gallery/` | Notion. 봇이 다시 쓴다. [규칙](docs/design/GALLERY_AUTOMATION_DESIGN.md) |
-| 서버 포털 | 동아리 PC 안의 DB(PostgreSQL). PostgREST를 거쳐 HTTPS로 함수를 부른다 | 포털의 화면. [연결](db/README.md) |
+| 멤버 페이지 | 동아리 PC 안의 DB(PostgreSQL). PostgREST를 거쳐 HTTPS로 함수를 부른다 | 멤버 페이지. [연결](db/README.md) |
 | 안내서 | `content/guides/` | PR |
 
 - **봇이 쓰는 두 파일은 손으로 고치지 않는다.** 다음에 봇이 저장할 때 Notion의 값으로 돌아간다. 봇의 코드는 운영진 저장소 `ssc-worker`에 있다.
@@ -44,23 +44,22 @@ npm run check:design
 npm run lint
 npx tsc --noEmit
 npm run build
-node --test tests/*.test.mjs     # 포털의 시험은 만들어 둔 사이트를 켜서 본다
+node --test tests/*.test.mjs     # 멤버 페이지의 시험은 만들어 둔 사이트를 켜서 본다
 ```
 
-공개 화면은 설정 없이 열린다. 서버 포털은 DB가 있어야 한다. `ssc-db` 저장소의 `dev/run.sh`로 일회용 DB를 띄워서 본다. 방법은 [서버 예약 화면](app/[locale]/server/reserve/README.md#로컬에서-실제-db로-보기)에 있다. 가짜 데이터로 보는 방법은 없다. DB가 필요한 시험은 DB가 없으면 건너뛴다.
+공개 화면은 설정 없이 열린다. 멤버 페이지는 DB가 있어야 한다. `ssc-db` 저장소의 `dev/run.sh`로 일회용 DB를 띄워서 본다. 방법은 [TCAD 예약 화면](app/[locale]/server/reserve/README.md#로컬에서-실제-db로-보기)에 있다. 가짜 데이터로 보는 방법은 없다. DB가 필요한 시험은 DB가 없으면 건너뛴다.
 
 ## 글과 디자인의 규칙
 
 - 한국어와 영어를 함께 고친다.
-- 서버 포털의 한국어 문구는 명사형으로 짧게 쓴다("저장 완료", "재시도 필요"). 안내서만 "-요"로 끝나는 말로 쓴다.
+- 멤버 페이지의 한국어 문구는 명사형으로 짧게 쓴다("저장 완료", "재시도 필요"). 안내서만 "-요"로 끝나는 말로 쓴다.
 - 화면을 바꾸기 전에 [디자인 시스템](docs/design/DESIGN_SYSTEM.md)을 읽는다. 첫 화면은 어두운 **Stage**, 나머지는 종이색 **Sheet**다. 색, 글자 크기, 간격은 정해 둔 값만 쓴다. 새로 벗어난 값이 있으면 `check`가 실패한다.
 - 새로 만들기 전에 [이미 있는 부품](docs/design/DESIGN_SYSTEM.md#7-컴포넌트)을 찾는다. 새 화면은 [체크리스트](docs/design/DESIGN_SYSTEM.md#10-새-페이지-체크리스트)를 따른다.
 - 사진은 촬영 위치와 시각을 지우고 줄여서 넣는다.
-- 디자인 전체는 나중에 다시 하기로 했고, TCAD 예약 화면은 다른 부원이 새로 만든다. 그때까지는 고장만 고치고 다듬지 않는다.
 
 ## 안내서 추가
 
-안내서는 `content/guides/`의 파일 하나다. `tcad.ts`를 본떠 `<slug>.ts`를 만들고 `content/guides/index.ts`의 목록에 넣는다. 형식은 `lib/guide.ts`에 있다. `pinned: true`이면 서버 포털 맨 위에 나온다. 그림은 `public/images/guides/<slug>/`에 `<이름>-light.webp`와 `<이름>-dark.webp`로 넣는다. 글자가 있는 그림은 무손실 WebP로, 보이는 너비의 두 배로 만든다. 섹션의 `id`는 주소로 쓰이므로 나중에 바꾸지 않는다. 넣은 뒤 `node --test tests/guides.test.mjs`를 돌린다.
+안내서는 `content/guides/`의 파일 하나다. `tcad.ts`를 본떠 `<slug>.ts`를 만들고 `content/guides/index.ts`의 목록에 넣는다. 형식은 `lib/guide.ts`에 있다. `pinned: true`이면 멤버 홈의 안내서에 나온다. 그림은 `public/images/guides/<slug>/`에 `<이름>-light.webp`와 `<이름>-dark.webp`로 넣는다. 글자가 있는 그림은 무손실 WebP로, 보이는 너비의 두 배로 만든다. 섹션의 `id`는 주소로 쓰이므로 나중에 바꾸지 않는다. 넣은 뒤 `node --test tests/guides.test.mjs`를 돌린다.
 
 TCAD 안내서의 원본은 비공개 저장소 `ssc-tcad`의 `docs/guide/README.md`다. 원본을 먼저 고치고 같은 글을 `tcad.ts`로 옮긴다. `SSC_TCAD_CLONE=<ssc-tcad를 받은 폴더>`를 붙여 같은 시험을 돌리면 두 글의 표가 같은지 견준다.
 
@@ -68,7 +67,7 @@ TCAD 안내서의 원본은 비공개 저장소 `ssc-tcad`의 `docs/guide/README
 
 | 경로 | 내용 |
 | --- | --- |
-| `app/[locale]/` | 화면 (`/ko`, `/en`). `server/`가 서버 포털이다 |
+| `app/[locale]/` | 화면 (`/ko`, `/en`). `server/`가 멤버 페이지다 |
 | `app/api/` | 로그인, 컨트롤 모듈, 사물함의 답 |
 | `components/`, `lib/`, `data/` | 화면의 부품, 계산과 문구, 데이터 |
 | `lib/server/` | DB를 부르는 코드. 브라우저로 가지 않는다 |

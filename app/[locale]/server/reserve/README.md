@@ -1,4 +1,4 @@
-# 서버 예약 화면 (`/[locale]/server/reserve`)
+# TCAD 예약 화면 (`/[locale]/server/reserve`)
 
 TCAD PC의 프로그램 자리와 메모리를 부원이 직접 예약하고, 쓰지 않는 예약을 이어받는 화면입니다. 규칙의 원본은 TCAD 모듈의 README, DB 함수와 답의 계약은 `ssc-db`의 `SPEC/0002-machine-reservations.md`입니다.
 
@@ -19,26 +19,33 @@ TCAD PC의 프로그램 자리와 메모리를 부원이 직접 예약하고, �
 | `app/[locale]/server/reserve/page.tsx` | 서버 컴포넌트. 로그인 확인, `web_machines` 호출, 실패 시 안내 |
 | `app/[locale]/server/reserve/actions.ts` | Server Action 6개(`reserve`, `changeEnd`, `cancel`, `takeOver`, `opCancel`, `opStopCalculation`) |
 | `app/[locale]/server/reserve/loading.tsx` | `web_machines`를 기다리는 동안의 안내 |
-| `app/[locale]/server/reserve/reserve.module.css` | 이 화면의 스타일. 디자인 토큰 사용, 플래너만 둥근 모서리 예외 |
-| `components/server-reservation.tsx` | 클라이언트 컴포넌트. 새 예약, 시간표, 사용 현황·이어받기, 내 예약, 예약 관리, 이용 규칙 |
+| `app/[locale]/server/reserve/reserve.module.css` | 이 화면의 배치. 시트, 판, 버튼, 띠의 모양은 `app/steel.css`의 부품 |
+| `components/reserve/screen.tsx` | 클라이언트 컴포넌트. 아래 부분을 한 화면으로 모으고 DB의 시계를 나눠 줌 |
+| `components/reserve/planner.tsx` | 새 예약의 세 단계 |
+| `components/reserve/band.tsx`, `timeline.tsx` | 시간 띠, 1일·2주 시간표 |
+| `components/reserve/mine.tsx` | 내 예약. `MineControls`는 멤버 홈의 남색 판에서도 사용 |
+| `components/reserve/status.tsx` | 빈 자리, 진행 중인 예약과 이어받기, 실제 사용량, 계산 중단 |
+| `components/reserve/operator.tsx`, `fields.tsx`, `parts.tsx` | 예약 관리, 함께 쓰는 입력 칸, 답의 안내문과 시각 표시 |
+| `components/member-today.tsx` | 멤버 홈의 다음 예약과 오늘의 띠. 같은 `web_machines` 답 사용 |
 | `lib/reserve-model.mjs` | 순수 함수. 한국 시각 변환, DB 묶음 변환, 겹침·부족 미리보기, 시간표 배치 |
 | `lib/reserve-copy.ts` | 한국어·영어 문구, `result`마다 안내문 |
 | `lib/server/reserve-db.ts` | `lib/server/db.ts`의 `rpc()`로 `web_*`/`op_*` 호출 및 `isReserveOperator()` |
 | `tests/reserve-model.test.mjs` | `reserve-model.mjs` 단위 테스트 |
 | `tests/reserve-copy.test.mjs` | 한국어 문구가 명사형인지, 두 언어의 문구와 빈칸이 같은지 |
 
-## 새 예약 화면 (시안 B, 2026-12-29)
+## 새 예약 화면 (Stainless, 2027-01-01)
 
-한 화면에서 1 작업 선택 → 2 시간 선택 → 3 내 예약 순서로 고릅니다. 한국어 문구는 모두 명사형입니다.
+한 화면에서 1 작업 선택 → 2 시간 선택 → 3 확인 순서로 고릅니다. 확인은 남색 판이고, 넓은 화면에서는 고르는 동안 옆에서 따라옵니다. 한국어 문구는 모두 명사형입니다.
 
-- 앞 단계를 고르지 않으면 다음 단계는 잠깁니다. 작업을 고르기 전에는 2단계가 `inert`라 누를 수도, 키보드로 갈 수도 없고, 3단계의 버튼은 "작업 선택 필요" / "시작 시각 선택 필요"로 바뀐 채 꺼져 있습니다. 잠긴 단계는 흐린 화면, 점선 번호, 안내 문장으로 표시합니다.
+- 앞 단계를 고르지 않으면 다음 단계는 잠깁니다. 작업을 고르기 전에는 2단계가 `inert`라 누를 수도, 키보드로 갈 수도 없고, 3단계의 버튼은 "작업 선택 필요" / "시작 시각 선택 필요"로 바뀐 채 꺼져 있습니다. 잠긴 단계는 흐린 화면과 안내 문장으로 표시합니다.
 - 고를 수 있는 시각, 날짜의 여유/일부 가능/마감, 가장 빠른 시간은 `lib/reserve-model.mjs`의 `startFit`, `daySlots`, `dayStatus`, `nextFit`, `earliestStarts`가 정합니다. 모두 기존 `firstShortage`, `ownOverlap` 위에 있는 미리보기이며, 최종 판단은 여전히 `web_reserve`입니다.
 - "지금 시작"은 시작 전 예약 한도에 세지 않으므로, 한도를 다 써도 남습니다(DB `_reserve`와 같은 규칙).
+- 시작 시각은 24개씩 보이고 정각과 30분을 바꿔 고릅니다. 지난 시각도 줄을 그어 남깁니다. 시각 위의 띠는 그날의 모든 예약과 지금 고르는 시간입니다.
 - 안 되는 시각은 줄을 긋고 점선으로 두되 누를 수 있게 남겨, 누르면 이유와 다음 가능한 시각을 보여 줍니다. 고른 시각이 나중에 안 되게 되어도 같은 이유가 나옵니다.
 - 지금 진행 중인 다른 부원의 예약 때문에 막힌 시각이면 이어받기 안내를 함께 보여 줍니다(`takeoverTargets`). 그 예약을 빼면 지금부터 내 예약이 들어가는 때만 안내하고, PC의 소식이 5분 넘게 없으면 안내하지 않습니다. 둘 다 DB의 `web_take_over`와 같은 규칙입니다. DB가 `can_take_over`를 준 예약이면 "이어받기 요청"이 사용 현황의 그 예약(`#run-<id>`)으로 가서 기존 이어받기 폼을 엽니다. 아니면 3시간 규칙만, 이미 요청이 있으면 대기 시각만 알려 줍니다. 판단은 여전히 `web_take_over`입니다.
 - 도움말 아이콘(메모리, 예정된 예약, 이어받기, 예약 종료와 계산)의 문구와 안내서 링크는 `lib/reserve-copy.ts`의 `help`와 `helpSection`에 있습니다. 한도는 DB가 준 값을 넣습니다. 안내서는 새 탭으로 열어 고르던 내용을 지킵니다.
 - 전체 시간표는 "전체 시간표 보기" 안에 접어 둡니다.
-- 디자인 예외: 이 플래너만 둥근 모서리(`--r-sm`, `--r-md`)와 옅은 면을 씁니다. `scripts/design-baseline.json`에 기록돼 있습니다. 다른 섹션은 그대로 각진 모양입니다.
+- 내 예약의 −1시간과 +1시간은 확인 없이 바로 보냅니다. 서로 되돌릴 수 있고, 지난 시각이 되는 −1시간은 눌리지 않습니다. 종료와 취소는 먼저 묻습니다.
 
 ## 답을 받지 못했을 때, 뒤로 갔을 때
 
