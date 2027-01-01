@@ -30,7 +30,7 @@ const workshop = "/images/activities/jeju-technical-workshop.jpg";
 export const landing: Record<Locale, LandingCopy> = {
   ko: {
     nav: { about: "소개", programs: "프로그램", schedule: "일정", gallery: "갤러리", news: "소식", contact: "연락처", projects: "프로젝트", papers: "Paper" },
-    navGroups: { ssc: "SSC", activity: "활동", work: "프로젝트 · Paper" },
+    navGroups: { ssc: "SSC", activity: "동아리 활동", work: "연구 성과" },
     school: "서울대학교 반도체 동아리",
     hero: { lede: "SNU SemiCon은 배우고, 만들고, 연결하며\n차세대 반도체 리더로 성장하는 서울대학교 학생 커뮤니티입니다.", primary: "프로그램 살펴보기", secondary: "SSC 소개" },
     metrics: [["06", "CORE AREAS"], ["20+", "MEMBERS"], ["∞", "POSSIBILITIES"]],
@@ -45,7 +45,7 @@ export const landing: Record<Locale, LandingCopy> = {
   },
   en: {
     nav: { about: "About", programs: "Programs", schedule: "Schedule", gallery: "Gallery", news: "News", contact: "Contact", projects: "Projects", papers: "Papers" },
-    navGroups: { ssc: "SSC", activity: "Activities", work: "Projects · Papers" },
+    navGroups: { ssc: "SSC", activity: "Club life", work: "Research" },
     school: "Seoul National University Semiconductor Club",
     hero: { lede: "SNU SemiCon is a student community at Seoul National University\nwhere curiosity becomes capability and ideas become silicon.", primary: "Explore programs", secondary: "About SSC" },
     metrics: [["06", "CORE AREAS"], ["20+", "MEMBERS"], ["∞", "POSSIBILITIES"]],

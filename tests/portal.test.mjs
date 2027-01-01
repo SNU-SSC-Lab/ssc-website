@@ -269,12 +269,12 @@ describe("the server portal", { skip: notBuilt }, () => {
   });
 
   test("a guide is open to everybody, with the menu for a member, also while the database is away", async () => {
-    const read = async (session, options) => { portal.db = { web_session: session }; return (await portal.get("/ko/server/guides/tcad", options)).main; };
+    const read = async (session, options) => { portal.db = { web_session: session }; return (await portal.get("/ko/server/guides/tcad", options)).html; };
     for (const page of [await read([200, []], {}), await read(silent, { signedIn: true })]) {
       assert.match(page, /예약해야 켜져요/);
-      assert.doesNotMatch(page, /멤버 메뉴/);
+      assert.doesNotMatch(page, /로그아웃/);
     }
-    assert.match(await read([200, [member]], { signedIn: true }), /멤버 메뉴/);
+    assert.match(await read([200, [member]], { signedIn: true }), /로그아웃/);
   });
 
   test("the menu bar says who is signed in and has the groups of that tier, also for the pages that ask afterwards", async () => {

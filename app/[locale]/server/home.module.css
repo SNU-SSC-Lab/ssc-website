@@ -14,7 +14,7 @@
 .head + :global(.st-note) { margin-bottom: 14px; }
 .head .nowMark { width: 2px; height: 14px; background: var(--signal); }
 
-.sheets { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); gap: 24px; }
+.sheets { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(480px, 100%), 1fr)); gap: 24px; }
 .wide { grid-column: 1 / -1; }
 .sheet > .head { margin-bottom: 8px; min-height: 44px; }
 .sheet > .head > a { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--fs-ui); font-weight: 600; }
