@@ -33,8 +33,11 @@ export default async function ReservePage({ params }: RouteProps) {
     try {
       member = await currentMember();
     } catch (error) {
-      if (error instanceof DbUnavailableError) redirect(`/${locale}/server`);
-      throw error;
+      if (!(error instanceof DbUnavailableError)) throw error;
+      // not the sign-in page: whoever has just booked would think that nothing was booked
+      return <MemberPage locale={locale} path="/server/reserve" member={undefined} id="reserve-title" title={copy.title} lead={copy.lead}>
+        <section className="st-sheet"><p className="st-note" role="alert">{copy.dbDown}</p></section>
+      </MemberPage>;
     }
   }
   if (!member) redirect(`/${locale}/server`);

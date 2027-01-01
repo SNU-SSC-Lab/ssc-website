@@ -41,7 +41,7 @@ export default async function MembersAdmin({ params, searchParams }: RouteProps)
     if (!(error instanceof DbUnavailableError)) throw error;
     code = error.code;
   }
-  const frame = { locale, path: "/server/admin", member: me, id: "admin-title", title: copy.adminTitle, lead: copy.adminLead };
+  const frame = { locale, path: "/server/admin", member: me ?? undefined, id: "admin-title", title: copy.adminTitle, lead: copy.adminLead };
   if (!rows || !me) return <MemberPage {...frame}>
     <p className="st-note" role="alert">{dbProblem(locale, code, copy.result.unavailable)}</p>
   </MemberPage>;

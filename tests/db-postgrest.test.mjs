@@ -121,6 +121,8 @@ describe("PostgREST HTTP client fault handling and header discipline", () => {
   let server;
   let baseUrl;
   let lastRequest = null;
+  let busyAnswers = 0;                                                     // how many more times busy_then_ok says 429
+  let failures = 0;
 
   before(async () => {
     server = http.createServer(async (req, res) => {
@@ -153,7 +155,15 @@ describe("PostgREST HTTP client fault handling and header discipline", () => {
         res.end(JSON.stringify({ result: "booked" }));
         return;
       }
+      if (req.url === "/rpc/busy_then_ok") {
+        const isBusy = busyAnswers > 0;
+        if (isBusy) busyAnswers--;
+        res.writeHead(isBusy ? 429 : 200, { "Content-Type": "application/json" });
+        res.end(isBusy ? "" : JSON.stringify({ result: "ok" }));
+        return;
+      }
       if (req.url === "/rpc/fail_502") {
+        failures++;
         res.writeHead(502, { "Content-Type": "text/plain" });
         res.end("Bad Gateway");
         return;
@@ -267,6 +277,19 @@ describe("PostgREST HTTP client fault handling and header discipline", () => {
     assert.deepEqual(sent.p_amounts, { swb: 1, ram_gib: 16 });
   });
 
+  test("asks again while the gateway is busy, and not after any other refusal", async () => {
+    const config = { baseUrl, secret, kid: "k1", siteKey }, logger = { error: () => {} };
+    busyAnswers = 2;
+    assert.deepEqual(await callPostgrestRpc("busy_then_ok", { p: 1 }, { config, logger }), { result: "ok" });
+    assert.equal(busyAnswers, 0);
+    busyAnswers = 1000;
+    await assert.rejects(callPostgrestRpc("busy_then_ok", {}, { config, logger, busyMs: 900 }), DbUnavailableError);
+    assert.ok(busyAnswers < 1000 && busyAnswers >= 994, `asked ${1000 - busyAnswers} times`);
+    failures = 0;
+    await assert.rejects(callPostgrestRpc("fail_502", {}, { config, logger }), DbUnavailableError);
+    assert.equal(failures, 1);
+  });
+
   test("maps 502, 401, 429, timeout, and connection refused to DbUnavailableError without logging secrets", async () => {
     const logs = [];
     const logger = { error: (...args) => logs.push(args.join(" ")) };
@@ -274,7 +297,7 @@ describe("PostgREST HTTP client fault handling and header discipline", () => {
 
     for (const fn of ["fail_502", "fail_401", "fail_429"]) {
       await assert.rejects(
-        callPostgrestRpc(fn, { p_token_hash: sentHash }, { config: { baseUrl, secret, kid: "k1", siteKey }, logger }),
+        callPostgrestRpc(fn, { p_token_hash: sentHash }, { config: { baseUrl, secret, kid: "k1", siteKey }, busyMs: 0, logger }),
         DbUnavailableError,
       );
     }

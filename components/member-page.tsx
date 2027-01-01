@@ -49,6 +49,9 @@ async function PaperNote({ locale }: { locale: Locale }) {
   return noteOf(myPapersNow, ({ new_comment_count: n }) => (n ? fill(papersCopy[locale].mine.menuNote, { n }) : undefined));
 }
 
+/** A note stands only where the page asks the same question for itself: a page must not cost more questions for its menu. */
+const asks = (current: string, path: string) => current === "/server" || current === path;
+
 function MemberRail({ locale, member, current }: { locale: Locale; member: SessionMember; current: string }) {
   const { menu, signOut: signOutText } = portalCopy[locale];
   const link = (path: string, label: string, note?: ReactNode) => <li><Link prefetch={false} href={`/${locale}${path}`} aria-current={path === current || (path !== "/server" && current.startsWith(`${path}/`)) ? "page" : undefined}>
@@ -57,13 +60,13 @@ function MemberRail({ locale, member, current }: { locale: Locale; member: Sessi
   return <nav className="st-sheet st-rail" aria-label={menu.name}>
     <ul>
       {link("/server", menu.home)}
-      {link("/server/reserve", menu.reserve, member.linux_account && <ReserveNote locale={locale} />)}
-      {link("/server/equipment", menu.boards, <BoardNote locale={locale} />)}
+      {link("/server/reserve", menu.reserve, asks(current, "/server/reserve") && member.linux_account && <ReserveNote locale={locale} />)}
+      {link("/server/equipment", menu.boards, asks(current, "/server/equipment") && <BoardNote locale={locale} />)}
     </ul>
     <p>{menu.library}</p>
     <ul>
       {link("/server/records", menu.records)}
-      {link("/server/papers", menu.papers, <PaperNote locale={locale} />)}
+      {link("/server/papers", menu.papers, asks(current, "/server/papers") && <PaperNote locale={locale} />)}
       {guides[0] && link(`/server/guides/${guides[0].slug}`, menu.guides)}
     </ul>
     {isOwnerOrAbove(member.role) && <>
@@ -83,7 +86,7 @@ function MemberRail({ locale, member, current }: { locale: Locale; member: Sessi
 type MemberPageProps = {
   locale: Locale;
   path: string;                                      // "/server/reserve"
-  member: SessionMember | null;                      // null: a guide that anyone may read
+  member: SessionMember | null | undefined;          // null: a visitor; undefined: the database did not say who reads
   id: string;
   title: string;
   crumb?: ReactNode;                                 // the default leads back to the member page
@@ -95,7 +98,7 @@ type MemberPageProps = {
 
 /** The frame of the member pages: a low head, the menu at the left, sheets at the right. */
 export function MemberPage({ locale, path, member, id, title, crumb, lead, spec, aside, children }: MemberPageProps) {
-  return <Page locale={locale} path={path} member={member ? member.display_name || portalCopy[locale].menu.nameless : null}>
+  return <Page locale={locale} path={path} member={member ? member.display_name || portalCopy[locale].menu.nameless : member}>
     <PageHead size="member" id={id} title={title} lead={lead} spec={spec}
       crumb={crumb ?? <Link href={`/${locale}/server`}>{portalCopy[locale].title}</Link>}>{aside}</PageHead>
     <div className="st-body"><div className={`st-wrap st-body__in st-body__in--member${member ? " st-member" : ""}`}>

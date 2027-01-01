@@ -7,9 +7,10 @@ import { dayParts, isLate, memberOptions } from "@/lib/equipment-model.mjs";
 import { isOwnerOrAbove, roleRank } from "@/lib/member-roles.mjs";
 import { dbProblem } from "@/lib/portal-copy";
 import { fill } from "@/lib/reserve-copy";
-import { listMembers, sessionMember } from "@/lib/server/db";
+import { listMembers } from "@/lib/server/db";
 import type { EquipmentAnswer } from "@/lib/server/equipment-db";
 import { readAsMember } from "@/lib/server/records-db";
+import { currentMember, memberIfKnown } from "@/lib/server/session";
 import { isLocale } from "@/lib/site-data";
 
 type RouteProps = { params: Promise<{ locale: string }> };
@@ -28,7 +29,7 @@ export default async function EquipmentPage({ params }: RouteProps) {
   if (!isLocale(locale)) notFound();
   const copy = equipmentCopy[locale];
   const { data: ready, code } = await readAsMember(locale, async (hash) => {
-    const session = sessionMember(hash);
+    const session = currentMember();
     const [data, me, members] = await Promise.all([
       equipmentNow(), session, session.then((member) => (member && isOwnerOrAbove(member.role) ? listMembers(hash) : [])),
     ]);
@@ -39,7 +40,7 @@ export default async function EquipmentPage({ params }: RouteProps) {
     };
   });
 
-  return <MemberPage locale={locale} path="/server/equipment" member={ready?.me ?? null} id="equipment-title" title={copy.title} lead={copy.lead}
+  return <MemberPage locale={locale} path="/server/equipment" member={ready ? ready.me : await memberIfKnown()} id="equipment-title" title={copy.title} lead={copy.lead}
     spec={ready ? facts(copy, ready.data) : undefined}>
     {ready ? <ServerEquipment data={ready.data} owner={ready.owner} admin={ready.admin} members={ready.members} copy={copy} locale={locale} version={crypto.randomUUID()} />
       : <p className="st-note" role="alert">{dbProblem(locale, code, copy.dbDown)}</p>}

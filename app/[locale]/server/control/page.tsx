@@ -35,7 +35,7 @@ async function whoLooks() {
   try {
     return await currentMember();
   } catch (error) {
-    if (error instanceof DbUnavailableError || error instanceof DbAuthError) return null;
+    if (error instanceof DbUnavailableError || error instanceof DbAuthError) return undefined;
     throw error;
   }
 }
@@ -46,7 +46,7 @@ export default async function ControlPage({ params }: RouteProps) {
   const { locale, answer, copy, portal, isNamed } = await visit(params);
   const { spec } = copy;
 
-  return <MemberPage locale={locale} path="/server/control" member={isNamed ? await member : null} id="control-title"
+  return <MemberPage locale={locale} path="/server/control" member={isNamed ? await member : undefined} id="control-title"
     title={isNamed ? copy.title : portal.title} lead={isNamed ? copy.lead : undefined} spec={answer.kind === "ok" ? [
       [spec.machines, fill(spec.machineCount, { n: answer.data.machines.length })],
       [spec.faults, <OpenFaults key="faults" copy={spec} initial={answer.data.open_incidents.length} />],

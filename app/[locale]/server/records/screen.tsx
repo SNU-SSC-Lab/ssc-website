@@ -13,7 +13,7 @@ import { dateToKst } from "@/lib/reserve-model.mjs";
 import { isOwnerOrAbove } from "@/lib/server/db";
 import { fileViews, readFilesConfig } from "@/lib/server/file-link.mjs";
 import { readAsMember, webRecord, webRecords, type ClubRecord, type RecordLine, type RecordsAnswer } from "@/lib/server/records-db";
-import { currentMember } from "@/lib/server/session";
+import { currentMember, memberIfKnown } from "@/lib/server/session";
 import type { Locale } from "@/lib/site-data";
 import { daysAfterAction, endTeamAction, withdrawAction } from "./actions";
 import styles from "./records.module.css";
@@ -44,7 +44,7 @@ export async function RecordsScreen({ locale, search, id }: { locale: Locale; se
     return { list, record, me, asked };
   });
   const path = `/server/records${id === null ? "" : `/${id}`}`;
-  if (!ready) return <MemberPage locale={locale} path={path} member={null} id="records-title" title={copy.title} lead={copy.lead}>
+  if (!ready) return <MemberPage locale={locale} path={path} member={await memberIfKnown()} id="records-title" title={copy.title} lead={copy.lead}>
     <p className="st-note" role="alert">{dbProblem(locale, code, copy.dbDown)}</p>
   </MemberPage>;
 

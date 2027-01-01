@@ -8,9 +8,9 @@ import { timeOf } from "@/lib/papers-model.mjs";
 import { papersCopy } from "@/lib/papers-copy";
 import { readRecordId, sizeText } from "@/lib/records-model.mjs";
 import { fill } from "@/lib/reserve-copy";
-import { sessionMember } from "@/lib/server/db";
 import { canOperate, myPapersNow, papersProblem, papersTakenDown, type MyComment, type Paper } from "@/lib/server/papers-db";
 import { readAsMember } from "@/lib/server/records-db";
+import { currentMember } from "@/lib/server/session";
 import { isLocale, type Locale } from "@/lib/site-data";
 
 type RouteProps = { params: Promise<{ locale: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
@@ -29,7 +29,7 @@ export default async function MyPapersPage({ params, searchParams }: RouteProps)
   if (!isLocale(locale)) notFound();
   const copy = papersCopy[locale], { mine } = copy, search = await searchParams;
   // who it is comes apart from the papers: the menu stays while the database has no papers yet
-  const { data: member } = await readAsMember(locale, async (hash) => (await sessionMember(hash)) ?? redirect(`/${locale}/server`));
+  const { data: member } = await readAsMember(locale, async () => (await currentMember()) ?? redirect(`/${locale}/server`));
   const { data, code } = await readAsMember(locale, async (hash) => {
     const [my, takenDown] = await Promise.all([myPapersNow(), canOperate(member) ? papersTakenDown(hash) : null]);
     return my && { ...my, takenDown };
@@ -37,7 +37,7 @@ export default async function MyPapersPage({ params, searchParams }: RouteProps)
   const count = (state: Paper["state"]) => data?.papers.filter((paper) => paper.state === state).length ?? 0;
   const number = (n: number) => fill(mine.spec.count, { n });
 
-  return <MemberPage locale={locale} path="/server/papers" member={member} id="papers-title" title={copy.title} lead={mine.lead}
+  return <MemberPage locale={locale} path="/server/papers" member={member ?? undefined} id="papers-title" title={copy.title} lead={mine.lead}
     spec={data ? [[mine.spec.public, number(count("public"))], ...(count("members") ? [[mine.spec.members, number(count("members"))]] : []), [mine.spec.draft, number(count("draft"))],
       [mine.spec.stored, `${sizeText(data.stored_bytes)} / ${Math.round(data.stored_limit / 2 ** 20)} MB`]] : undefined}>
     {!data ? <p className="st-sheet" role="status">{papersProblem(locale, code)}</p> : <>

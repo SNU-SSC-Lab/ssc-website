@@ -181,10 +181,11 @@ textarea.st-field { padding-block: 10px; line-height: 1.6; resize: vertical; }
 @media (max-width: 900px) {
   .st-member, .st-poster { grid-template-columns: minmax(0, 1fr); }
   .st-poster > aside { position: static; }
-  .st-rail { display: flex; overflow-x: auto; }
-  .st-rail ul { display: flex; flex: none; padding: 0; }
+  /* 줄마다 세 칸 이상. 옆으로 밀어야 보이는 칸이 없다 */
+  .st-rail { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); }
+  .st-rail ul { display: contents; }
   .st-rail p { display: none; }
-  .st-rail a { min-height: 50px; white-space: nowrap; }
+  .st-rail a { flex-wrap: wrap; align-content: center; gap: 0 8px; min-height: 50px; padding: 4px 14px; }
 }
 @media (prefers-reduced-motion: reduce) { .st-btn, .st-switch::before { transition: none; } }
 
@@ -291,8 +292,8 @@ textarea.st-field { padding-block: 10px; line-height: 1.6; resize: vertical; }
   .st-sheet { padding: 22px 18px; }
   .st-rail { padding: 0; }
   .st-gun { padding: 24px 20px; }
-  .st-rail__out { flex: none; padding: 0; border-top: 0; }
-  .st-rail__out button { min-height: 50px; white-space: nowrap; }
+  .st-rail__out { padding: 0; border-top: 0; }
+  .st-rail__out button { min-height: 50px; padding: 0 14px; }
 }
 
 /* ---- 12. 푸터 (components/site-footer.tsx) ------------------------------------------------------------------ */

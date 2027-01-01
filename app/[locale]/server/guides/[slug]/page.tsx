@@ -8,8 +8,7 @@ import { guides } from "@/content/guides";
 import { pictureFile, type Picture, type Section, type Table, type Text } from "@/lib/guide";
 import { portalCopy, type PortalCopy } from "@/lib/portal-copy";
 import { fill } from "@/lib/reserve-copy";
-import { DbUnavailableError, isDbConfigured } from "@/lib/server/db";
-import { currentMember } from "@/lib/server/session";
+import { memberIfKnown } from "@/lib/server/session";
 import { isLocale } from "@/lib/site-data";
 import { CopyCommand } from "./copy-command";
 import { GuideHash } from "./guide-hash";
@@ -33,16 +32,9 @@ export async function generateMetadata(props: RouteProps): Promise<Metadata> {
   return { title: guide.title, robots: { index: false, follow: false } };
 }
 
-/** A guide is open to everyone who has the address, also while the database is away: then only the menu is missing. */
-async function reader() {
-  if (!process.env.GOOGLE_CLIENT_ID || !isDbConfigured()) return null;
-  try {
-    return await currentMember();
-  } catch (error) {
-    if (error instanceof DbUnavailableError) return null;
-    throw error;
-  }
-}
+/** A guide is open to everyone who has the address, and it is needed most while the database is away:
+ *  the text does not wait longer than this for the menu beside it. */
+const MENU_WAIT_MS = 1500;
 
 /** How a guide looks. What it says is in content/guides, always in Korean. */
 export default async function GuidePage(props: RouteProps) {
@@ -53,7 +45,7 @@ export default async function GuidePage(props: RouteProps) {
   const pieces = (section: Section) => <Pieces section={section} words={words} />;
   const sheet = (section: Section) => <section key={section.id} className="st-sheet" aria-labelledby={section.id}><h2 id={section.id}>{section.title}</h2>{pieces(section)}</section>;
 
-  return <MemberPage locale={locale} path={`/server/guides/${guide.slug}`} member={await reader()} id="guide-page" title={menu.guides}
+  return <MemberPage locale={locale} path={`/server/guides/${guide.slug}`} member={await memberIfKnown(MENU_WAIT_MS)} id="guide-page" title={menu.guides}
     lead={locale === "en" ? "This guide is written in Korean." : undefined}
     spec={[[menu.guides, fill(words.counted, { n: guides.length })], [words.edited, <time key="date" dateTime={guide.date}>{guide.date.replaceAll("-", ".")}</time>]]}>
     <GuideHash />
