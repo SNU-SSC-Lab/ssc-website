@@ -208,7 +208,14 @@ html[data-chip-drag], html[data-chip-drag] * { cursor: grabbing !important; user
   mask-composite: intersect;
 }
 .chip-backdrop > [data-layer="wafer"] { clip-path: circle(47.6%); }                  /* the disc without the square around it */
-.chip-backdrop > [data-layer="package"] { -webkit-mask-image: radial-gradient(closest-side, #000 72%, transparent); mask-image: radial-gradient(closest-side, #000 72%, transparent); }
+/* by day only the picture's edge blends into the ground (the package reaches to 7% of it); by night the halo fades in a circle */
+.chip-backdrop > [data-layer="package"] {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent), linear-gradient(transparent, #000 7%, #000 93%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent), linear-gradient(transparent, #000 7%, #000 93%, transparent);
+  mask-composite: intersect;
+}
+:root[data-theme="dark"] .chip-backdrop > [data-layer="package"] { -webkit-mask-image: radial-gradient(closest-side, #000 72%, transparent); mask-image: radial-gradient(closest-side, #000 72%, transparent); }
 /* the wafer's reflection band, a moving highlight clipped to the disc (the 3D stage draws it in the shader) */
 .chip-backdrop__sheen { border-radius: 50%; mix-blend-mode: screen;
   background: linear-gradient(118deg, transparent 38%, rgba(255,255,240,.28) 46%, rgba(255,255,248,.85) 50%, rgba(255,255,240,.28) 54%, transparent 62%) var(--sweep, 130%) 0 / 300% 100% no-repeat,
@@ -224,7 +231,7 @@ html[data-chip-drag], html[data-chip-drag] * { cursor: grabbing !important; user
 @keyframes chip-breathe { 50% { opacity: .72; } }
 .chip-backdrop__count { position: absolute; right: clamp(16px, 4.5vw, 65px); top: 100px; margin: 0; text-align: right; opacity: var(--wafer, 0); font: 500 var(--fs-micro)/1 var(--font-label); letter-spacing: .12em; color: var(--lp-muted); }
 .chip-backdrop__count b { display: block; margin-bottom: 4px; font-size: var(--fs-ui); font-weight: 600; color: var(--lp-signal); font-variant-numeric: tabular-nums; }
-@media (max-width: 899px) { .chip-backdrop__count { top: 8px; } }
+@media (max-width: 899px) { .chip-backdrop__count { top: 4px; } .chip-backdrop__count b { margin-bottom: 0; } }
 @media (prefers-reduced-motion: reduce) { .chip-track { transition: none; } .chip-backdrop__glow::before { animation: none; } }
 
 /* ---- news: a revision history ----------------------------------------------------------------------------- */
