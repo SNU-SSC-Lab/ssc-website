@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { FLAGSHIP_SLUG } from "@/data/flagship";
 import { projectList } from "@/data/projects";
 import { galleryEvents } from "@/lib/gallery-data";
 import { getPrograms } from "@/lib/program-data";
@@ -36,12 +37,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         priority: 0.7,
         alternates: { languages: languageAlternates(`/programs/${program.slug}`) },
       })),
-      ...projectList.map((project): MetadataRoute.Sitemap[number] => ({
-        url: `${siteUrl}/${locale}/programs/chip-design/${project.slug}`,
+      ...[FLAGSHIP_SLUG, ...projectList.map(({ slug }) => slug)].map((slug): MetadataRoute.Sitemap[number] => ({
+        url: `${siteUrl}/${locale}/programs/chip-design/${slug}`,
         lastModified,
         changeFrequency: "monthly",
         priority: 0.7,
-        alternates: { languages: languageAlternates(`/programs/chip-design/${project.slug}`) },
+        alternates: { languages: languageAlternates(`/programs/chip-design/${slug}`) },
       })),
       ...papers.map((paper): MetadataRoute.Sitemap[number] => ({
         url: `${siteUrl}/${locale}/papers/${paper.slug}`,

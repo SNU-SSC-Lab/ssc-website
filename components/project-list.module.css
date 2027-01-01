@@ -28,6 +28,10 @@
 .chips strong { font-size: var(--fs-fact); line-height: 1.6; }
 .stage { color: var(--muted); font-weight: 600; }
 
+.flagship { margin-block: 32px 16px; }
+.flagship > h2 { margin: 0 0 20px; font-size: var(--fs-card); }
+.flagship > h2 a { display: inline-flex; align-items: center; gap: .4em; min-height: 44px; }
+
 .others { display: flex; flex-wrap: wrap; gap: 24px; margin: 0; padding: 0; list-style: none; }
 .others .other { flex: 1 1 480px; padding: 0; }
 .photo { aspect-ratio: 2; border-bottom: 1px solid var(--line); }

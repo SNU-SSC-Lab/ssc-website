@@ -139,6 +139,12 @@ test("localized pages keep each section on its own route with working navigation
     assert.match(listMain, new RegExp(`href="/${locale}/programs/process-device"`));
     assert.match(listMain, new RegExp(`href="/${locale}/papers"`));
     assert.doesNotMatch(listMain, /circuit-team-0\d|SNU-SSC-Lab|github\.com/);
+    // the three large projects: a card each on the landing and on the list, leading to its part of their page
+    const flagship = (await (await fetch(`${baseUrl}/${locale}/programs/chip-design/flagship-2027`)).text()).match(/<main\b[^>]*>[\s\S]*?<\/main>/)?.[0];
+    for (const from of [await (await fetch(`${baseUrl}/${locale}`)).text(), listMain]) for (const id of ["project-a", "project-b", "project-c"]) {
+      assert.match(from, new RegExp(`href="/${locale}/programs/chip-design/flagship-2027#${id}"`));
+      assert.match(flagship, new RegExp(`id="${id}"`));
+    }
     for (const missing of ["chip-design/nope", "study/mychip-2026-fall"]) assert.equal((await fetch(`${baseUrl}/${locale}/programs/${missing}`)).status, 404, missing);
 
     const page = await fetch(`${baseUrl}/${locale}/programs/chip-design/mychip-2026-fall`);
@@ -210,7 +216,7 @@ async function verifySeo(baseUrl) {
 
   const production = "https://www.snussc.com";
   const sections = ["", "/about", "/programs", "/papers", "/schedule", "/gallery", "/news", "/members", "/contact"];
-  const programs = ["study", "chip-design", "chip-design/mychip-2026-fall", "process-device", "technical-workshop", "industry-visit"];
+  const programs = ["study", "chip-design", "chip-design/mychip-2026-fall", "chip-design/flagship-2027", "process-device", "technical-workshop", "industry-visit"];
   const paths = [...["ko", "en"].flatMap((locale) => [
     ...sections.map((section) => `/${locale}${section}`),
     ...programs.map((slug) => `/${locale}/programs/${slug}`),

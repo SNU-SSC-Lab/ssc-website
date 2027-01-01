@@ -1,8 +1,10 @@
 import Image from "next/image";
 import Link from "next/link";
+import { FlagshipCards, flagshipHref } from "@/components/flagship";
 import { SitePicture } from "@/components/site-picture";
 import { Page, PageBody, PageHead } from "@/components/steel";
 import { WorkTabs } from "@/components/work-tabs";
+import { flagship } from "@/data/flagship";
 import { chipEntries, otherProjects, overview, projectList } from "@/data/projects";
 import { landing } from "@/lib/landing-data";
 import { getSitePictures } from "@/lib/server/site-pictures-db";
@@ -49,6 +51,11 @@ export async function ProjectListPage({ locale }: { locale: Locale }) {
           </li>)}
         </ul>
       </article>
+
+      <section className={styles.flagship} aria-labelledby="flagship-title">
+        <h2 id="flagship-title"><Link href={flagshipHref(locale)}>{flagship.title[locale]} <span aria-hidden="true">→</span></Link></h2>
+        <FlagshipCards locale={locale} />
+      </section>
 
       <ul className={styles.others}>
         {otherProjects.map((other) => <li key={other.id} className={`st-sheet ${styles.other}`}>
