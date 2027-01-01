@@ -53,14 +53,15 @@
   --steel-on-gun-label: #f2c14a;
   --steel-on-gun-line: rgba(243,244,242,.28);
   --steel-on-gun-edge: rgba(243,244,242,.6);
-  --steel-bright: linear-gradient(180deg, #fff, #e6e9ee 55%, #d3d8df);        /* 남색 판 위의 은색 버튼. 두 테마 같음 */
+  --steel-bright: #f3f4f2; --steel-bright-hover: #fff;        /* 남색 판 위의 주 버튼. 두 테마 같음 */
   --steel-bright-ink: #16233f;
-  --steel-primary: linear-gradient(180deg, #30466f, #1b2d52 55%, #15233f);
+  --steel-primary: #1b2d52; --steel-primary-hover: #2c4577;
   --steel-primary-ink: #f3f4f2;
-  --steel-primary-edge: #0f1b35;
-  --steel-primary-shadow: inset 0 1px 0 rgba(255,255,255,.34), 0 1px 2px rgba(20,28,45,.35);
-  --steel-button: linear-gradient(180deg, #fff, #e6e9ee 55%, #d3d8df);
-  --steel-button-shadow: inset 0 1px 0 #fff, 0 1px 2px rgba(20,28,45,.16);
+  --steel-primary-edge: var(--steel-primary);
+  --steel-button: #fff; --steel-button-hover: #edf0f5;
+  --steel-google: #fff; --steel-google-hover: #f3f5f9; --steel-google-ink: #1b2d52; --steel-google-edge: #c3cad5;
+  --radius-control: 10px;                           /* 누르고 적는 것의 모서리. 시트와 판은 2px */
+  --radius-small: 6px;                              /* 태그, 작은 칸 */
   --steel-picked: #1b2d52;                          /* 고른 것: 메뉴, 칩, 표의 줄, 내 예약 */
   --steel-picked-ink: #f3f4f2;
   --steel-hover: rgba(27,45,82,.08);
@@ -140,11 +141,10 @@
   --steel-gun: linear-gradient(100deg, rgba(150,182,246,.26) 0, rgba(150,182,246,.08) 32%, rgba(150,182,246,.22) 60%, rgba(0,0,0,.08) 100%), #1b2d52 url("/images/steel/steel-gun.webp") center top;
   --steel-gun-edge: #5a6a89;
   --steel-foot: linear-gradient(100deg, rgba(7,12,28,.62) 0, rgba(7,12,28,.8) 40%, rgba(7,12,28,.64) 62%, rgba(7,12,28,.86) 100%), #1b2d52 url("/images/steel/steel-gun.webp") center top;
-  --steel-primary: linear-gradient(180deg, #fff, #e3e7ed 55%, #c6cdd8);        /* 다크에서 주 버튼은 은색 */
+  --steel-primary: #eef0f3; --steel-primary-hover: #fff;                       /* 다크에서 주 버튼은 은색 */
   --steel-primary-ink: #16233f;
-  --steel-primary-edge: #f3f4f6;
-  --steel-button: linear-gradient(180deg, #465785, #304066 55%, #263455);
-  --steel-button-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 1px 2px rgba(0,0,0,.5);
+  --steel-button: #2b3c69; --steel-button-hover: #384c80;
+  --steel-google-edge: #fff;
   --steel-picked: #dfe4ec;
   --steel-picked-ink: #16233f;
   --steel-hover: rgba(255,255,255,.08);

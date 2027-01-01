@@ -17,7 +17,7 @@
 .options { min-width: 0; margin: 0; padding: 0; border: 0; }
 .options legend { padding: 0 0 6px; font-size: var(--fs-sm); font-weight: 600; }
 .options > span { display: flex; flex-wrap: wrap; gap: 6px; }
-.options label { position: relative; display: inline-flex; align-items: center; min-height: 46px; padding: 0 var(--sp-4); border: 1px solid var(--steel-on-gun-edge); font-weight: 600; cursor: pointer; }
+.options label { border-radius: var(--radius-control); position: relative; display: inline-flex; align-items: center; min-height: 46px; padding: 0 var(--sp-4); border: 1px solid var(--steel-on-gun-edge); font-weight: 600; cursor: pointer; }
 .options label:hover { background: color-mix(in srgb, var(--steel-on-gun) 12%, transparent); }
 .options label:has(:checked) { border-color: var(--steel-on-gun); background: var(--steel-on-gun); color: var(--steel-bright-ink); }
 .options label:has(:focus-visible) { outline: 2px solid var(--focus); outline-offset: 3px; }
@@ -42,7 +42,7 @@
 .span b { color: var(--steel-on-gun); }
 .pickup { margin: var(--sp-3) 0 0; color: var(--steel-on-gun-muted); font-size: var(--fs-ui); }
 .pickup b { color: var(--steel-on-gun); }
-.locker { flex: 1 1 250px; align-self: start; min-width: 0; padding: 18px 20px; border: 1px solid color-mix(in srgb, var(--steel-on-gun) 40%, transparent); }
+.locker { border-radius: var(--radius-control); flex: 1 1 250px; align-self: start; min-width: 0; padding: 18px 20px; border: 1px solid color-mix(in srgb, var(--steel-on-gun) 40%, transparent); }
 .locker__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
 .locker h3 { margin: 0; font-size: var(--fs-body); }
 .locker dl { margin: 10px 0 0; }

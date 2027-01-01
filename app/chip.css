@@ -98,8 +98,6 @@ html[data-chip-drag], html[data-chip-drag] * { cursor: grabbing !important; user
 .chip-hero__sub { margin: 0; font-size: clamp(1.3rem, min(1.7vw, 3.25vh), 2.1rem); line-height: 1.35; font-weight: 300; letter-spacing: -.02em; }
 .chip-first :is(.chip-hero__sub, h2) strong { font-weight: 700; }
 .chip-hero__actions { margin-top: clamp(30px, 3.7vh, 42px); }
-.chip-member { gap: 16px; }
-.chip-member__mark { display: grid; place-items: center; width: 30px; height: 30px; margin-left: -12px; background: #fff; /* design-ok: Google's mark stands on white */ border-radius: 2px; }
 
 .chip-label { margin: 0; font: 500 var(--fs-label)/1.4 var(--font-label); letter-spacing: .14em; color: var(--lp-signal); }
 .chip-first h2 { margin: 18px 0 14px; font-size: clamp(2.1rem, min(3.6vw, 7vh), 4rem); font-weight: 300; line-height: 1.1; letter-spacing: -.035em; }
@@ -137,7 +135,7 @@ html[data-chip-drag], html[data-chip-drag] * { cursor: grabbing !important; user
 
 /* the rail: ← four names →, each name on its pad */
 .chip-rail { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 16px; padding: 0 clamp(16px, 4.5vw, 65px) 22px; }
-.chip-rail__go { flex: none; width: 48px; height: 48px; padding: 0; border: 1px solid var(--lp-edge); background: var(--lp-glass); color: var(--lp-ink); font-size: var(--fs-btn); cursor: pointer; }
+.chip-rail__go { border-radius: var(--radius-control); flex: none; width: 48px; height: 48px; padding: 0; border: 1px solid var(--lp-edge); background: var(--lp-glass); color: var(--lp-ink); font-size: var(--fs-btn); cursor: pointer; }
 .chip-rail__go:hover { border-color: var(--lp-ink); }
 .chip-rail__go--next { border-color: var(--lp-ink); background: var(--lp-ink); color: var(--lp-stage); }
 .chip-rail__go--next:hover { opacity: .88; }

@@ -24,7 +24,7 @@
 
 /* ---- the open faults, and the versions that wait: each leads to its place on the plan */
 .alarms { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin: 14px 0 0; padding: 0; list-style: none; }
-.alarms button { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; min-height: 46px; padding: var(--sp-2) var(--sp-4); border: 1px solid var(--signal); border-left-width: 3px; background: var(--steel-inset); color: var(--ink); font-size: var(--fs-ui); text-align: left; cursor: pointer; }
+.alarms button { border-radius: var(--radius-control); display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; min-height: 46px; padding: var(--sp-2) var(--sp-4); border: 1px solid var(--signal); border-left-width: 3px; background: var(--steel-inset); color: var(--ink); font-size: var(--fs-ui); text-align: left; cursor: pointer; }
 .alarms button[data-news] { border: 1px solid var(--steel-choice); background: var(--steel-choice-fill); }
 .alarms button:hover:enabled { border-color: var(--ink); }
 .alarms span { color: var(--signal); }

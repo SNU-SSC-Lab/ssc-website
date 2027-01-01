@@ -7,6 +7,7 @@ import { HomeScenes } from "@/components/chip/home-scenes";
 import { MemberButton } from "@/components/chip/member-button";
 import { SiteHeader } from "@/components/site-header";
 import { UpcomingSchedule } from "@/components/upcoming-schedule";
+import { plan } from "@/data/plan";
 import { projects, STEPS, type Project } from "@/data/projects";
 import { storyCopy } from "@/lib/chip/story-copy";
 import { landing, type Locale } from "@/lib/landing-data";
@@ -27,11 +28,13 @@ const copy = {
     title: "프로젝트와 Paper", projects: "프로젝트", papers: "Paper",
     projectsLead: `MyChip 2026 2학기, 0.5 μm CMOS 시험 칩 ${projects.length}개`, papersLead: "부원의 논문, 포스터, 보고서",
     kind: { paper: "논문", poster: "포스터", report: "보고서" }, noPapers: "등록된 Paper 없음", chips: (n: number) => `칩 ${n}개`, newTab: " (새 탭에서 열림)",
+    plan: "다음 학기 목표", isSet: "정해진 목표", isOpen: "아직 정하지 않음",
   },
   en: {
     title: "Projects and papers", projects: "Projects", papers: "Papers",
     projectsLead: `MyChip, Fall 2026: ${projects.length} test chips in 0.5 μm CMOS`, papersLead: "Papers, posters and reports by our members",
     kind: { paper: "Paper", poster: "Poster", report: "Report" }, noPapers: "No papers yet", chips: (n: number) => `${n} chips`, newTab: " (opens in a new tab)",
+    plan: "Goals for next semester", isSet: "Decided", isOpen: "Not decided yet",
   },
 } as const;
 
@@ -147,6 +150,18 @@ export function HomePage({ locale, papers }: { locale: Locale; papers: HomePaper
             </article>
           </div>
         </section>
+        {plan.goals.length > 0 && <section className={styles.plan} aria-labelledby="plan-title">
+          <div>
+            <p className={styles.term}>{plan.term[locale]}</p>
+            <h2 id="plan-title">{text.plan}</h2>
+            <p>{plan.lead[locale]}</p>
+            <p className={styles.legend} aria-hidden="true"><span>{text.isSet}</span>{plan.goals.some((goal) => !goal.isSet) && <span data-open>{text.isOpen}</span>}</p>
+          </div>
+          <ol className="st-sheet">{plan.goals.map((goal) => <li key={goal.what.ko} data-open={!goal.isSet || undefined}>
+            <span>{goal.when[locale]}</span>
+            <div><h3>{goal.what[locale]}{!goal.isSet && <span className="sr-only"> ({text.isOpen})</span>}</h3><p>{goal.note[locale]}</p></div>
+          </li>)}</ol>
+        </section>}
         <UpcomingSchedule locale={locale} />
       </div>
     </main>

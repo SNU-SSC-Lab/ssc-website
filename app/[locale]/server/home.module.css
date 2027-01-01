@@ -37,10 +37,8 @@
 .stats dt { color: var(--muted); font-size: var(--fs-sm); }
 .stats dd { margin: 0; font-size: var(--fs-fact); font-weight: 600; font-variant-numeric: tabular-nums; }
 
-/* signed out: the button stands in the head, not in a box. Google wants its mark on white. */
-.google { gap: 14px; margin-top: 22px; padding-left: 14px; }
-.google > span:first-child { display: grid; place-items: center; width: 30px; height: 30px; background: var(--surface); }
-:global(:root[data-theme="dark"]) .google > span:first-child { background: none; }
+/* signed out: the button stands in the head, not in a box */
+.google { margin-top: 22px; }
 .lead > span { display: block; }
 
 @media (max-width: 560px) {

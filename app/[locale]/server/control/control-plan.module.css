@@ -99,7 +99,7 @@
 .inspector {
   --ink: var(--steel-on-gun); --muted: var(--steel-on-gun-muted); --line: var(--steel-on-gun-line); --line-strong: var(--steel-on-gun-edge); --signal: var(--steel-on-gun-label); --focus: var(--steel-on-gun);
   --steel-inset: color-mix(in srgb, var(--steel-bright-ink) 55%, transparent); --steel-hover: color-mix(in srgb, var(--steel-on-gun) 12%, transparent);
-  --steel-button: transparent; --steel-button-shadow: none; --steel-primary: var(--steel-bright); --steel-primary-ink: var(--steel-bright-ink); --steel-primary-edge: transparent; --steel-primary-shadow: none;
+  --steel-button: transparent; --steel-button-hover: var(--steel-hover); --steel-primary-hover: var(--steel-bright-hover); --steel-primary: var(--steel-bright); --steel-primary-ink: var(--steel-bright-ink); --steel-primary-edge: transparent; --steel-primary-shadow: none;
   padding: 28px 24px 30px;
 }
 .inspector > div { position: sticky; top: 94px; display: grid; align-content: start; gap: var(--sp-4); min-width: 0; }

@@ -52,8 +52,8 @@ export default async function MemberHome({ params, searchParams }: RouteProps) {
 
   if (!member) return <MemberPage {...page} member={null} crumb="" lead={<span className={styles.lead}>
     <span>{copy.signInBody}</span>
-    {signInReady && <a className={`st-btn st-btn--large st-btn--primary ${styles.google}`} href={`/api/auth/google/login?locale=${locale}`}>
-      <span aria-hidden="true"><GoogleMark size={20} /></span>{copy.signIn}
+    {signInReady && <a className={`st-btn st-btn--large st-google ${styles.google}`} href={`/api/auth/google/login?locale=${locale}`}>
+      <GoogleMark size={20} />{copy.signIn}
     </a>}
   </span>}>
     {alert}

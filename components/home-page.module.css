@@ -34,6 +34,25 @@
 .papers small { color: var(--muted); font-size: var(--fs-btn); }
 .text > .none { padding: 28px 0; border-top: 2px solid var(--ink); border-bottom: 1px dashed var(--line-strong); font-size: var(--fs-lead); }
 
+/* ---- next semester: a solid line over what is decided, a dashed one over what is not ---- */
+.plan { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 40px 72px; align-items: start; padding-block: 20px 110px; }
+.plan p { margin: 0; }
+.plan > div > p { max-width: 460px; color: var(--muted); font-size: var(--fs-fact); line-height: 1.7; }
+.plan > div > .term { margin-bottom: 10px; color: var(--signal); font-weight: 600; }
+.plan h2 { margin-bottom: 18px; font-size: var(--fs-h1); }
+.plan > div > .legend { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 28px; font-size: var(--fs-body); }
+.legend span { display: inline-flex; align-items: center; gap: 8px; }
+.legend span::before { content: ""; width: 26px; border-top: 2px solid var(--ink); }
+.legend [data-open]::before { border-top: 2px dashed var(--signal); }
+.plan ol { margin: 0; padding-block: 4px; list-style: none; }
+.plan li { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 20px; padding: 28px 0; }
+.plan li + li { border-top: 2px solid var(--ink); }
+.plan li + li[data-open] { border-top: 2px dashed var(--signal); }
+.plan li > span { font-size: var(--fs-btn); line-height: 1.9; font-variant-numeric: tabular-nums; }
+.plan li[data-open] > span { color: var(--signal); }
+.plan h3 { margin: 0; font-size: var(--fs-card); line-height: 1.35; }
+.plan li p { margin-top: 6px; color: var(--muted); font-size: var(--fs-btn); }
+
 /* ---- the next three dates ---- */
 .schedule { padding-block: 40px 100px; }
 .scheduleHead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
@@ -52,13 +71,14 @@
 .contact { display: flex; flex-wrap: wrap; gap: 6px 24px; margin-left: auto; }
 
 @media (max-width: 900px) {
-  .doors, .schedule ol { grid-template-columns: minmax(0, 1fr); }
+  .doors, .schedule ol, .plan { grid-template-columns: minmax(0, 1fr); }
   .work { padding-block: 88px; }
   .chips li { grid-template-columns: 92px minmax(40px, 1fr) minmax(0, 1.8fr); gap: 12px; font-size: var(--fs-body); }
   .chips li > span { font-size: var(--fs-sm); }
 }
 @media (max-width: 560px) {
   .text { padding: 28px 24px 32px; }
+  .plan li { grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 22px 0; }
   .contact { margin-left: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .text h3 a::after { transition: none; } }

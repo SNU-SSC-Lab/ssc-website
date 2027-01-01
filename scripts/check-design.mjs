@@ -110,7 +110,7 @@ function checkCss(file, text) {
     if (prop === "box-shadow" && !/^none\b/.test(value)) hit("shadow", value);
     if (/drop-shadow\(/.test(value)) hit("shadow", value);
     if (/(?<!-)blur\(/.test(value)) hit("blur", value);
-    if (/^border(-\w+)*-radius$/.test(prop) && !/^(?:0(?:px)?|50%|inherit)$/.test(value.replace(/\s*!important/, ""))) hit("radius", value);
+    if (/^border(-\w+)*-radius$/.test(prop) && !/^(?:0(?:px)?|50%|inherit|(?:(?:0|var\(--radius-(?:control|small)\))(?: |$))+)$/.test(value.replace(/\s*!important/, ""))) hit("radius", value);
     if (/^animation(-iteration-count)?$/.test(prop) && /\binfinite\b/.test(value)) hit("loop", value);
   }
   return found;
@@ -177,7 +177,7 @@ export function compare(now, baseline) {
 const HELP = {
   "raw-color": "색은 토큰으로 (§3)", "old-token": "폐기 예정 토큰: --ink / --paper 사용 (§3)", "stage-token": "랜딩 전용 토큰 (§2)",
   "font-size": "--fs-* 사용 (§4)", "font-family": "--font-sans / --font-label 사용 (§4)", breakpoint: "1000 / 900 / 560px만 사용 (§5)",
-  shadow: "Sheet에는 그림자 없음 (§2)", blur: "Sheet에는 blur 없음 (§2)", radius: "모서리는 0, 점만 50% (§2)",
+  shadow: "Sheet에는 그림자 없음 (§2)", blur: "Sheet에는 blur 없음 (§2)", radius: "--radius-control / --radius-small 사용 (§2)",
   loop: "Sheet에는 반복 애니메이션 없음 (§8)", "design-ok": "선언 바로 뒤에 /* design-ok: 이유 */ (§12)",
 };
 
