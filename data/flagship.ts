@@ -41,6 +41,9 @@ export const flagship: { title: Text; short: Text; lead: Text; projects: Flagshi
       name: { ko: "분산 반도체 기반 인공 신경계", en: "Artificial Nervous System on Distributed Chips" },
       line: { ko: "여러 칩이 함께 느끼고 반응하는 시스템", en: "Many chips that sense and respond together" },
       body: [{
+        ko: "사람의 몸이 신경으로 느끼고 반응하듯, 물체 곳곳에 놓인 작은 칩들이 주변의 변화를 느끼고 서로 알리며 함께 반응하는 시스템을 만듭니다.",
+        en: "As a body senses and reacts through its nerves, small chips placed all over an object will notice changes around them, tell each other, and respond together.",
+      }, {
         ko: "부원들이 기능을 나누어 직접 설계한 반도체를 하나의 시스템으로 연결합니다. 적은 수의 칩으로 원리를 검증한 뒤, 장기적으로 100개 이상을 연결해 물체 전체에 감각과 판단 능력을 더하는 것이 목표입니다.",
         en: "Members divide up the functions, design their own chips, and connect them into a single system. We will first verify the principles with a few chips, with the long-term goal of connecting more than 100 to give an entire object the ability to sense and respond.",
       }],
