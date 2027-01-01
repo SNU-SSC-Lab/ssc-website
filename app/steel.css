@@ -219,8 +219,8 @@ textarea.st-field { padding-block: 10px; line-height: 1.6; resize: vertical; }
   .st-nav__group.is-open .st-nav__menu, .st-nav__group:has(:focus-visible) .st-nav__menu { clip-path: inset(-14px -1px -1px -1px); visibility: visible; pointer-events: auto; transition: clip-path var(--t-ui) var(--ease), visibility 0s; }
   .st-nav__menu a { display: flex; align-items: center; min-height: 50px; padding: 0 20px; font-weight: 500; white-space: nowrap; }
   .st-nav__menu a + a, .st-nav__menu p { border-top: 1px solid var(--line); }
-  .st-nav__menu p { padding: 12px 18px 2px; }
-  .st-nav__out button { min-height: 50px; padding: 0 18px; }
+  .st-nav__menu p { padding: 12px 20px 2px; }
+  .st-nav__out button { min-height: 50px; padding: 0 20px; }
   .st-nav__menu a:first-child { border-radius: 9px 9px 0 0; /* design-ok: 테두리 안쪽의 모서리 */ }
   .st-nav__menu a:last-child { border-radius: 0 0 9px 9px; /* design-ok: 테두리 안쪽의 모서리 */ }
 }
