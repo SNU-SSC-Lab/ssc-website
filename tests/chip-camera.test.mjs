@@ -22,16 +22,14 @@ test("the landing story ends on the wafer, and only then shows it", () => {
   assert.equal(waferAmount(3), 1);
 });
 
-test("content enters from the block's side; whole-chip targets rise from below", () => {
-  assert.deepEqual(entrySide([700, 950], 0).map((v) => Math.sign(v) || 0), [-1, 0]);
-  assert.deepEqual(entrySide([1200, 950], 0).map((v) => Math.sign(v) || 0), [1, 0]);
-  assert.deepEqual(entrySide([950, 950], 2), [0, 0.2]);
+test("content enters from the block's side", () => {
+  assert.deepEqual(entrySide([700, 950]).map((v) => Math.sign(v) || 0), [-1, 0]);
+  assert.deepEqual(entrySide([1200, 950]).map((v) => Math.sign(v) || 0), [1, 0]);
 });
 
 test("every page with a place on the chip resolves to a block", () => {
-  const modules = ["u_controller", "u_weights", "u_rx", "u_acc", "u_tx"].map((inst, i) => ({ id: i + 1, inst, bbox: [0, 0, 1, 1], center: [0, 0] }));
-  for (const slug of Object.keys(PAGE_TARGETS)) assert.ok(blockFor(slug, modules), slug);
-  assert.equal(blockFor("nowhere", modules), null);
+  for (const slug of Object.keys(PAGE_TARGETS)) assert.ok(blockFor(slug), slug);
+  assert.equal(blockFor("nowhere"), null);
   assert.equal(slugOf("/ko/members"), "members");
   assert.equal(slugOf("/en/programs/study"), "programs");
   for (const path of ["/ko/programs/chip-design", "/en/programs/chip-design/mychip-2026-fall"]) assert.equal(slugOf(path), "projects", `${path} is the menu's projects`);
@@ -53,9 +51,8 @@ test("every entry of the menu has its place on the chip", () => {
 });
 
 test("every page lands on its own part of the chip (frames do not overlap; the gallery is the whole die)", () => {
-  const { modules } = JSON.parse(readFileSync(new URL("../public/chip/chip.json", import.meta.url)));
   const slugs = Object.keys(PAGE_TARGETS).filter((s) => s !== "gallery");
-  const box = Object.fromEntries(slugs.map((s) => [s, blockFor(s, modules).bbox]));
+  const box = Object.fromEntries(slugs.map((s) => [s, blockFor(s).area]));
   for (const a of slugs) for (const b of slugs) {
     if (a >= b) continue;
     const [p, q] = [box[a], box[b]];

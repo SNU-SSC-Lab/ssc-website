@@ -14,11 +14,10 @@ import { blockFor, slugOf } from "@/lib/chip/targets.mjs";
 import { ChipBackdrop } from "@/components/chip/chip-backdrop";
 import { useStory } from "@/components/chip/use-story";
 
-type Block = { id: number; special: number; inst: string; module: string; cells: number; bbox: number[]; box?: number[]; center: number[]; port?: string; split?: [number, number] };
+type Block = NonNullable<ReturnType<typeof blockFor>>;
 type Rect = { left: number; top: number; right: number; bottom: number };
 type Engine = {
-  modules: Block[];
-  setMode(m: "home" | "page"): void; setStory(s: number): void; setHover(id: number): void; setLight(on: boolean): void; hold(on: boolean): void;
+  setMode(m: "home" | "page"): void; setStory(s: number): void; setHover(area: number[] | null): void; setLight(on: boolean): void; hold(on: boolean): void;
   flyTo(b: Block, o?: { fast?: boolean }): Promise<void>; flyHome(): Promise<void>; placeAt(b: Block): void;
   setDive(on: boolean): void; rect(b: Block): Rect | null; destroy(): void;
 };
@@ -104,7 +103,7 @@ export function ChipStage({ children }: { children: React.ReactNode }) {
         else {
           // Covered pages intentionally do not draw; their loaded engine needs no first-frame deadline.
           clearTimeout(timeout);
-          const b = blockFor(s, engine.modules); if (b) engine.placeAt(b); engine.setMode("page");
+          const b = blockFor(s); if (b) engine.placeAt(b); engine.setMode("page");
         }
       } catch { clearTimeout(timeout); fallback(); }
     };
@@ -122,7 +121,7 @@ export function ChipStage({ children }: { children: React.ReactNode }) {
     const engine = engineRef.current;
     if (!engine || busy.current) return;
     if (onHome) { engine.setMode("home"); engine.setDive(false); void engine.flyHome(); }   // still on a block (e.g. a click mid-flight): fly out
-    else { const b = blockFor(slug, engine.modules); if (b) engine.placeAt(b); engine.setMode("page"); }
+    else { const b = blockFor(slug); if (b) engine.placeAt(b); engine.setMode("page"); }
   }, [pathname, onHome, slug]);
 
   const arrive = useCallback(async (href: string) => {   // resolves once the router has shown href
@@ -140,7 +139,7 @@ export function ChipStage({ children }: { children: React.ReactNode }) {
     if (r) Object.assign(sel.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.right - r.left}px`, height: `${r.bottom - r.top}px` });
     sel.dataset.on = "1";
     await sleep(reduceMotion() ? 0 : fast ? 120 : 380);   // the one stop: the lit block, held a moment
-    const [dx, dy] = entrySide(block.center, block.special);
+    const [dx, dy] = entrySide(block.center);
     document.documentElement.style.setProperty("--chip-dx", dx.toFixed(2));
     document.documentElement.style.setProperty("--chip-dy", dy.toFixed(2));
     if (!fast) engine.setDive(true);   // page -> page stays at one scale: no push-in as the page opens
@@ -166,7 +165,7 @@ export function ChipStage({ children }: { children: React.ReactNode }) {
     const engine = engineRef.current;
     const toSlug = slugOf(href);
     if (!engine || busy.current || href === pathRef.current) return;
-    const target = toSlug ? blockFor(toSlug, engine.modules) : null;
+    const target = toSlug ? blockFor(toSlug) : null;
     const fromHome = slugOf(pathRef.current) === "";
     if (toSlug && !target) return;                       // a page with no place on the chip: plain navigation
     if (!toSlug && fromHome) return;
@@ -189,7 +188,7 @@ export function ChipStage({ children }: { children: React.ReactNode }) {
           engine.hold(false);
         } else {                                          // page → landing: fold the page back onto its block
           const curtain = curtainRef.current!;
-          const from = blockFor(slugOf(pathRef.current), engine.modules);
+          const from = blockFor(slugOf(pathRef.current));
           engine.hold(true);
           document.documentElement.dataset.chipFly = "1";   // the landing copy waits until the camera is home
           curtain.dataset.on = "1";
@@ -213,7 +212,7 @@ export function ChipStage({ children }: { children: React.ReactNode }) {
         document.documentElement.dataset.chip = now === "" ? "home" : "page";
         if (now !== "") {
           // a link clicked mid-flight navigated without us: settle on wherever the visitor ended up
-          const b = toSlug !== now ? blockFor(now, engine.modules) : null;
+          const b = toSlug !== now ? blockFor(now) : null;
           if (b) engine.placeAt(b as Block);
           engine.setMode("page");
         } else if (toSlug) {   // they went home while we were flying to a page: fly back out
@@ -230,8 +229,8 @@ export function ChipStage({ children }: { children: React.ReactNode }) {
     hover(s) {
       const engine = engineRef.current;
       if (!engine) return;
-      const b = s ? blockFor(s, engine.modules) : null;
-      engine.setHover(b ? b.id : 0);
+      const b = s ? blockFor(s) : null;
+      engine.setHover(b ? b.area : null);
     },
     scene,
     goTo(n) { if (!busy.current) setScene(n); },
