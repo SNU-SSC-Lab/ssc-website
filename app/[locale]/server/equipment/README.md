@@ -7,7 +7,8 @@
 | `lib/server/equipment-db.ts` | DB 함수 호출. 사물함 값을 뺀 답만 화면에 넘긴다 |
 | `lib/equipment-model.mjs` | 표의 칸, 누를 수 있는 단추, 날짜 계산, 반납일의 첫 값 |
 | `lib/equipment-copy.ts` | 한국어와 영어 문구 |
-| `components/server-equipment.tsx` | 내 예약, 예약 입력과 표, 보드 관리 |
+| `components/server-equipment.tsx` | 내 보드(남색 판), 예약 입력과 표, 보드 관리 |
+| `equipment.module.css` | 이 화면의 배치와 표. 부품은 `app/steel.css` |
 | `actions.ts` | 입력의 형식을 확인하고 쓰기 함수에 넘긴다 |
 
 ## 표에서 고르기
