@@ -9,7 +9,7 @@
   --lp-muted: #434c64; --lp-edge: rgb(var(--lp-ink-rgb) / .5); --lp-line: rgb(var(--lp-ink-rgb) / .2); --lp-glass: rgb(248 249 250 / .86);
   --lp-signal: var(--signal);
   --chip-page-rgb: 225 228 232;                     /* the curtain of a flight: the steel ground of the page it opens */
-  --stage-h: max(100svh, 680px);                    /* the first screen, and the canvas in it */
+  --stage-h: max(100svh, 740px);                    /* the first screen, and the canvas in it */
   --scene-ms: 950;                                  /* from one scene to the next */
 }
 :root[data-theme="dark"] {
@@ -67,10 +67,14 @@ html[data-chip-drag], html[data-chip-drag] * { cursor: grabbing !important; user
 /* ---- the first screen: four scenes side by side (components/chip/home-scenes.tsx) ------------------------- */
 .chip-home { overflow: clip; }                      /* .chip-ground runs on under the footer */
 .chip-home .st-bar .st-wrap { max-width: none; padding-inline: clamp(16px, 4.5vw, 65px); }   /* the logo stands over the lettering */
+@media (min-width: 1001px) {
+  .chip-home .st-nav { gap: clamp(28px, 5vw, 72px); }
+  .chip-home .st-nav__toggle { font-weight: 600; }
+}
 .chip-first { position: relative; height: var(--stage-h); overflow: clip; color: var(--lp-ink); touch-action: pan-y pinch-zoom; }
 .chip-first :focus-visible { outline-color: var(--lp-signal); }
 .chip-shade { position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(90deg, rgb(var(--lp-stage-rgb) / .98) 0, rgb(var(--lp-stage-rgb) / .95) 36%, rgb(var(--lp-stage-rgb) / .7) 46%, rgb(var(--lp-stage-rgb) / 0) 62%),
+  background: linear-gradient(90deg, rgb(var(--lp-stage-rgb) / .98) 0, rgb(var(--lp-stage-rgb) / .95) max(36%, 497px), rgb(var(--lp-stage-rgb) / .7) max(46%, 590px), rgb(var(--lp-stage-rgb) / 0) max(62%, 720px)),
               linear-gradient(0deg, rgb(var(--lp-stage-rgb) / .97) 90px, rgb(var(--lp-stage-rgb) / 0) 180px); }
 :root[data-theme="dark"] .chip-shade {
   background: linear-gradient(90deg, rgb(var(--lp-stage-rgb) / .94) 0, rgb(var(--lp-stage-rgb) / .8) 26%, rgb(var(--lp-stage-rgb) / .36) 46%, rgb(var(--lp-stage-rgb) / 0) 60%),
@@ -78,9 +82,9 @@ html[data-chip-drag], html[data-chip-drag] * { cursor: grabbing !important; user
 .chip-track { position: relative; display: flex; height: 100%; pointer-events: none; transition: transform calc(var(--scene-ms) * 1ms) cubic-bezier(.6, 0, .2, 1); }
 /* a scene that is leaving stays visible until it is out */
 .chip-panel { flex: 0 0 100%; box-sizing: border-box; padding: 19.8vh clamp(24px, 4.5vw, 65px) 110px; visibility: hidden; transition: visibility 0s linear calc(var(--scene-ms) * 1ms); }
-.chip-panel[data-on] { visibility: visible; transition-delay: 0s; }
+.chip-panel[data-on] { visibility: inherit; transition-delay: 0s; }   /* not "visible": it would show before the page does */
 .chip-panel:first-child { padding-top: 24.4vh; }
-.chip-panel__in { width: fit-content; max-width: min(100%, clamp(540px, 31vw, 640px)); pointer-events: auto; }
+.chip-panel__in { width: fit-content; max-width: min(100%, 50vw, clamp(540px, 31vw, 640px)); pointer-events: auto; }
 .chip-panel:first-child > .chip-panel__in { max-width: none; }
 
 .chip-lockup { display: flex; align-items: center; gap: clamp(12px, 1vw, 22px); margin-bottom: clamp(30px, 3.9vh, 46px); }

@@ -84,7 +84,7 @@
 
 /* 붙은 탭(프로젝트 | Paper) */
 .st-seg { display: inline-flex; }
-.st-seg > a { min-height: 48px; padding: 0 26px; border-radius: 0; font-weight: 700; }
+.st-seg > a { min-height: 50px; padding: 0 26px; font-size: var(--fs-btn); border-radius: 0; font-weight: 700; }
 .st-seg > a:first-child { border-radius: var(--radius-control) 0 0 var(--radius-control); }
 .st-seg > a:last-child { border-radius: 0 var(--radius-control) var(--radius-control) 0; }
 .st-seg > a + a { border-left: 0; }
@@ -239,11 +239,11 @@ textarea.st-field { padding-block: 10px; line-height: 1.6; resize: vertical; }
   .st-nav__menu a { display: flex; align-items: center; min-height: 50px; border-radius: var(--radius-control); padding: 0 16px; border: 1px solid var(--steel-sheet-edge); background: var(--surface); font-weight: 500; }
 }
 @media (max-width: 560px) {
-  .st-bar__in { gap: 12px; }
-  .st-bar .wordmark { width: 118px; }
-  .st-bar__actions { gap: 6px; }
-  .st-bar__member, .st-bar__member.st-bar__outline { padding: 0 12px; font-size: var(--fs-sm); }
-  .st-bar__name { display: none; }
+  .st-bar__in { gap: clamp(8px, 2.4vw, 12px); }      /* everything fits down to 320px: the logo gives way */
+  .st-bar .wordmark { flex: 0 1 118px; width: auto; min-width: 64px; }
+  .st-bar__actions { gap: clamp(4px, 1.4vw, 6px); }
+  .st-bar__member, .st-bar__member.st-bar__outline { padding: 0 clamp(7px, 2.8vw, 12px); font-size: var(--fs-sm); letter-spacing: -.01em; }
+  .st-bar__name, .st-bar__member i { display: none; }
   .st-bar .st-bar__language { display: none; }
   .st-nav__language { display: inline-flex; border-radius: var(--radius-control); align-items: center; justify-content: center; min-height: 50px; border: 1px solid var(--line-strong); background: var(--surface); font-weight: 600; }
 }
@@ -267,8 +267,8 @@ textarea.st-field { padding-block: 10px; line-height: 1.6; resize: vertical; }
 .st-spec { margin: 0; padding: 4px 20px; }
 .st-spec > div { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 12px; padding: 11px 0; }
 .st-spec > div + div { border-top: 1px solid var(--line); }
-.st-spec dt { color: var(--muted); font-size: var(--fs-sm); }
-.st-spec dd { margin: 0; font-size: var(--fs-body); font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.st-spec dt { color: var(--steel-plate-key); font-size: var(--fs-ui); }
+.st-spec dd { margin: 0; font-size: var(--fs-ui); font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 /* the member pages: a lower head, and the plate as one row of small facts */
 .st-head--member .st-head__row { align-items: flex-end; gap: 24px 48px; }
 .st-head--member .st-head__crumb { margin-bottom: 6px; font-weight: 600; }

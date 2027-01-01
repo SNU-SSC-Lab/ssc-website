@@ -1,6 +1,6 @@
 /* The schedule: what is next on the navy plate, then the semester as a board (days down, kinds across), a list on phones. */
 .subscribe { display: flex; flex-wrap: wrap; gap: 8px; }
-.subscribe small { flex-basis: 100%; color: var(--muted); font-size: var(--fs-sm); line-height: 1.6; }
+.hint { flex-basis: 100%; margin: 4px 0 0; padding: 10px 16px; color: var(--steel-plate-key); font-size: var(--fs-sm); line-height: 1.6; }
 
 .next { display: grid; grid-template-columns: minmax(200px, .3fr) minmax(0, 1fr); gap: 20px 32px; align-items: center; }
 .next p { margin: 0; }

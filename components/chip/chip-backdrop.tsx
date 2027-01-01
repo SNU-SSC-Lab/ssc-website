@@ -6,7 +6,7 @@
 //
 // Every picture is centred on the die's centre (made from the abstracted die, docs/design/CHIP_STAGE.md). Each frame
 // sets the layers' size directly, so the browser draws them at their real resolution instead of scaling one bitmap.
-// The routing and the wafer are fetched once the visitor moves on, or after a few idle seconds.
+// The wafer is fetched on the landing after a few idle seconds, the routing (the heaviest) once the visitor moves on.
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { storyCam, waferAmount } from "@/lib/chip/camera.mjs";
 import { useStory } from "@/components/chip/use-story";
@@ -43,10 +43,11 @@ function paint(root: HTMLElement, story: number) {
   if (count) count.textContent = Math.min(DIES, Math.max(1, Math.round(across(W) * across(H) * .78))).toLocaleString("en-US");
 }
 
-export function ChipBackdrop({ scene, light, onReady }: { scene: number; light: boolean; onReady: () => void }) {
+export function ChipBackdrop({ scene, light, isHome, onReady }: { scene: number; light: boolean; isHome: boolean; onReady: () => void }) {
   const root = useRef<HTMLDivElement>(null);
-  const [deep, setDeep] = useState(false);       // the pictures of the later scenes wanted
-  if (scene > 0 && !deep) setDeep(true);
+  const [deep, setDeep] = useState(false);       // the wafer wanted
+  const [moved, setMoved] = useState(false);     // the visitor left the first scene
+  if (scene > 0 && !moved) { setMoved(true); setDeep(true); }
   const story = useStory(scene, (at) => { if (root.current) paint(root.current, at); });
   const repaint = useEffectEvent(() => { if (root.current) paint(root.current, story.current); });
   useEffect(() => {
@@ -56,18 +57,22 @@ export function ChipBackdrop({ scene, light, onReady }: { scene: number; light: 
     return () => { cancelled = true; };
   }, [onReady]);
   useEffect(() => {
+    if (!isHome) return;                         // the other pages hide the chip
     const idle = window.setTimeout(() => setDeep(true), 3500);
+    return () => clearTimeout(idle);
+  }, [isHome]);
+  useEffect(() => {
     const size = new ResizeObserver(repaint);
     size.observe(root.current!);
-    return () => { clearTimeout(idle); size.disconnect(); };
+    return () => size.disconnect();
   }, []);
-  useEffect(() => { repaint(); }, [deep]);
+  useEffect(() => { repaint(); }, [deep, moved]);
   return <div className="chip-backdrop" ref={root}>
     {/* eslint-disable @next/next/no-img-element -- sized every frame by hand; next/image adds nothing here */}
     {deep && <img data-layer="wafer" src="/chip/wafer.webp" alt="" decoding="async" />}
     {deep && <img data-layer="near" src="/chip/wafer-near.webp" alt="" decoding="async" />}
     <img data-layer="die" src="/chip/die-still.webp" alt="" decoding="async" />
-    {deep && <img data-layer="core" src="/chip/core-base.webp" alt="" decoding="async" />}
+    {moved && <img data-layer="core" src="/chip/core-base.webp" alt="" decoding="async" />}
     <img data-layer="package" src={light ? "/chip/package-still-light.webp" : "/chip/package-still.webp"} alt="" decoding="async" fetchPriority="high" />
     {/* eslint-enable @next/next/no-img-element */}
     <i data-layer="sheen" className="chip-backdrop__sheen" />

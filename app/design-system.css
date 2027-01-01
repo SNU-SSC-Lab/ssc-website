@@ -44,6 +44,7 @@
   --steel-sheet-shadow: inset 0 0 0 1px #fff, 0 1px 0 rgba(255,255,255,.9), 0 14px 26px -18px rgba(24,34,54,.55);
   --steel-plate: linear-gradient(112deg, #fdfdfe 0, #e3e6eb 38%, #f8f9fa 62%, #d6dbe2 100%);
   --steel-plate-shadow: inset 0 0 0 1px #fff, 0 10px 20px -14px rgba(24,34,54,.5);
+  --steel-plate-key: var(--muted);
   --steel-gun: linear-gradient(100deg, rgba(255,255,255,.12) 0, rgba(255,255,255,0) 32%, rgba(255,255,255,.1) 60%, rgba(0,0,0,.16) 100%), #1b2d52 url("/images/steel/steel-gun.webp") center top;
   --steel-gun-edge: #0f1b35;
   --steel-gun-shadow: inset 0 1px 0 rgba(255,255,255,.3);
@@ -96,7 +97,7 @@
   --fs-h4: 1.375rem;                                /* 22px: the title of a sheet */
   --fs-h3: clamp(1.25rem, 2vw, 1.5625rem);          /* to 25px: the title of a card */
   --fs-card: clamp(1.5rem, 2.2vw, 1.875rem);        /* to 30px: the title of a large card, what a navy plate says */
-  --fs-h2: clamp(1.9rem, 3.4vw, 2.9rem);
+  --fs-h2: clamp(1.9rem, 3.4vw, 2.625rem);          /* to 42px: the title of a section */
   --fs-h1: clamp(2.375rem, 4.6vw, 4rem);
   --fs-h1-member: clamp(2rem, 3.4vw, 2.875rem);
   --fs-num: clamp(2.4rem, 5vw, 3.8rem);             /* one big number, e.g. D-12 */
@@ -138,6 +139,7 @@
   --steel-sheet-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 1px 0 rgba(0,0,0,.6), 0 16px 28px -16px rgba(0,0,0,.85);
   --steel-plate: linear-gradient(112deg, #4a5b85 0, #2b3a60 38%, #445580 62%, #233154 100%);
   --steel-plate-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 12px 22px -14px rgba(0,0,0,.8);
+  --steel-plate-key: #c9d2e4;
   --steel-gun: linear-gradient(100deg, rgba(150,182,246,.26) 0, rgba(150,182,246,.08) 32%, rgba(150,182,246,.22) 60%, rgba(0,0,0,.08) 100%), #1b2d52 url("/images/steel/steel-gun.webp") center top;
   --steel-gun-edge: #5a6a89;
   --steel-foot: linear-gradient(100deg, rgba(7,12,28,.62) 0, rgba(7,12,28,.8) 40%, rgba(7,12,28,.64) 62%, rgba(7,12,28,.86) 100%), #1b2d52 url("/images/steel/steel-gun.webp") center top;
@@ -151,7 +153,7 @@
   --steel-inset: #2b3c69;
   --steel-field: #0f1831;
   --steel-field-edge: #7889b2;
-  --steel-step-1: #2d4078; --steel-step-2: #304a80; --steel-step-3: #3b5b9b; --steel-step-4: #4a6db4;
+  --steel-step-1: #2d4078; --steel-step-2: #304a80; --steel-step-3: #3b5b9b; --steel-step-4: #4668ac;
   --steel-hatch-a: #4d66a0; --steel-hatch-b: #33498a;
   --steel-tag-poster: #5e4d1e; --steel-tag-paper: #304570; --steel-tag-report: #3b4868;
   --steel-bar: linear-gradient(100deg, rgba(252,252,253,.9) 0, rgba(204,210,219,.86) 32%, rgba(243,245,247,.88) 60%, rgba(188,195,206,.88) 100%);

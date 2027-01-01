@@ -8,7 +8,7 @@ import { locales } from "@/lib/site-data";
 
 // Date of the latest site-wide metadata update. Advance when content changes;
 // don't use request/build time to imply that unchanged content was modified.
-const lastModified = "2026-12-25";
+const lastModified = "2027-01-01";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const papers = await latestPapers(30);

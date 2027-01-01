@@ -85,9 +85,9 @@ export function HomePage({ locale, papers }: { locale: Locale; papers: HomePaper
           <p className="chip-panel__body">{story.about.body}</p>
           <dl className="chip-stats">{story.about.stats.map(([n, label]) => <div key={label}><dt>{label}</dt><dd>{n}</dd></div>)}</dl>
           <dl className="chip-readout">
-            <div><dt>{story.readout.die}</dt><dd><span data-count="1900" data-pad="4">0000</span> µm</dd></div>
-            <div><dt>{story.readout.wires}</dt><dd data-count="5781" data-pad="4">0000</dd></div>
-            <div><dt>{story.readout.metals}</dt><dd data-count="3">0</dd></div>
+            <div><dt>{story.readout.die}</dt><dd><span data-count="1900" data-pad="4">1900</span> µm</dd></div>
+            <div><dt>{story.readout.wires}</dt><dd data-count="5781" data-pad="4">5781</dd></div>
+            <div><dt>{story.readout.metals}</dt><dd data-count="3">3</dd></div>
             <div><dt>{story.readout.signal}</dt><dd className="chip-readout__live">{story.readout.live}</dd></div>
           </dl>
           <p className="chip-panel__more">{hero.lede}</p>

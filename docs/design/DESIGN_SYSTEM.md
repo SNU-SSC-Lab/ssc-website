@@ -126,33 +126,25 @@
 
 | 이름 | 클래스 | 쓸 때 | 하지 말 것 | 예 |
 | --- | --- | --- | --- | --- |
+| 페이지 틀 | `Page`, `PageHead`, `PageBody`(`steel.tsx`), 멤버 화면은 `MemberPage`(`member-page.tsx`) | 랜딩 밖의 모든 페이지 | 머리나 푸터를 따로 만들기 | `about-page.tsx` |
+| 종이 | `.st-sheet` | 글과 표가 놓이는 면 | 철판 위에 바로 글 쓰기 | `news-page.tsx` |
+| 남색 판 | `.st-gun` | 화면에서 가장 중요한 하나 | 한 화면에 여러 개 | `member-today.tsx` |
+| 은색 판 | `.st-plate`, 이름과 값은 `.st-spec` | 페이지 머리의 사실 3~5개, 철판 위의 짧은 안내 | 긴 글 | `members-page.tsx` |
+| 버튼 | `.st-btn`, 주 버튼 `.st-btn--primary`, 남색 판 위 `.st-btn--bright`, 로그인 `.st-google` | 행동. 납작하고 모서리는 `--radius-control` | 그라데이션, 그림자, 알약형 | `home-page.tsx` |
+| 고르는 칸 | `.st-chip` | 거르기, 하나 고르기 | 색으로만 구분 | `records/screen.tsx` |
 | 번호 라벨 | `.eyebrow` (`.kicker`는 같은 모양의 옛 이름) | 모든 페이지·섹션의 시작 | 장식용으로 반복 | `about-page.tsx` |
-| 스펙 표 | `.ds-spec` | 페이지 머리의 핵심 사실 3~5개 | 문장 넣기 | `members-page.tsx` |
-| 번호 행 | `.ds-rows` | 특징·과정 목록 | 같은 내용을 카드 격자로 | `about-page.tsx` |
-| 핀 표 | `.ds-pins` | 이름과 값, 동작 한 개 | 긴 설명 | `section-pages.tsx` |
-| 명단 | `.ds-roster` | 사람 목록 | 사진 카드 | `members-page.tsx` |
-| 링크 행 | `.prog-row` | 상세 페이지로 가는 목록 | 링크가 아닌 항목 | `related-programs.tsx` |
-| 그림 | `.ds-figs` | 사진과 `Fig. n.m` 캡션 | 사진 위에 글 겹치기 | `program-detail-page.tsx` |
 | 선 도해 | `LineFigure`(`line-figures.tsx`), 등장은 `Draw` | 개념 설명, 사진이 아직 없는 프로그램 | 사진 대신 쓰면서 실제 모습처럼 설명하기, 그림마다 `--signal`을 두 곳 이상 | `about-page.tsx` |
-| 세 칸 도해 | `.ds-trio` | 짝이 되는 개념 셋과 그 도해 | 도해 없이 글만 넣기 | `about-page.tsx` |
-| 섹션 눈금자 | `SectionRail` (`PageHead`가 자동으로 넣음) | 번호 섹션이 3개 이상인 페이지, 폭 1360px부터 | 페이지마다 목록을 따로 만들기 | `section-rail.tsx` |
 | 푸터 | `SiteFooter` | 모든 페이지. 사이트맵은 `lib/nav-groups.ts` 하나를 메뉴와 함께 쓴다 | 링크를 푸터에만 따로 추가 | `site-footer.tsx` |
-| 큰 문장 | `.ds-big`, `.ds-quote` | 섹션의 핵심 한 문장. `.ds-quote`는 남색 띠 위 | 여러 문단 | `about-page.tsx` |
-| 주 버튼 | `.cta` + `--solid`(띠·랜딩 위), `.button--primary`(종이 위) | 화면의 주된 행동 하나 | 한 화면에 여러 개 | `home-page.tsx` |
-| 보조 버튼 | `.cta--line`(랜딩), `.cta--ghost`(띠), `.button`(종이) | 그 밖의 행동 | 알약형, 그림자 | `home-page.tsx` |
-| 필터 | `.notice-filter` | 목록 거르기. 선택됨 = 잉크 채움 | 색으로만 구분 | `section-pages.tsx` |
-| 태그 | `.notice-tag` | 종류 표시 | 누를 수 있는 것처럼 보이기 | `section-pages.tsx` |
-| 검색 | `.search-field` | 목록 검색 | 이름(`aria-label`) 빠뜨리기 | `section-pages.tsx` |
 | 붙은 탭 | `WorkTabs`(`work-tabs.tsx`) | 프로젝트와 Paper 페이지의 `above` | 다른 묶음의 페이지를 넣기 | `project-list-page.tsx` |
 | 자리마다 하나인 사진 | `SitePicture`(`site-picture.tsx`), 이름은 `lib/site-pictures.ts` | 프로그램·프로젝트 카드. 사진이 없으면 배선을 새긴 남색 판이 나온다 | 부원 사진을 `public/`에 넣기 | `programs-page.tsx` |
 | 구조도 | `.st-drawing` 안의 SVG(`public/images/projects`). 영어 그림은 `node scripts/translate-drawings.mjs`가 만든다 | 칩의 블록도 | 다크에서 색 뒤집기, 영어 그림을 손으로 고치기 | `projects-page.tsx` |
-| 표·폼 | `.st-field`, `.st-switch`, `.st-tag`. 표의 배치는 화면의 모듈에 둔다(`admin.module.css`) | 멤버 화면과 관리 화면 | 세로 줄무늬, 둥근 입력창 | `member-admin.tsx` |
-| 모달 | `<dialog>`와 `showModal()`, `.gallery-lightbox` | 사진 크게 보기. 초점은 브라우저가 창 안에 두고, 닫으면 누른 사진으로 돌려준다 | 본문 내용을 숨기기, `div`로 창을 흉내 내기 | `gallery-album-page.tsx` |
+| 표·폼 | `.st-field`, `.st-switch`, `.st-tag`. 표의 배치는 화면의 모듈에 둔다(`admin.module.css`) | 멤버 화면과 관리 화면 | 세로 줄무늬 | `member-admin.tsx` |
+| 모달 | `<dialog>`와 `showModal()` | 사진 크게 보기. 초점은 브라우저가 창 안에 두고, 닫으면 누른 사진으로 돌려준다 | 본문 내용을 숨기기, `div`로 창을 흉내 내기 | `gallery-album-page.tsx` |
 | 평면도 | `control-plan.tsx`, `lib/control-map.mjs` | 기계와 프로그램이 서로 무엇을 주고받는지 보여 줄 때. 상태는 논리 파형(High 켜짐, 클록 주기 실행, Low 멈춤, X 고장, Z 확인 불가, 평평한 Low 실행 전)과 말을 함께 쓴다. 정상인 작은 칸은 파형만 보이고 말은 화면 읽기 프로그램에 남긴다. 설명 칸은 자리가 1140px보다 좁으면 아래에서 올라온다 | 통신이 저절로 흐르는 것처럼 그리기, 색으로만 상태 구분 | `server-control.tsx` |
 | 도움말 | `HelpTip`(`help-tip.tsx`) | 뜻이 바로 보이지 않는 말 옆. 한두 줄 설명과 안내서 링크 | 꼭 알아야 할 규칙을 여기에만 적기 | `reserve/parts.tsx` |
 | 빈 상태 | `.empty-state` | 결과나 자료가 없을 때 한 문장 | 빈 화면 그대로 두기 | `schedule-page.tsx` |
 
-- 링크인 것만 hover에 반응한다. 글 속 링크는 아래 선이 왼쪽에서 오른쪽으로 그려지고, 링크 행(`.prog-row`, 소식)은 아래에서부터 잉크로 채워지며 글자가 종이색이 된다.
+- 링크인 것만 hover에 반응한다. 글 속 링크는 아래 선이 왼쪽에서 오른쪽으로 그려진다.
 - 사진이 아직 없으면 선 도해를 쓰고, 맞는 도해가 없으면 점선 틀과 "사진 준비 중"을 쓴다. 관계없는 이미지로 채우지 않는다.
 
 ## 8. 움직임
@@ -163,11 +155,9 @@
 
 | 움직임 | 언제 | 어떻게 |
 | --- | --- | --- |
-| 지시선 그리기 | 섹션이 화면에 들어올 때 한 번 | 라벨 앞 선이 그려지고 내용이 투명도로 나타난다 (`data-reveal`) |
 | 신호 흐름 | 링크의 hover·포커스 | 아래 선이 왼쪽에서 오른쪽으로 |
 | 도해 그리기 | 도해와 푸터 글자가 화면에 들어올 때 한 번 | 선이 0.9초 동안 그려진다 (`Draw`, `.traced`) |
 | 신호 한 번 | 평면도에서 칸을 고르거나 가리킬 때, 새 보고가 왔을 때 | 이어진 선을 따라 짧은 신호가 차례로 한 번 지나간다. 길을 보이는 것이고 통신량이 아니다. 되풀이하지 않는다 |
-| 행 채우기 | 링크 행의 hover·포커스 | 잉크가 아래에서 위로 찬다 |
 | 펼침 | 메뉴, FAQ | 위에서 아래로, 튕김 없음 |
 | 읽는 만큼 밝아짐 | 소개의 선언문 | 스크롤에 따라 단어가 진해진다 (`ScrollWords`) |
 | 사진 | hover | 최대 1.03배 |

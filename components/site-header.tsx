@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { getNavGroups } from "@/lib/nav-groups";
 import type { Locale } from "@/lib/landing-data";
@@ -60,7 +61,7 @@ export function SiteHeader({ locale, path = "", member }: { locale: Locale; path
     window.localStorage.setItem("ssc-theme", theme);
   }, [theme]);
   const [openGroup, setOpenGroup] = useState<string | null>(null);
-  const chip = useChip();
+  const chip = useChip(), router = useRouter();
   const navRef = useRef<HTMLElement>(null);
   // a pointer that slips out for a moment (a diagonal move, the edge of the menu) does not close the group
   const closeTimer = useRef<number | undefined>(undefined);
@@ -92,7 +93,13 @@ export function SiteHeader({ locale, path = "", member }: { locale: Locale; path
   const current = groups.flatMap((group) => group.items.map(([href]) => href))
     .filter((href) => safePath === href || safePath.startsWith(`${href}/`)).sort((a, b) => b.length - a.length)[0];
   const follow = () => { setMenuOpen(false); setOpenGroup(null); };
-  const otherLanguage = (className: string) => <Link className={className} href={`/${other}${safePath}`} hrefLang={other} onClick={() => { rememberLocale(other); setMenuOpen(false); }}>{other.toUpperCase()}</Link>;
+  const otherLanguage = (className: string) => <Link className={className} href={`/${other}${safePath}`} hrefLang={other} onClick={() => { rememberLocale(other); setMenuOpen(false); }}
+    onNavigate={(event) => {   // what is picked on the page (?chip=…) is only in the address, which a page made ahead cannot know
+      const { search, hash } = window.location;
+      if (!search && !hash) return;
+      event.preventDefault();
+      router.push(`/${other}${safePath}${search}${hash}`);
+    }}>{other.toUpperCase()}</Link>;
   return <header className="topbar st-bar">
     <div className="st-wrap st-bar__in">
       <Link className="wordmark" href={`/${locale}`} aria-label={ui.home} onNavigate={(e) => chip.intercept(e, `/${locale}`)}>

@@ -34,7 +34,7 @@
 .steps button:hover { background: var(--steel-hover); }
 .steps button[aria-pressed="true"] { background: var(--steel-picked); color: var(--steel-picked-ink); }
 .steps button:focus-visible { outline-offset: -3px; }
-.steps button b { display: block; font-size: var(--fs-btn); letter-spacing: -.02em; line-height: 1.5; }
+.steps button b { display: block; font-size: var(--fs-btn); font-weight: 700; letter-spacing: -.02em; line-height: 1.5; }
 .steps button span { display: block; font-size: var(--fs-note); font-weight: 400; line-height: 1.4; }
 .disclaimer { margin: 18px 0 0; color: var(--muted); font-size: var(--fs-ui); line-height: 1.6; }
 

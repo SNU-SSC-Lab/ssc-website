@@ -162,7 +162,7 @@ export function SchedulePage({ locale }: { locale: Locale }) {
       <div className={styles.subscribe}>
         <button type="button" className="st-btn st-btn--primary" onClick={subscribe}>{copied ? text.copied : text.subscribe}</button>
         <a href={calendarPath(locale)} className="st-btn">.ics</a>
-        <small>{text.subscribeHint}</small>
+        <p className={`st-plate ${styles.hint}`}>{text.subscribeHint}</p>
       </div>
     </PageHead>
     <PageBody className="st-stack">

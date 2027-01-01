@@ -240,7 +240,7 @@ export function ChipStage({ children }: { children: React.ReactNode }) {
   return <ChipContext.Provider value={api}>
     <div className="chip-stage" aria-hidden="true">
       {supported !== false && <canvas ref={canvasRef} className="chip-stage__canvas" style={{ visibility: ready ? undefined : "hidden" }} />}
-      {supported === false && <ChipBackdrop scene={scene} light={light} onReady={markReady} />}
+      {supported === false && <ChipBackdrop scene={scene} light={light} isHome={slug === ""} onReady={markReady} />}
       <div ref={selRef} className="chip-stage__sel"><i /><i /><i /><i /></div>
       <div ref={curtainRef} className="chip-stage__curtain" />
     </div>

@@ -50,7 +50,7 @@ export function GalleryAlbumPage({ locale, event }: { locale: Locale; event: Gal
 
   const photo = open === null ? null : event.photos[open];
 
-  return <Page locale={locale} path="/gallery">
+  return <Page locale={locale} path={`/gallery/${event.slug}`}>
     <PageHead id="album-title" crumb={<Link href={`/${locale}/gallery`}>← {locale === "ko" ? "갤러리" : "Gallery"}</Link>}
       title={title} lead={localized(event.description, locale) as string | null} spec={spec} />
     <PageBody>
