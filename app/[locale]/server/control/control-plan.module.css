@@ -102,7 +102,7 @@
   --steel-button: transparent; --steel-button-hover: var(--steel-hover); --steel-primary-hover: var(--steel-bright-hover); --steel-primary: var(--steel-bright); --steel-primary-ink: var(--steel-bright-ink); --steel-primary-edge: transparent; --steel-primary-shadow: none;
   padding: 28px 24px 30px;
 }
-.inspector > div { position: sticky; top: 94px; display: grid; align-content: start; gap: var(--sp-4); min-width: 0; }
+.inspector > div { display: grid; align-content: start; gap: var(--sp-4); min-width: 0; }
 .inspector > div > * { min-width: 0; margin: 0; }
 .inspector :global(.st-field) { color: var(--steel-bright-ink); background: var(--steel-on-gun); }
 .inspector h2 { font-size: var(--fs-card); line-height: 1.3; letter-spacing: var(--ls-head); overflow-wrap: anywhere; }
@@ -123,6 +123,11 @@
 .facts dt { color: var(--muted); }
 .facts dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 
+/* beside the plan it is exactly as high as the plan, and what is longer scrolls inside it */
+@media (min-width: 1001px) {
+  .stage:not([data-narrow]) > .inspector { contain: size; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--steel-on-gun-edge) transparent; }
+}
+
 /* ---- what happened */
 .log ol { max-height: 540px; margin: 14px 0 0; padding: 0; overflow-y: auto; list-style: none; }
 .log li { display: grid; grid-template-columns: 132px 80px minmax(0, 1fr) auto; align-items: center; gap: var(--sp-3); min-height: 54px; border-top: 1px solid var(--line); font-size: var(--fs-ui); }
@@ -138,7 +143,6 @@
 
 /* no room beside the plan (server-control.tsx measures it): the details of a part come up from the bottom edge */
 .stage[data-narrow] { grid-template-columns: minmax(0, 1fr); }
-[data-narrow] > .inspector > div { position: static; }
 [data-narrow] > .inspector[data-open] { position: fixed; z-index: 20; inset: auto 0 0; max-height: 72dvh; padding: var(--sp-4) max(24px, env(safe-area-inset-right)) calc(var(--sp-5) + env(safe-area-inset-bottom)); overflow-y: auto; }
 
 /* one machine under the other, and the lines in words only */
