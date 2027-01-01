@@ -190,6 +190,7 @@ export function ServerControl({ copy, initial, request, apply }: { copy: Control
     // what lies over the plan is left to where it was opened, and a cell beside the details to itself
     if (picked === null || !details.current?.contains(document.activeElement)) opener.current = document.activeElement;
     flushSync(() => setPicked(key));
+    details.current?.scrollTo({ top: 0 });                                 // another part begins at its name
     // the focus goes into details that lie over the plan, and back to what opened them
     if (key === null) {
       const back = opener.current?.isConnected ? opener.current : document.querySelector(`[data-pick="${CSS.escape(picked ?? "")}"]`);

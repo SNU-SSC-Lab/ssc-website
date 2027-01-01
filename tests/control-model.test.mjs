@@ -130,6 +130,12 @@ test("a version waits only on a machine that reports, and an apply that is open 
   const after = (state, plan_id = "f".repeat(32)) => ({ ...due, id: "worker", config: { ...due.config, plan }, apply: { state, plan_id } });
   assert.equal(versionState(after("done"), now), "settling", "the machine has not looked at itself since");
   assert.equal(versionState(after("done", "0".repeat(32)), now), "due", "another plan is a new version");
+  // while the apply ran the machine had made another plan for the same version
+  const ended = (finished_at) => ({ ...after("done", "0".repeat(32)), apply: { state: "done", plan_id: "0".repeat(32), finished_at } });
+  assert.equal(versionState(ended("2026-12-30T03:09:00Z"), now), "settling", "installed after the last look");
+  assert.equal(isAwaited(ended("2026-12-30T03:09:00Z")), true, "so the page asks often until it knows");
+  assert.equal(versionState(ended("2026-12-30T03:07:00Z"), now), "due", "the look after it still sees a difference");
+  assert.equal(isAwaited(ended("2026-12-30T03:07:00Z")), false);
   assert.equal(versionState(after("failed"), now), "due");
   assert.equal(isUsedPlan(after("failed")), true);
   assert.equal(isUsedPlan({ ...after("failed"), apply: null }), false);
