@@ -184,6 +184,50 @@ describe("the server portal", { skip: notBuilt }, () => {
     });
   });
 
+  describe("the address of a record", () => {
+    const line = (id, generation, title) => ({ id, kind: "session", title, happened_on: `2026-0${generation + 4}-13`, division: null, files: 0 });
+    const lines = { 1: line(11, 1, "1기의 세션"), 2: line(4, 2, "2기의 세션") };
+    const found = { ...lines[1], result: "ok", generation: 1, fields: {}, body: "기록의 본문", files: [], related: [], url: null, gone: false, copied_at: "2026-12-31T00:00:00Z" };
+    const open = async (path) => {
+      portal.called.length = 0;
+      portal.db = {
+        web_session: [200, [member]], web_record: ({ p_record }) => [200, p_record === 11 ? found : { result: "not_found" }],
+        web_records: ({ p_generation }) => [200, { ...records, generation: p_generation ?? 2, generations: [2, 1], records: [lines[p_generation ?? 2]] }],
+      };
+      const { main } = await portal.get(path, { signedIn: true });
+      for (const name of ["web_record", "web_records"]) assert.ok(portal.called.filter((called) => called.name === name).length <= 1, `${path} asks ${name} once`);
+      return main;
+    };
+
+    test("shows it beside the list it belongs to, also when the address does not say which", async () => {
+      for (const query of ["", "?generation=1"]) {
+        const page = await open(`/ko/server/records/11${query}`);
+        assert.match(page, /기록의 본문/, query);
+        assert.match(page, /<a[^>]*aria-current="page"[^>]*href="\/ko\/server\/records\/11\?generation=1"|<a[^>]*href="\/ko\/server\/records\/11\?generation=1"[^>]*aria-current="page"/, query);
+      }
+      const other = await open("/ko/server/records/11?generation=2");
+      assert.match(other, /기록의 본문/);
+      assert.match(other, /2기의 세션/);
+    });
+
+    test("a record that is hidden, missing or misspelled is the same page, and none of them is on the list alone", async () => {
+      const [hidden, misspelled] = [await open("/ko/server/records/99"), await open("/ko/server/records/abc")];
+      for (const page of [hidden, misspelled]) assert.match(page, /열 수 없는 기록/);
+      assert.doesNotMatch(await open("/ko/server/records"), /열 수 없는 기록|기록의 본문/);
+    });
+  });
+
+  test("a locker is told only by its own address, never in the page", async () => {
+    const id = "10000000-0000-4000-8000-000000000001", locker = { location: "made-up shelf", passcode: "made-up code" };
+    const loan = { id, item_id: 1, starts_on: "2026-12-30", ends_on: "2027-01-05", status: "picked_up", pickup_until: null, pickup_refusal: null, locker };
+    const board = { id: 1, model: "Board", case_label: "A", has_cable: true, condition: "available", refusal: null, note: null, asset_code: null, updated_at: null, reservations: [] };
+    portal.db.web_equipment = [200, { result: "ok", today: "2027-01-01", refusal: "limit_reached", my_reservations: [loan], items: [board] }];
+    const { html } = await portal.get("/ko/server/equipment", { signedIn: true });
+    assert.match(html, /Board 케이스 A/);
+    assert.doesNotMatch(html, /made-up shelf|made-up code/);
+    assert.match((await portal.get(`/api/equipment/locker/${id}`, { signedIn: true })).html, /made-up shelf/);
+  });
+
   test("the reservation card does not claim that reservations are open", async () => {
     const { main } = await portal.get("/ko/server", { signedIn: true });
     assert.match(main, /TCAD 예약/);

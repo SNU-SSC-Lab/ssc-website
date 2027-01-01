@@ -1,3 +1,4 @@
+import { reserveCopy } from "@/lib/reserve-copy";
 import type { Locale } from "@/lib/site-data";
 
 // Copy for the records screens (/[locale]/server/records). Plain strings and string templates only, so it can cross
@@ -6,10 +7,12 @@ import type { Locale } from "@/lib/site-data";
 export const recordsCopy = {
   ko: {
     title: "활동 기록",
-    crumb: "RECORDS",
     lead: "Notion, Slack, 카카오톡에서 복사한 동아리의 지난 활동. 부원 전용.",
     backToList: "기록 목록으로 돌아가기",
-    spec: { generation: "GENERATION", total: "RECORDS", copied: "LAST COPY", date: "DATE", kind: "KIND", division: "DIVISION" },
+    spec: { generation: "기수", copied: "마지막 복사" },
+    month: "{y}년 {m}월",
+    months: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"],
+    weekdays: reserveCopy.ko.weekdays,
     generation: "{n}기",
     generations: "기수",
     kindFilter: "종류",
@@ -20,6 +23,9 @@ export const recordsCopy = {
       session: "세션", project: "프로젝트", progress: "진행 상황", notice: "공지", solved: "해결 기록", photos: "사진",
       archive: "지난 자료", chat: "대화", document: "문서",
     } as Record<string, string>,
+    find: "기록 찾기",
+    list: "기록 목록",
+    pickOne: "기록을 고르면 여기에 내용 표시",
     searchLabel: "{n}기 기록의 제목과 본문 검색",
     search: "검색",
     clearSearch: "검색 해제",
@@ -38,7 +44,7 @@ export const recordsCopy = {
     openList: "기록 목록 열기",
     gone: "원본이 없어진 기록. 사본만 보관 중.",
     openSource: "원본 열기",
-    sections: { fields: "속성", text: "본문", files: "파일", related: "이어진 기록", owner: "기록 관리", teams: "팀 기록 공개" },
+    sections: { fields: "속성", files: "파일", related: "이어진 기록", teams: "팀 기록 공개" },
     emptyText: "본문 없음",
     photos: "사진",
     fileStates: {
@@ -92,10 +98,12 @@ export const recordsCopy = {
   },
   en: {
     title: "Club records",
-    crumb: "RECORDS",
     lead: "What the club did, copied from Notion, Slack and KakaoTalk. For members only.",
     backToList: "Back to the list of records",
-    spec: { generation: "GENERATION", total: "RECORDS", copied: "LAST COPY", date: "DATE", kind: "KIND", division: "DIVISION" },
+    spec: { generation: "Generation", copied: "Last copy" },
+    month: "{m} {y}",
+    months: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+    weekdays: reserveCopy.en.weekdays,
     generation: "Gen {n}",
     generations: "Generation",
     kindFilter: "Kind",
@@ -106,6 +114,9 @@ export const recordsCopy = {
       session: "Session", project: "Project", progress: "Progress", notice: "Notice", solved: "Solved problem", photos: "Photos",
       archive: "Archive", chat: "Chat", document: "Document",
     } as Record<string, string>,
+    find: "Find records",
+    list: "List of records",
+    pickOne: "Choose a record to read it here.",
     searchLabel: "Search the titles and texts of generation {n}",
     search: "Search",
     clearSearch: "Clear search",
@@ -124,7 +135,7 @@ export const recordsCopy = {
     openList: "Open the list",
     gone: "The original is gone. Only this copy is left.",
     openSource: "Open the original",
-    sections: { fields: "Details", text: "Text", files: "Files", related: "Related records", owner: "Manage this record", teams: "Open a team's records" },
+    sections: { fields: "Details", files: "Files", related: "Related records", teams: "Open a team's records" },
     emptyText: "No text.",
     photos: "Photos",
     fileStates: {
