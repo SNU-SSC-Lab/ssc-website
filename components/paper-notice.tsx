@@ -17,10 +17,14 @@ export async function askPaper(request: PaperRequest): Promise<PaperAnswer> {
   }
 }
 
+// With this limit storage_full is about the files of everyone that wait for the disk, not about this member's own.
+const QUEUE_BYTES = 2 ** 30;
+
 /** Why something was refused, in words. */
 export function refusalText(words: PapersCopy, { result, field, missing, limit }: PaperAnswer) {
   if (result === "bad_request" && field && Object.hasOwn(words.rules, field)) return words.rules[field];
-  const text = Object.hasOwn(words.results, result) ? words.results[result] : words.results.db_error;
+  const why = result === "storage_full" && limit === QUEUE_BYTES ? "storage_queue" : result;
+  const text = Object.hasOwn(words.results, why) ? words.results[why] : words.results.db_error;
   return fill(text, { items: (missing ?? []).map((name) => words.missing[name]).join(", "), limit: limit ? `${Math.round(limit / 2 ** 20)} MB` : "" });
 }
 
