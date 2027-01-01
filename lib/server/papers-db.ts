@@ -123,8 +123,9 @@ async function read<T>(ask: Promise<T>): Promise<Read<T>> {
 export const papersProblem = (locale: Locale, code: string | null | undefined) =>
   isNotThere(code) ? papersCopy[locale].notYet : dbProblem(locale, code, papersCopy[locale].dbDown);
 
-/** The member who looks at a page for everybody, or null for a visitor, a session that ran out and a database that is away. */
-const viewer = cache(async (): Promise<SessionMember | null> => (await read(currentMember())).data);
+/** Who looks at a page for everybody. `data` is null for a visitor and a session that ran out; with a `code` the database did not say. */
+const asker = cache(() => read(currentMember()));
+const viewer = async (): Promise<SessionMember | null> => (await asker()).data;
 
 type Papers = { result: "ok"; total: number; papers: Paper[] };
 
@@ -146,6 +147,8 @@ export const paperNow = cache(async (id: number) => {
   const [member, { data, code }] = await Promise.all([viewer(), read(ask)]);
   if (!data) return { member, code };
   const paper = data.result === "ok" ? (member ? data.paper : forVisitor(data.paper)) : null;
+  const { code: unknown } = await asker();
+  if (data.result === "ok" && !paper && unknown !== undefined) return { member, code: unknown };   // perhaps a member: not "there is no such paper"
   return { member, found: paper && data.result === "ok" ? { paper, comments: member ? data.comments : null } : null };
 });
 
@@ -174,9 +177,9 @@ export const canOperate = (member: SessionMember | null) => Boolean(member && is
 
 /** updateTag(PAPERS_TAG) after a change, so that a paper that was taken back also leaves the landing at once. */
 export const PAPERS_TAG = "papers";
-// Shorter than the hour of the site's pictures: the file of a replaced thumbnail leaves the disk within ten minutes.
+// Short: the file of a replaced thumbnail leaves the disk in about a minute.
 const publicPapers = unstable_cache(async () => (await webPapers(null, { kind: null })).papers.flatMap((paper) => forVisitor(paper) ?? []),
-  ["public-papers"], { revalidate: 300, tags: [PAPERS_TAG] });
+  ["public-papers"], { revalidate: 60, tags: [PAPERS_TAG] });
 
 /** The newest public papers, at most 30, or none when the database does not answer or has no papers yet. */
 export async function latestPapers(limit: number, locale: Locale = "ko") {

@@ -75,6 +75,24 @@ describe("papers", { skip: notBuilt }, () => {
     assert.equal((await portal.get("/ko/papers/2", { signedIn: true })).status, 200);
   });
 
+  test("a member whom the database cannot name right now is not told that the paper does not exist", async () => {
+    portal.db.web_session = silent;
+    const { status, html } = await portal.get("/ko/papers/2", { signedIn: true });
+    assert.equal(status, 200);
+    for (const word of MEMBERS_ONLY) assert.ok(!html.includes(word), word);
+  });
+
+  test("a database that is away does not take a public paper out of the search engines", async () => {
+    portal.db.web_paper = silent;
+    const { status, html } = await portal.get("/ko/papers/1");
+    assert.equal(status, 200);
+    assert.doesNotMatch(html, /noindex/);
+  });
+
+  test("the picture optimizer, which would keep a copy for hours, does not take files of papers", async () => {
+    assert.equal((await portal.get(`/_next/image?url=${encodeURIComponent(`/file/${PAGE}`)}&w=640&q=75`)).status, 400);
+  });
+
   test("search engines get the public papers in both languages and no other", async () => {
     const { html } = await portal.get("/ko/papers/1");
     assert.match(html, /<link rel="canonical" href="https:\/\/www\.snussc\.com\/ko\/papers\/1"/);

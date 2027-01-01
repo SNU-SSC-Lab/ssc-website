@@ -27,7 +27,9 @@ async function readRoute(params: RouteProps["params"]) {
 
 export async function generateMetadata({ params }: RouteProps): Promise<Metadata> {
   const { locale, id } = await readRoute(params);
-  const paper = (await paperNow(id)).found?.paper;
+  const { found, code } = await paperNow(id);
+  if (found === undefined && code !== undefined) return { title: papersCopy[locale].title };   // the database is away: no word to search engines about a paper that may be public
+  const paper = found?.paper;
   // what only members see stays out of the tab too: the club shares computers, and a browser keeps the names of tabs
   if (paper?.state !== "public") return { title: papersCopy[locale].title, robots: { index: false, follow: false } };
   const facts = [paper.authors, venuesOf(paper, locale)[0], dotted(paper.happened_on)].filter(Boolean).join(" · ");

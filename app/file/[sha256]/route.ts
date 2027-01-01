@@ -8,6 +8,9 @@ import { readPostgrestConfig } from "@/lib/server/postgrest-client.mjs";
 import { sessionHash } from "@/lib/server/session";
 
 export const dynamic = "force-dynamic";
+// the whole picture, at most 5 MiB, also over a slow phone: it is read from the files server as fast as the browser takes it
+const PICTURE_MS = 110_000;
+export const maxDuration = 120;
 
 const PRIVATE = "private, no-store";
 // ssc-db cannot call back what a cache holds, so SPEC-0007 gives a public file one hour and no more.
@@ -35,7 +38,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ sha
     if (!config) return nothing(503);
     const url = signedFileUrl(config, { ...file, sha256 }, Math.floor(Date.now() / 1000) + LIFETIME_S);
     if (file.media_type !== "image/webp") return new Response(null, { status: 307, headers: { Location: url, "Cache-Control": PRIVATE } });
-    const picture = await get(url, { headers: {}, timeoutMs: 20_000, fallbackAddresses: fallbackAddresses(url) }).catch(() => null);
+    const picture = await get(url, { headers: {}, timeoutMs: PICTURE_MS, fallbackAddresses: fallbackAddresses(url) }).catch(() => null);
     if (picture?.statusCode !== 200) {
       picture?.destroy();
       return nothing(503);

@@ -10,6 +10,10 @@ import { DbAuthError, DbUnavailableError } from "@/lib/server/db";
 import { PAPERS_TAG, paperWrite, type PaperAnswer, type PaperRequest } from "@/lib/server/papers-db";
 import { sessionHash } from "@/lib/server/session";
 
+// about what was typed, not about the paper: reading the page again would change nothing, and while the database is going
+// away it would take the form and the text in it from the screen
+const ONLY_INPUT = ["bad_request", "limit_reached", "incomplete", "id_conflict", "reason_required"];
+
 export async function paperAction(asked: PaperRequest): Promise<PaperAnswer> {
   const request = readPaperRequest(asked);
   if (!request) return { result: "invalid" };
@@ -25,6 +29,6 @@ export async function paperAction(asked: PaperRequest): Promise<PaperAnswer> {
   }
   if (asked.do === "upload") return answer;                                // the page changes once the file is there
   if (["update", "state", "take_down"].includes(asked.do)) updateTag(PAPERS_TAG);
-  refresh();                                                               // after a refusal too: the page may be older than the DB
+  if (!ONLY_INPUT.includes(answer.result)) refresh();                      // after not_found and the like too: the page may be older than the DB
   return answer;
 }

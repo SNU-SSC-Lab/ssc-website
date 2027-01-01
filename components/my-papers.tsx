@@ -28,7 +28,7 @@ export function MyPapers({ words, locale, papers, newComments, newCount, first }
   const edit = (paper: Paper | null) => { setDone(""); setEditing({ paper }); };
   return <>
     <p ref={said} tabIndex={-1} className={done ? `st-note ${styles.done}` : "sr-only"} data-tone="ok" role="status">{done}</p>
-    {editing && <PaperForm key={editing.paper?.id ?? "new"} words={words} locale={locale} paper={editing.paper} onClose={() => setEditing(null)}
+    {editing && <PaperForm key={editing.paper?.id ?? "new"} words={words} locale={locale} paper={papers.find(({ id }) => id === editing.paper?.id) ?? editing.paper} onClose={() => setEditing(null)}
       onDone={(state, hasNewFiles) => { setEditing(null); setDone([form.done[state], hasNewFiles && form.doneFiles].filter(Boolean).join(" ")); }} />}
     <div className={styles.columns}>
       <section className="st-sheet" aria-labelledby="mine-title">

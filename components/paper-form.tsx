@@ -18,8 +18,8 @@ type Picked = Pictures & { name: string; preview: string };
 type Props = { words: PapersCopy; locale: Locale; paper: Paper | null; onDone: (state: PaperVisibility, hasNewFiles: boolean) => void; onClose: () => void };
 
 /**
- * A new paper or one of mine. One button saves the text, sends the files and sets who sees it, in this order. Each step can
- * run again without harm, so after a refusal or a break the same button goes on, and nothing typed or picked is lost.
+ * A new paper or one of mine. One button saves the text, sends the files and sets who sees it, in this order; a paper that
+ * fewer people shall see is taken back before anything else. Each step can run again without harm, so after a refusal or a break the same button goes on, and nothing typed or picked is lost.
  */
 export function PaperForm({ words, locale, paper, onDone, onClose }: Props) {
   const { form: copy } = words, prefix = useId(), at = (field: string) => `${prefix}-${field}`;
@@ -30,7 +30,7 @@ export function PaperForm({ words, locale, paper, onDone, onClose }: Props) {
   const [step, setStep] = useState<{ text: string; share?: number } | null>(null), [refusal, setRefusal] = useState<{ answer: PaperAnswer; more: string } | null>(null);
   const [isDirty, setDirty] = useState(false);
   // what an earlier press of the button already reached
-  const reached = useRef<{ id: number | null; request: string | null; state: string }>({ id: paper?.id ?? null, request: null, state: paper?.state ?? "draft" });
+  const reached = useRef<{ id: number | null; request: string | null }>({ id: paper?.id ?? null, request: null });
   const top = useRef<HTMLHeadingElement>(null), focused = useRef<Element | null>(null);
 
   useEffect(() => top.current?.focus(), []);
@@ -91,17 +91,15 @@ export function PaperForm({ words, locale, paper, onDone, onClose }: Props) {
       setRefusal({ answer, more: ` ${isTextSaved ? copy.savedText : copy.kept}${again ? ` ${copy.resume}` : ""}` });
       return false;
     };
-    const setState = async () => {
-      if (at.state === visibility || !at.id) return true;
-      const answer = await askPaper({ do: "state", paper: at.id, state: visibility });
-      if (isDone(answer)) at.state = visibility;
-      return passed(answer);
-    };
+    // always asked: the list beside this form, another tab or an organizer can have changed it since the form opened
+    const setState = async () => !at.id || passed(await askPaper({ do: "state", paper: at.id, state: visibility }));
     focused.current = document.activeElement;
     setStep({ text: copy.saving });
     try {
-      // taken back first: a paper that others see may not lose its title
-      if (visibility === "draft" && !(await setState())) return;
+      // taken back first: nobody reads the new text who shall not, and a paper that others see may not lose its title.
+      // A draft that becomes visible waits for its text and files
+      const isSeen = paper !== null && paper.state !== "draft";
+      if ((visibility === "draft" || (visibility === "members" && isSeen)) && !(await setState())) return;
       const fields = fieldsOf(draft);
       at.request ??= crypto.randomUUID();
       const text = await askPaper(at.id ? { do: "update", paper: at.id, fields } : { do: "create", request: at.request, fields });

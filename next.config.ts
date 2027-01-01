@@ -34,6 +34,8 @@ const nextConfig: NextConfig = {
   },
   images: {
     qualities: [75, 90],
+    // not /file/…: the optimizer would keep a paper's picture longer than the hour that SPEC-0007 allows
+    localPatterns: [{ pathname: "/images/**" }, { pathname: "/gallery/**" }, { pathname: "/chip/**" }],
   },
 };
 
