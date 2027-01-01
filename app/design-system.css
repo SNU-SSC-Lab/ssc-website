@@ -176,35 +176,18 @@ button, input, select, textarea { font-family: inherit; }
 /* nothing floats or lifts; entries are drawn instead (section 11) */
 
 /* ---- 3. labels: "02 / PROGRAMS" (hoodie: "06 / SILICON SECTION") ---------------------------------------- */
-.kicker, .eyebrow {
-  margin: 0 0 18px;
-  color: var(--ink);
-  font-family: var(--font-label);
-  font-size: var(--fs-label);
-  font-weight: 500;
-  letter-spacing: .14em;
-  text-transform: uppercase;
-}
 
 /* ---- 4. page intro: kicker → h1 → lead, the same on every section page --------------------------------- */
 .section-v2 { padding: 112px 0; }
 
 /* ---- 5. surfaces: square, 1px rules, no shadows -------------------------------------------------------- */
-.upcoming-strip li {
-  border-radius: 0;
-  box-shadow: none;
-}
 
-.upcoming-strip li:hover { border-color: var(--ink); }     /* not a link: no hover cue */
+     /* not a link: no hover cue */
 
 /* program card art: a straight die-tile grid instead of a tilted glow pattern */
 
 /* ---- 6. controls: square buttons, chips and tags -------------------------------------------------------- */
-.cta {
-  border-radius: 0;
-}
-.cta { min-height: 46px; padding: 0 20px; font-weight: 600; letter-spacing: 0; transition: background .15s, color .15s, border-color .15s; }
-.cta:hover { transform: none; }
+
 /* primary = ink fill / paper text (both themes); secondary = 1px ink rule */
 
 /* tags: outlined, mono, readable in both themes */
@@ -215,22 +198,10 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { border-colo
 /* ---- 7. header: solid paper, a rule, no blur ------------------------------------------------------------ */
 
 /* ---- 8. ink bands: hero, detail hero, members, contact, gallery, footer — flat navy, never a gradient ---- */
-.upcoming-strip {
-  background: var(--band);
-  background-image: none;
-  color: var(--on-band);
-}
 
-.upcoming-strip li time, .upcoming-strip__head a {
-  color: var(--on-band-muted);
-}
 /* die-tile grid lines, no fade mask */
 /* the big "00 / 01" index: an outlined numeral, like a drawing, not a glow */
 /* buttons on a band */
-.cta--solid { background: var(--on-band); color: var(--band); }
-.cta--solid:hover { background: color-mix(in srgb, var(--on-band) 86%, var(--band)); }
-.cta--ghost { border: 1px solid var(--on-band-muted); color: var(--on-band); }
-.cta--ghost:hover { border-color: var(--on-band); }
 
 /* gallery mosaic: a caption plate instead of a dark gradient veil, no zoom */
 
@@ -238,11 +209,8 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { border-colo
 
 /* ---- 10. schedule board: one ink, ruled lanes ----------------------------------------------------------- */
 /* lanes are told apart by their header labels, not by hue (`!important` beats the per-lane inline --lane) */
-.lane-dot { --lane: var(--ink) !important; }
 
         /* a 1px rule on the left */
-
-.upcoming-strip .lane-dot { color: var(--on-band-muted); --lane: var(--on-band) !important; }
 
 /* ---- 11. motion: drawn, not floated ------------------------------------------------------------------------
    Principles taken (not copied) from snu-shape.com: enter once and in order, answer interactions small and
@@ -251,30 +219,10 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { border-colo
 :root { --ease: cubic-bezier(.2, 0, 0, 1); --t-ui: .16s; --t-enter: .5s; }
 
 /* label leader: "—▪ 02 / PROGRAMS", drawn when its section enters */
-.kicker, .eyebrow { display: inline-flex; align-items: center; gap: 12px; }
-:is(.kicker, .eyebrow)::before {
-  content: "";
-  flex: 0 0 26px;
-  height: 5px;
-  background:                                        /* a 1px line ending in a small square pad */
-    linear-gradient(currentColor, currentColor) left center / calc(100% - 5px) 1px no-repeat,
-    linear-gradient(currentColor, currentColor) right center / 5px 5px no-repeat;
-  transform-origin: left center;
-  transition: transform var(--t-enter) var(--ease);
-}
 
 /* sections: the line draws first, then the content appears (opacity only — no rising) */
 
 /* link cards: a signal runs along the bottom trace on hover/focus */
-:is(.upcoming-strip li) {
-  background-image: linear-gradient(var(--ink), var(--ink));
-  background-repeat: no-repeat;
-  background-position: left bottom;
-  background-size: 0 2px;
-  transition: background-size .28s var(--ease), border-color var(--t-ui) var(--ease);
-}
-:is(.upcoming-strip li):is(:hover, :focus-visible) { background-size: 100% 2px; }
-.upcoming-strip li { background-image: linear-gradient(var(--on-band), var(--on-band)); }
 
 /* home: the die grid is scanned once, like a wafer prober */
 

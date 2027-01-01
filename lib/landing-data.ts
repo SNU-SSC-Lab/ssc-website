@@ -15,7 +15,7 @@ type LandingCopy = {
   nav: Record<"about" | "programs" | "schedule" | "gallery" | "news" | "contact" | "projects" | "papers", string>;
   navGroups: Record<"ssc" | "activity" | "work", string>;
   school: string;
-  hero: { title: string; lede: string; primary: string; secondary: string };
+  hero: { lede: string; primary: string; secondary: string };
   metrics: [string, string][];
   about: { title: string; description: string; values: { icon: string; title: string; description: string }[] };
   programSection: { description: string };
@@ -32,7 +32,7 @@ export const landing: Record<Locale, LandingCopy> = {
     nav: { about: "소개", programs: "프로그램", schedule: "일정", gallery: "갤러리", news: "소식", contact: "연락처", projects: "프로젝트", papers: "Paper" },
     navGroups: { ssc: "SSC", activity: "활동", work: "프로젝트 · Paper" },
     school: "서울대학교 반도체 동아리",
-    hero: { title: "반도체의 내일을\n함께 설계합니다.", lede: "SNU SemiCon은 배우고, 만들고, 연결하며\n차세대 반도체 리더로 성장하는 서울대학교 학생 커뮤니티입니다.", primary: "프로그램 살펴보기", secondary: "SSC 소개" },
+    hero: { lede: "SNU SemiCon은 배우고, 만들고, 연결하며\n차세대 반도체 리더로 성장하는 서울대학교 학생 커뮤니티입니다.", primary: "프로그램 살펴보기", secondary: "SSC 소개" },
     metrics: [["06", "CORE AREAS"], ["20+", "MEMBERS"], ["∞", "POSSIBILITIES"]],
     about: { title: "호기심을 회로로,\n아이디어를 현실로.", description: "SSC는 전공과 경험의 경계를 넘어 반도체를 깊이 있게 탐구하는 커뮤니티입니다. 함께 질문하고, 직접 구현하며, 산업의 미래와 연결됩니다.", values: [{ icon: "◌", title: "Learn", description: "기초 이론부터 최신 기술까지. 서로의 관점으로 더 깊게 이해합니다." }, { icon: "⌁", title: "Build", description: "아이디어를 설계와 검증으로 이어 실제 결과물로 완성합니다." }, { icon: "↗", title: "Connect", description: "연구실과 산업 현장을 만나 더 넓은 가능성을 발견합니다." }] },
     programSection: { description: "스터디부터 프로젝트, 현장 경험까지. 원하는 만큼 깊이 들어갈 수 있습니다." },
@@ -47,7 +47,7 @@ export const landing: Record<Locale, LandingCopy> = {
     nav: { about: "About", programs: "Programs", schedule: "Schedule", gallery: "Gallery", news: "News", contact: "Contact", projects: "Projects", papers: "Papers" },
     navGroups: { ssc: "SSC", activity: "Activities", work: "Projects · Papers" },
     school: "Seoul National University Semiconductor Club",
-    hero: { title: "Designing the future\nof semiconductors, together.", lede: "SNU SemiCon is a student community at Seoul National University\nwhere curiosity becomes capability and ideas become silicon.", primary: "Explore programs", secondary: "About SSC" },
+    hero: { lede: "SNU SemiCon is a student community at Seoul National University\nwhere curiosity becomes capability and ideas become silicon.", primary: "Explore programs", secondary: "About SSC" },
     metrics: [["06", "CORE AREAS"], ["20+", "MEMBERS"], ["∞", "POSSIBILITIES"]],
     about: { title: "From curiosity to circuits,\nfrom ideas to impact.", description: "SSC is a community for students who want to explore semiconductors beyond boundaries. We question together, build with intention, and connect with the future of industry.", values: [{ icon: "◌", title: "Learn", description: "Build a stronger foundation by studying the fundamentals and emerging technology together." }, { icon: "⌁", title: "Build", description: "Carry ideas through design, validation, and iteration into something real." }, { icon: "↗", title: "Connect", description: "Meet the labs and industries shaping what comes next." }] },
     programSection: { description: "From study groups to projects and field visits: go as deep as you want." },
