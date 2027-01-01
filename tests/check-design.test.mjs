@@ -26,11 +26,11 @@ test("shadow, blur, radius and loops are for the stage only", () => {
   assert.deepEqual(rules(SHEET, ".a { color: var(--chip-signal); }"), ["stage-token"]);
 });
 
-test("raw colours are allowed in token definitions, masks and Google's button", () => {
+test("raw colours are allowed in token definitions, and masks, and in Google's mark", () => {
   assert.deepEqual(rules("app/design-system.css", ":root { --ink: #1b2d52; }"), []);
   assert.deepEqual(rules(SHEET, ":root { --mine: #1b2d52; }"), ["raw-color"]);
   assert.deepEqual(rules(SHEET, ".a { mask-image: linear-gradient(#000, transparent); }"), []);
-  assert.deepEqual(rules("app/[locale]/server/portal.module.css", ".google { background: #fff; }"), []);
+  assert.deepEqual(rules("components/google-mark.tsx", `<path fill="#4285F4" />`), []);
 });
 
 test("design-ok excuses one declaration and needs a reason", () => {

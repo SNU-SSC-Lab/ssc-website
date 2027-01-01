@@ -12,13 +12,20 @@
 
 | 파일 | 하는 일 |
 | --- | --- |
-| `records/page.tsx` | 목록. 기수, 종류, 찾는 말, 쪽이 모두 주소에 있어서 링크와 폼만으로 움직임. 운영진에게는 팀의 마지막 날 |
-| `records/[id]/page.tsx` | 기록 하나. 파일 주소에 서명해서 넘김 |
+| `records/screen.tsx` | 화면 하나. 월별 목록과 그 옆의 고른 기록, 필터, 운영진에게는 팀의 마지막 날. 파일 주소에 서명해서 넘김 |
+| `records/page.tsx` | `/server/records`. 고른 기록이 없는 목록 |
+| `records/[id]/page.tsx` | `/server/records/<id>`. 같은 목록 옆에 그 기록. 검색과 AI 도구가 이 주소로 링크함 |
 | `records/actions.ts` | Server Action 세 개. 내리기, 팀의 마지막 날, 그날로 정하면 지워질 대화가 며칠치인지 묻기 |
 | `components/records.tsx` | 기록의 글과 파일, 확인 단계, 팀의 줄 |
 | `lib/records-model.mjs` | 순수 함수. 목록의 주소, 글 속의 링크, 입력값 확인 |
 | `lib/server/file-link.mjs` | 파일 주소의 서명과 파일마다 할 수 있는 일 |
 | `lib/server/records-db.ts` | `web_records`, `web_record`, `op_withdraw`, `op_days_after`, `op_end_team` 호출 |
+
+## 주소와 화면
+
+- 기수, 종류, 찾는 말, 쪽, 고른 기록이 모두 주소에 있습니다. 링크와 폼만으로 움직여서 스크립트 없이도 됩니다.
+- 기록의 주소에 목록의 조건이 함께 있으면 목록과 기록을 동시에 묻습니다. `/server/records/12`처럼 조건이 없으면 기록을 먼저 묻고 그 기록의 기수로 목록을 엽니다. 어느 쪽이든 DB에는 한 번씩만 묻습니다.
+- 1000px 이하에서는 목록이나 기록 하나만 보입니다. 기록에는 목록으로 돌아가는 단추가 있습니다.
 
 ## 지키는 것
 

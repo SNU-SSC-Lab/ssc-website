@@ -1,14 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import type { applyAction } from "@/app/[locale]/server/control/actions";
 import styles from "@/app/[locale]/server/control/control.module.css";
 import plan from "@/app/[locale]/server/control/control-plan.module.css";
-import portal from "@/app/[locale]/server/portal.module.css";
 import { ControlInspector } from "@/components/control-inspector";
 import { ControlLog } from "@/components/control-log";
-import { ControlPlan } from "@/components/control-plan";
+import { ControlPlan, WaveLegend } from "@/components/control-plan";
 import { ProgramControl, RequestNote, RequestState, TONES, type Press, type RequestAction } from "@/components/control-program";
 import { Passkeys, Recorded, type Approve } from "@/components/control-recorded";
 import { KeepState } from "@/components/kept-state";
@@ -113,6 +112,19 @@ function useLatest(initial: ControlAnswer) {
   return { ...latest, isOld: latest.isFailed || latest.ageMs >= OLD_MS, onAnswer };
 }
 
+/** How many faults are open by the last answer. The plate at the top of the page stands outside of the screen that asks. */
+const told = { open: null as number | null, listeners: new Set<() => void>() };
+function tellOpen(open: number | null) {
+  told.open = open;
+  for (const listener of told.listeners) listener();
+}
+const onTold = (listener: () => void) => { told.listeners.add(listener); return () => { told.listeners.delete(listener); }; };
+
+export function OpenFaults({ copy, initial }: { copy: ControlCopy["spec"]; initial: number }) {
+  const open = useSyncExternalStore(onTold, () => told.open ?? initial, () => initial);
+  return open === 0 ? copy.none : fill(copy.count, { n: open });
+}
+
 /**
  * Shown instead of the screen. It loads the page again as soon as there is something else to say.
  * While the database is away nobody knows who looks, so it gets its one message and not the words of the screen.
@@ -122,7 +134,7 @@ export function WaitForControl({ kind, message }: { kind: "away" | "not_ready"; 
     askedAt: Date.now(),
     onVisit: (next) => { if (next && next.kind !== kind) window.location.reload(); },
   }).stop, [kind]);
-  return <p className={portal.alert} role="alert">{message}</p>;
+  return <p className="st-note" role="alert">{message}</p>;
 }
 
 // ---------------------------------------------------------------- the screen
@@ -141,7 +153,7 @@ function formatters(copy: ControlCopy, now: string) {
 export type Fmt = ReturnType<typeof formatters>;
 
 /** Below this there is no room for the details beside the plan, so they come up over it. */
-const BESIDE_PX = 1140;
+const BESIDE_PX = 900;
 
 function useIsNarrow() {
   const [isNarrow, setNarrow] = useState(false);
@@ -154,10 +166,12 @@ function useIsNarrow() {
   return [isNarrow, stage] as const;
 }
 
+type View = "plan" | "table";
+
 /** Every machine, its programs, and the faults of the club. Which machine is silent, and what may be pressed, is the DB's answer. */
 export function ServerControl({ copy, initial, request, apply }: { copy: ControlCopy; initial: ControlAnswer; request: RequestAction; apply: typeof applyAction }) {
   const { data, ageMs, isOld, onAnswer } = useLatest(initial);
-  const [view, setView] = useState<"plan" | "table">("plan");
+  const [view, setView] = useState<View>("plan");
   const [group, setGroup] = useState<Group | null>(null);
   const [asked, setPicked] = useState<string | null>(null);
   const details = useRef<HTMLElement>(null);
@@ -166,6 +180,7 @@ export function ServerControl({ copy, initial, request, apply }: { copy: Control
   const fmt = formatters(copy, data.now);
   const shownAt = `${fmt.at(data.now)}:${data.now.slice(17, 19)}`; // seconds are the same in every time zone
   const { machines, open_incidents: open } = data;
+  useEffect(() => { tellOpen(open.length); return () => tellOpen(null); }, [open.length]);
   const lines = useMemo(() => readLines(machines), [machines]);
   const picked = asked !== null && (asked.startsWith("@") || findPart(machines, asked)) ? asked : null; // a program may leave the list
   const isCompared = machines.some((machine) => machine.config);
@@ -187,33 +202,31 @@ export function ServerControl({ copy, initial, request, apply }: { copy: Control
   };
 
   return <KeepState><div className={`${styles.screen} ${isOld ? styles.faded : ""}`} onKeyDown={leave}>
-    <section className={styles.section} aria-labelledby="control-faults">
-      <h2 id="control-faults">{open.length > 0 ? fill(copy.openFaults, { n: open.length }) : copy.noOpenFaults}</h2>
+    <section className="st-sheet" aria-labelledby="control-faults">
+      <div className={styles.head}>
+        <h2 id="control-faults">{open.length > 0 ? fill(copy.openFaults, { n: open.length }) : copy.noOpenFaults}</h2>
+        {!isOld && <p className={styles.live}>{fill(copy.shownAt, { time: shownAt, n: refreshMs(data) / 1000 })}</p>}
+      </div>
+      <p className={isOld ? `st-note ${styles.old}` : "sr-only"}>
+        <span role="status">{isOld && copy.old}</span>{" "}{isOld && fill(copy.oldAt, { time: shownAt, age: fmt.age(ageMs) })}
+      </p>
       {view === "plan" && open.length > 0 && <Alarms copy={copy} fmt={fmt} data={data} onPick={pick} />}
       {view === "plan" && <News copy={copy} fmt={fmt} machines={machines} onPick={pick} />}
       {view === "table" && open.length > 0 && <Faults copy={copy} fmt={fmt} incidents={open} silent={silentOf(machines)} labelledBy="control-faults" />}
-      <p className={isOld ? portal.alert : plan.live}>
-        <span role="status">{isOld && copy.old}</span>{" "}
-        {isOld ? fill(copy.oldAt, { time: shownAt, age: fmt.age(ageMs) }) : fill(copy.shownAt, { time: shownAt, n: refreshMs(data) / 1000 })}
-      </p>
     </section>
 
-    <div className={styles.section}>
-      <div className={plan.bar}>
-        <div className={`${plan.choices} ${plan.groups}`} role="group" aria-label={copy.plan.groupsLabel}>
-          {view === "plan" && [null, ...GROUPS].map((id) => <button key={id ?? "all"} type="button" aria-pressed={group === id} onClick={() => setGroup(id)}>
-            {id && <svg className={plan.sample} data-group={id} viewBox="0 0 26 2" aria-hidden="true"><path d="M0 1H26" /></svg>}{copy.plan.groups[id ?? "all"]}
+    {view === "plan" ? <div ref={stage} className={plan.stage} data-narrow={isNarrow || undefined}>
+      <section className={`st-sheet ${plan.sheet}`} aria-label={copy.plan.label}>
+        <Views copy={copy} view={view} setView={setView}>
+          {[null, ...GROUPS].map((id) => <button key={id ?? "all"} type="button" className="st-chip" aria-pressed={group === id} onClick={() => setGroup(id)}>
+            <svg className={plan.sample} data-group={id ?? "all"} viewBox="0 0 26 3" aria-hidden="true"><path d="M0 1.5H26" /></svg>{copy.plan.groups[id ?? "all"]}
           </button>)}
-        </div>
-        <div className={plan.choices} role="group" aria-label={copy.plan.viewLabel}>
-          {(["plan", "table"] as const).map((id) => <button key={id} type="button" aria-pressed={view === id} onClick={() => setView(id)}>{copy.plan.views[id]}</button>)}
-        </div>
-      </div>
-      {view === "plan" && <div ref={stage} className={plan.stage} data-narrow={isNarrow || undefined}>
+        </Views>
         <ControlPlan copy={copy} fmt={fmt} machines={machines} lines={lines} group={group} picked={picked} onPick={(key) => pick(key === picked ? null : key)} />
-        <ControlInspector ref={details} isOver={isNarrow && picked !== null} copy={copy} fmt={fmt} machines={machines} lines={lines} picked={picked} onPick={pick} press={press} approve={approve} isCompared={isCompared} />
-      </div>}
-    </div>
+        <WaveLegend copy={copy} />
+      </section>
+      <ControlInspector ref={details} isOver={isNarrow && picked !== null} copy={copy} fmt={fmt} machines={machines} lines={lines} picked={picked} onPick={pick} press={press} approve={approve} isCompared={isCompared} />
+    </div> : <div className={`st-sheet ${plan.alone}`}><Views copy={copy} view={view} setView={setView} /></div>}
 
     {view === "plan" ? <ControlLog copy={copy} fmt={fmt} data={data} onPick={pick} />
       : <Tables copy={copy} fmt={fmt} data={data} isCompared={isCompared} press={press} approve={approve} />}
@@ -222,11 +235,21 @@ export function ServerControl({ copy, initial, request, apply }: { copy: Control
   </div></KeepState>;
 }
 
+/** The plan or the tables, and beside the choice whatever belongs to the plan alone. */
+function Views({ copy, view, setView, children }: { copy: ControlCopy; view: View; setView: (view: View) => void; children?: ReactNode }) {
+  return <div className={plan.bar}>
+    {children && <div className={`${plan.choices} ${plan.groups}`} role="group" aria-label={copy.plan.groupsLabel}>{children}</div>}
+    <div className={plan.choices} role="group" aria-label={copy.plan.viewLabel}>
+      {(["plan", "table"] as const).map((id) => <button key={id} type="button" className="st-chip" aria-pressed={view === id} onClick={() => setView(id)}>{copy.plan.views[id]}</button>)}
+    </div>
+  </div>;
+}
+
 const silentOf = (machines: ControlMachine[]) => new Set(machines.filter((m) => machineState(m) === "silent").map((m) => m.id));
 
 /** The open faults over the plan. Each leads to the place where it is. */
 function Alarms({ copy, fmt, data: { machines, open_incidents }, onPick }: { copy: ControlCopy; fmt: Fmt; data: ControlAnswer; onPick: (key: string) => void }) {
-  return <ul className={plan.alarms}>{open_incidents.map((incident) => {
+  return <ul className={styles.alarms}>{open_incidents.map((incident) => {
     const part = placeOf(machines, incident);
     const words = <><strong>{[incident.machine_name ?? copy.bot, incident.kind === "machine_silent" ? copy.silentMachine : incident.label].join(" · ")}</strong>
       {incident.reason && <span>{fmt.reason(incident.reason)}</span>}</>;
@@ -241,7 +264,7 @@ function News({ copy, fmt, machines, onPick }: { copy: ControlCopy; fmt: Fmt; ma
     return state === "due" || state === "running" ? [{ machine, state }] : [];
   });
   if (news.length === 0) return null;
-  return <ul className={plan.alarms}>{news.map(({ machine, state }) => <li key={machine.id}><button type="button" data-news onClick={() => onPick(machine.id)}>
+  return <ul className={styles.alarms}>{news.map(({ machine, state }) => <li key={machine.id}><button type="button" data-news onClick={() => onPick(machine.id)}>
     <strong>{machine.name}</strong>
     <span>{state === "due" ? copy.recorded.due : `${copy.apply.states.taken} · ${fill(copy.apply.running, { age: fmt.passed(machine.apply!.requested_at) })}`}</span>
   </button></li>)}</ul>;
@@ -253,21 +276,23 @@ function Tables({ copy, fmt, data, isCompared, press, approve }: { copy: Control
   return <>
     {machines.map((machine) => <Machine key={machine.id} copy={copy} fmt={fmt} machine={machine} isCompared={isCompared} press={press} approve={approve} />)}
 
-    <details className={styles.ended}>
-      <summary><span id="control-ended">{fill(copy.endedFaults, { n: ended.length })}</span> <span className={styles.note}>{copy.endedNote}</span></summary>
-      {ended.length > 0 && <Faults copy={copy} fmt={fmt} incidents={ended} silent={silentOf(machines)} labelledBy="control-ended" isEnded />}
-    </details>
+    <section className="st-sheet">
+      <details className={styles.ended}>
+        <summary><span id="control-ended">{fill(copy.endedFaults, { n: ended.length })}</span> <span className={styles.note}>{copy.endedNote}</span></summary>
+        {ended.length > 0 && <Faults copy={copy} fmt={fmt} incidents={ended} silent={silentOf(machines)} labelledBy="control-ended" isEnded />}
+      </details>
 
-    {requests && <details className={styles.ended}>
-      <summary><span id="control-requests">{fill(copy.requests, { n: requests.length })}</span> <span className={styles.note}>{copy.requestsNote}</span></summary>
-      {requests.length > 0 && <Requests copy={copy} fmt={fmt} requests={requests} />}
-    </details>}
+      {requests && <details className={styles.ended}>
+        <summary><span id="control-requests">{fill(copy.requests, { n: requests.length })}</span> <span className={styles.note}>{copy.requestsNote}</span></summary>
+        {requests.length > 0 && <Requests copy={copy} fmt={fmt} requests={requests} />}
+      </details>}
+    </section>
   </>;
 }
 
 function Table({ columns, labelledBy, isFaded, children }: { columns: string[]; labelledBy: string; isFaded?: boolean; children: ReactNode }) {
-  return <div className={`${portal.tableWrap} ${styles.table} ${isFaded ? styles.faded : ""}`}>
-    <table className={portal.table} aria-labelledby={labelledBy}>
+  return <div className={`${styles.tableWrap} ${isFaded ? styles.faded : ""}`}>
+    <table className={styles.table} aria-labelledby={labelledBy}>
       <thead><tr>{columns.map((name) => <th key={name} scope="col">{name}</th>)}</tr></thead>
       <tbody>{children}</tbody>
     </table>
@@ -282,9 +307,9 @@ function Faults({ copy, fmt, incidents, silent, labelledBy, isEnded = false }: {
   const isUnseen = ({ kind, machine_id }: Incident) => !isEnded && kind === "program" && machine_id !== null && silent.has(machine_id);
   return <Table labelledBy={labelledBy} columns={[columns.fault, columns.reason, columns.opened, ...(isEnded ? [columns.ended] : []), columns.times]}>
     {incidents.map((incident) => <tr key={incident.id}>
-      <td><div className={portal.who}><strong>{incident.label}</strong><span>{place(incident)}</span></div></td>
+      <td><div className={styles.who}><strong>{incident.label}</strong><span>{place(incident)}</span></div></td>
       <td data-label={columns.reason}>{fmt.reason(incident.reason)}</td>
-      <td data-label={columns.opened}><div className={portal.who}>
+      <td data-label={columns.opened}><div className={styles.who}>
         {fmt.at(incident.opened_at)}
         {isUnseen(incident) && <span>{fill(copy.lastSeen, { time: fmt.at(incident.last_seen_at) })}</span>}
       </div></td>
@@ -300,10 +325,10 @@ function Requests({ copy, fmt, requests }: { copy: ControlCopy; fmt: Fmt; reques
     {requests.map((request) => <tr key={request.id}>
       <td>{fmt.at(request.requested_at)}</td>
       <td data-label={columns.requester}>{request.requested_by}</td>
-      <td data-label={columns.program}><div className={portal.who}><strong>{request.label}</strong><span>{request.machine_name}</span></div></td>
+      <td data-label={columns.program}><div className={styles.who}><strong>{request.label}</strong><span>{request.machine_name}</span></div></td>
       <td data-label={columns.action}>{copy.actions[request.action]}</td>
       <td data-label={columns.reason}>{request.reason}</td>
-      <td className={styles.resultCell} data-label={columns.result}><div className={portal.who}><RequestState copy={copy} request={request} /><RequestNote copy={copy} fmt={fmt} request={request} /></div></td>
+      <td data-label={columns.result}><div className={styles.who}><RequestState copy={copy} request={request} /><RequestNote copy={copy} fmt={fmt} request={request} /></div></td>
     </tr>)}
   </Table>;
 }
@@ -317,13 +342,13 @@ function Machine({ copy, fmt, machine, isCompared, press, approve }: {
   const hasControl = (program: Program) => Boolean(program.actions?.length || lastRequest(program, fmt.now));
   const isControlled = machine.programs.some(hasControl);
   const { columns } = copy;
-  return <section className={styles.section} aria-labelledby={id}>
+  return <section className={`st-sheet ${styles.machine}`} aria-labelledby={id}>
     <header className={styles.head}>
       <h2 id={id}>{machine.name}</h2>
-      {state === "waiting" && <span className={portal.badge} data-tone="muted">{copy.waiting}</span>}
-      {isSilent && <span className={portal.badge} data-tone="amber">{fill(copy.silent, { age: fmt.age((machine.silent_seconds ?? 0) * 1000) })}</span>}
+      {state === "waiting" && <span className="st-tag" data-tone="muted">{copy.waiting}</span>}
+      {isSilent && <span className="st-tag" data-tone="warn">{fill(copy.silent, { age: fmt.age((machine.silent_seconds ?? 0) * 1000) })}</span>}
       {state === "reporting" && countStates(machine.programs).map(([status, n]) =>
-        <span key={status} className={portal.badge} data-tone={TONES[status]} data-status={status}>{fill(copy.counts[status], { n })}</span>)}
+        <span key={status} className="st-tag" data-tone={TONES[status]} data-status={status}>{fill(copy.counts[status], { n })}</span>)}
     </header>
     <p className={styles.note}>
       {machine.seen_at === null ? copy.waitingNote : fill(copy.seen, { time: fmt.at(machine.seen_at), age: fmt.passed(machine.seen_at) })}
@@ -350,9 +375,9 @@ function ProgramRow({ copy, fmt, program, isSilent, children }: { copy: ControlC
   const jobs = waitingJobs(program);
   const since = program.since && (isSilent ? fmt.at(program.since) : fill(copy.since, { time: fmt.at(program.since), age: fmt.passed(program.since) }));
   return <tr>
-    <td><div className={portal.who}><strong>{program.label}</strong><span>{program.name}</span></div></td>
-    <td data-label={columns.state}><div className={portal.who}>
-      <span className={portal.badge} data-tone={TONES[state]} data-status={state}>{words[state]}</span>
+    <td><div className={styles.who}><strong>{program.label}</strong><span>{program.name}</span></div></td>
+    <td data-label={columns.state}><div className={styles.who}>
+      <span className="st-tag" data-tone={TONES[state]} data-status={state}>{words[state]}</span>
       {state !== "ok" && program.reason && <span>{fmt.reason(program.reason)}</span>}
       {jobs && <span>{jobs.waiting === 0 ? copy.noJobs : fill(copy.jobs, { n: jobs.waiting })}{jobs.oldestMs !== null && ` · ${fill(copy.oldestJob, { age: fmt.age(jobs.oldestMs) })}`}</span>}
     </div></td>

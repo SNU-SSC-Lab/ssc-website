@@ -42,7 +42,10 @@ export const portalCopy = {
       db_error: "서버 오류로 로그인 실패. 운영진에게 문의.",
     } as Record<string, string>,
     adminTitle: "회원 관리",
-    adminLead: "새 부원은 Slack 입장 알림의 [등록] 버튼으로 등록. 이 화면에서 본인보다 낮은 단계의 부원 정보 관리(빈 칸 저장 시 해당 항목 비움).",
+    adminLead: "부원 단계·서버 계정·분과·기수·활성 여부 관리.",
+    adminNote: "새 부원은 Slack 입장 알림의 [등록] 버튼으로 등록. 본인보다 낮은 단계의 부원만 수정 가능. 빈 칸 저장 시 해당 항목 비움.",
+    myRole: "내 단계",
+    filterBy: "회원 상태",
     back: "멤버 페이지로 돌아가기",
     search: "이름·이메일·계정·분과 검색",
     filters: { all: "전체", active: "활성", pending: "계정 대기", operators: "운영진", inactive: "비활성" },
@@ -119,7 +122,10 @@ export const portalCopy = {
       db_error: "Sign-in failed because the database reported an error. Please tell an organizer.",
     } as Record<string, string>,
     adminTitle: "Members",
-    adminLead: "New members join via the Slack [Register] button. You can edit members strictly below your tier (blank clears a field).",
+    adminLead: "Member tiers, server accounts, divisions, generations and access.",
+    adminNote: "New members join via the Slack [Register] button. You can edit members strictly below your tier. A blank clears a field.",
+    myRole: "My tier",
+    filterBy: "Members by state",
     back: "Back to the member page",
     search: "Search name, email, account or division",
     filters: { all: "All", active: "Active", pending: "No account", operators: "Organizers", inactive: "Inactive" },
@@ -159,15 +165,15 @@ export const portalCopy = {
 } satisfies Record<Locale, unknown>;
 
 export type PortalCopy = (typeof portalCopy)[Locale];
-export type AdminCopy = Omit<PortalCopy, "dbError">;
+export type AdminCopy = Omit<PortalCopy, "hello" | "dbError" | "menu">;
 
 /** Why a page has no data: the database reported the error `code`, or no answer came and `away` says so. */
 export const dbProblem = (locale: Locale, code: string | null | undefined, away: string) =>
   code ? portalCopy[locale].dbError(code) : away;
 
-/** The copy without functions, for client components (functions cannot cross the server/client boundary). */
+/** The copy without functions, for client components (functions cannot cross the server/client boundary). The words of the menu hold one too. */
 export function plainCopy(copy: PortalCopy): AdminCopy {
-  return Object.fromEntries(Object.entries(copy).filter(([, value]) => typeof value !== "function")) as AdminCopy;
+  return Object.fromEntries(Object.entries(copy).filter(([name, value]) => name !== "menu" && typeof value !== "function")) as AdminCopy;
 }
 
 /** Counts for the organizer card and the member screen. */

@@ -46,7 +46,7 @@ async function BoardNote({ locale }: { locale: Locale }) {
 
 function MemberRail({ locale, member, current }: { locale: Locale; member: SessionMember; current: string }) {
   const { menu, signOut: signOutText } = portalCopy[locale];
-  const link = (path: string, label: string, note?: ReactNode) => <li><Link prefetch={false} href={`/${locale}${path}`} aria-current={path === current ? "page" : undefined}>
+  const link = (path: string, label: string, note?: ReactNode) => <li><Link prefetch={false} href={`/${locale}${path}`} aria-current={path === current || (path !== "/server" && current.startsWith(`${path}/`)) ? "page" : undefined}>
     {label}{note && <small><Suspense>{note}</Suspense></small>}
   </Link></li>;
   return <nav className="st-sheet st-rail" aria-label={menu.name}>

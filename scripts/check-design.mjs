@@ -10,10 +10,7 @@ import { fileURLToPath } from "node:url";
 const TOKEN_FILES = ["app/design-system.css", "app/chip.css"];            // custom properties here may hold raw colours
 const isStage = (file) => file === "app/chip.css" || file.startsWith("components/chip/");
 // Google's own branding rules decide how its sign-in button looks
-const EXEMPT = [
-  { file: "app/[locale]/server/portal.module.css", selector: /\.google\b/ },
-  { file: "components/google-mark.tsx" },
-];
+const EXEMPT = ["components/google-mark.tsx"];
 const MAX = [1000, 900, 560], MIN = [1001, 901, 561];                      // the three breakpoints
 const STAGE_MAX = [...MAX, 899], STAGE_MIN = [...MIN, 900];                // the stage switches at 900 (chip-stage.tsx)
 
@@ -91,7 +88,6 @@ function checkCss(file, text) {
       for (const [all] of node.value.matchAll(/(?<!-)width\s*[<>]=?\s*[\d.]+px|[\d.]+px\s*[<>]=?\s*width/gi)) hit("breakpoint", all);
       continue;
     }
-    if (EXEMPT.some((e) => e.file === file && e.selector?.test(node.selector))) continue;
     const { prop, value } = node, custom = prop.startsWith("--");
 
     if (!(custom && TOKEN_FILES.includes(file)) && !/mask/.test(prop)) {
@@ -121,7 +117,7 @@ function checkCss(file, text) {
 }
 
 function checkScript(file, text) {
-  if (EXEMPT.some((e) => e.file === file && !e.selector)) return [];
+  if (EXEMPT.includes(file)) return [];
   const stage = isStage(file), found = [];
   // blank out block comments but keep the line count and any design-ok mark
   const lines = text.replace(/\/\*[\s\S]*?\*\//g, (c) => (/design-ok/.test(c) ? c : c.replace(/[^\n]/g, " "))).split("\n");
