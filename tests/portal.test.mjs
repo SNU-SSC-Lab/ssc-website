@@ -100,6 +100,14 @@ describe("the server portal", { skip: notBuilt }, () => {
     assert.match((await portal.get("/ko/server/equipment")).headers.get("cache-control"), /no-store/);
   });
 
+  test("a refused sign-in is told before the button, which then asks for another account", async () => {
+    portal.db = {};
+    const { main } = await portal.get("/ko/server?login=not_registered");
+    const [title, why, button] = ["로그인 안 됨", "등록된 부원 아님", "다른 Google 계정으로 로그인"].map((words) => main.indexOf(words));
+    assert.ok(title > 0 && title < why && why < button, `${title} ${why} ${button}`);
+    assert.doesNotMatch((await portal.get("/ko/server")).main, /로그인 안 됨|다른 Google 계정으로/);
+  });
+
   test("a word in the address that every object knows is no message", async () => {
     portal.db = { web_session: [200, [owner]], op_members: [200, []] };
     for (const word of ["constructor", "toString", "__proto__"]) {
