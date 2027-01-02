@@ -62,7 +62,7 @@ describe("papers", { skip: notBuilt }, () => {
     test("does not learn that a paper for members exists", async () => {
       const hidden = await portal.get("/ko/papers/2");
       portal.db.web_paper = { result: "not_found" };
-      const missing = await portal.get("/ko/papers/2");
+      const missing = await portal.get("/ko/papers/7");                    // not 2: that answer is kept for a minute
       for (const { status, html } of [hidden, missing]) {
         assert.equal(status, 404);
         for (const word of MEMBERS_ONLY) assert.ok(!html.includes(word), word);

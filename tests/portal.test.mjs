@@ -48,13 +48,17 @@ describe("the server portal", { skip: notBuilt }, () => {
       assert.equal(logged(), "");
 
       // the gateway tells this member from the others behind the same address, and an invented session from both
+      const hashOf = (name) => JSON.parse(portal.called.find((call) => call.name === name).body).p_token_hash;
+      const stored = hashOf("web_login");
       portal.db = { web_session: [200, [owner]] };
       const clientOf = async (cookie) => {
         portal.called.length = 0;
         await portal.get("/ko/server/me", { cookie, address: "203.0.113.7" });
         return [...new Set(portal.called.map(({ client }) => client))];
       };
-      const [own, ...rest] = await clientOf(session(answer).split(";")[0]), invented = await clientOf("ssc_session=invented");
+      const [own, ...rest] = await clientOf(session(answer).split(";")[0]);
+      assert.equal(hashOf("web_session"), stored, "the cookie opens the session that the sign-in stored");
+      const invented = await clientOf("ssc_session=invented");
       assert.match(own, /^[0-9a-f]{32}$/);
       assert.deepEqual(rest, [], "every question of a page has one mark");
       assert.match(invented[0], /^[0-9a-f]{32}$/);
