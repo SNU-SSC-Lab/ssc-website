@@ -136,23 +136,36 @@ const webPaper = (hash: Buffer | null, id: number, asking?: Asking) => rpc<OnePa
 
 /** updateTag(PAPERS_TAG) after a change, so that a paper that was taken back leaves what is kept at once. */
 export const PAPERS_TAG = "papers";
-const KEPT_S = 60;
+const KEPT_MS = 60_000;
+
+/** Carries an answer past the cache, which keeps no errors. Otherwise made-up numbers would fill it. */
+class NotKept extends Error {
+  constructor(readonly answer: unknown) { super("nothing there"); }
+}
 
 /**
- * Everybody without a session gets the same answer, so it is asked once a minute and not for every visitor. The cache hands
- * an old answer to the first who comes after that minute, however long ago it was; they ask for themselves.
+ * Everybody without a session gets the same answer, so it is asked once a minute and not for every visitor. The minute is
+ * in the key, because the cache would hand an answer that is over to the first who comes, however old it is.
  */
-async function forVisitors<T>(key: (string | number | null)[], ask: (asking: Asking) => Promise<T>): Promise<T> {
+async function forVisitors<T>(key: (string | number | null)[], isThere: (answer: T) => boolean, ask: (asking: Asking) => Promise<T>): Promise<T> {
   const client = await askingClient();                     // not part of the key: the answer is the same for all of them
-  const kept = await unstable_cache(async () => ({ at: Date.now(), answer: await ask({ client }) }),
-    ["visitor-papers", process.env.VERCEL_DEPLOYMENT_ID ?? "local", JSON.stringify(key)], { revalidate: KEPT_S, tags: [PAPERS_TAG] })();
-  return Date.now() - kept.at <= KEPT_S * 1000 ? kept.answer : ask({ client });
+  const minute = Math.floor(Date.now() / KEPT_MS);
+  try {
+    return await unstable_cache(async () => {
+      const answer = await ask({ client });
+      if (!isThere(answer)) throw new NotKept(answer);
+      return answer;
+    }, ["visitor-papers", process.env.VERCEL_DEPLOYMENT_ID ?? "local", JSON.stringify([minute, ...key])], { revalidate: 2 * KEPT_MS / 1000, tags: [PAPERS_TAG] })();
+  } catch (error) {
+    if (error instanceof NotKept) return error.answer as T;
+    throw error;
+  }
 }
 
 /** One page of the list for whoever looks. */
 export async function papersNow(asked: { kind: PaperKind | null; page: number }) {
   const hash = await sessionHash();
-  const [member, answer] = await Promise.all([viewer(), read(hash ? webPapers(hash, asked) : forVisitors(["list", asked.kind, asked.page], (asking) => webPapers(null, asked, asking)))]);
+  const [member, answer] = await Promise.all([viewer(), read(hash ? webPapers(hash, asked) : forVisitors(["list", asked.kind, asked.page], ({ papers }) => papers.length > 0, (asking) => webPapers(null, asked, asking)))]);
   if (answer.data && !member) answer.data.papers = answer.data.papers.flatMap((paper) => forVisitor(paper) ?? []);
   return { member, answer };
 }
@@ -160,7 +173,7 @@ export async function papersNow(asked: { kind: PaperKind | null; page: number })
 /** One paper for whoever looks, or null if there is none for them. The comments are null for a visitor. */
 export const paperNow = cache(async (id: number) => {
   const hash = await sessionHash();
-  const ask = hash ? webPaper(hash, id) : forVisitors(["paper", id], (asking) => webPaper(null, id, asking));
+  const ask = hash ? webPaper(hash, id) : forVisitors(["paper", id], ({ result }) => result === "ok", (asking) => webPaper(null, id, asking));
   const [member, { data, code }] = await Promise.all([viewer(), read(ask)]);
   if (!data) return { member, code };
   const paper = data.result === "ok" ? (member ? data.paper : forVisitor(data.paper)) : null;

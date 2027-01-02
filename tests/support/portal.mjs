@@ -65,6 +65,7 @@ export async function startPortal({ port = 0, withFiles = false } = {}) {
     cwd: root, stdio: ["ignore", "pipe", "pipe"],
     env: {
       ...process.env, NEXT_TELEMETRY_DISABLED: "1", SSC_TEST_GOOGLE: source,
+      VERCEL_DEPLOYMENT_ID: `test-${Date.now()}`,                            // or what the run before kept would answer
       NODE_OPTIONS: `--import ${new URL("./fake-google.mjs", import.meta.url).href}`,
       GOOGLE_CLIENT_ID: CLIENT_ID, GOOGLE_CLIENT_SECRET: "made-up-secret",
       SSC_DB_REST_URL: source, SSC_DB_JWT_SECRET: randomBytes(32).toString("base64url"),
