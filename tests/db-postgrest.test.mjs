@@ -14,12 +14,13 @@ import { inspect } from "node:util";
 import net from "node:net";
 import { after, before, describe, test } from "node:test";
 import { decodeProtectedHeader, jwtVerify } from "jose";
-import { tokenHash } from "../lib/auth/oidc.mjs";
+import { sessionToken, tokenHash } from "../lib/auth/oidc.mjs";
 import {
   DbAuthError,
   DbUnavailableError,
   byteaHex,
   callPostgrestRpc,
+  clientMark,
   decodeJwtSecret,
   isPostgrestConfigured,
   readPostgrestConfig,
@@ -213,6 +214,27 @@ describe("PostgREST HTTP client fault handling and header discipline", () => {
 
   after(async () => {
     await new Promise((resolve) => server.close(resolve));
+  });
+
+  test("gives a session of this site a mark of its own, everybody else the one of the address, and tells neither", async () => {
+    const addresses = "203.0.113.7, 10.0.0.1", mark = (token, where = addresses, key = siteKey) => clientMark({ token, addresses: where }, key);
+    const token = sessionToken(siteKey), visitor = mark(undefined);
+    assert.match(visitor, /^[0-9a-f]{32}$/);
+    assert.equal(visitor, mark(undefined, "203.0.113.7"));
+    assert.notEqual(visitor, mark(undefined, "203.0.113.8"));
+    assert.notEqual(visitor, mark(undefined, addresses, "b".repeat(64)));
+    assert.match(mark(token), /^[0-9a-f]{32}$/);
+    assert.equal(mark(token), mark(token, "203.0.113.8"), "the same member from another address");
+    assert.equal(new Set([visitor, mark(token), mark(sessionToken(siteKey))]).size, 3, "two members behind one address");
+    const [random, seal] = token.split(".");
+    for (const invented of ["x", random, `${random}.`, `.${seal}`, `${random}x.${seal}`, `${random}.${seal}x`, `${token}.x`, sessionToken("b".repeat(64)), sessionToken(undefined)])
+      assert.equal(mark(invented), visitor, `an invented cookie counts as its address: ${invented.length}`);
+    for (const nothing of [mark(undefined, null), mark(undefined, ""), mark(token, addresses, "")]) assert.equal(nothing, null);
+    const config = { baseUrl, secret, kid: "k1", siteKey };
+    await callPostgrestRpc("web_session", {}, { config, client: visitor });
+    assert.equal(lastRequest.headers["x-ssc-client"], visitor);
+    await callPostgrestRpc("web_session", {}, { config });
+    assert.equal(lastRequest.headers["x-ssc-client"], undefined);
   });
 
   test("sends Bearer JWT and X-SSC-Site-Key when configured, omits site key when empty, and handles 204", async () => {

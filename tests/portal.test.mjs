@@ -44,8 +44,26 @@ describe("the server portal", { skip: notBuilt }, () => {
       portal.db.web_login = ({ p_email }) => { assert.equal(p_email, "hong@example.test"); return [200, "ok"]; };
       const answer = await comeBack();
       assert.equal(new URL(answer.location, portal.url).pathname, "/ko/server");
-      assert.match(session(answer), /^ssc_session=[\w-]{43}; .*HttpOnly/i);
+      assert.match(session(answer), /^ssc_session=[\w-]{43}\.[\w-]{43}; .*HttpOnly/i);
       assert.equal(logged(), "");
+
+      // the gateway tells this member from the others behind the same address, and an invented session from both
+      const hashOf = (name) => JSON.parse(portal.called.find((call) => call.name === name).body).p_token_hash;
+      const stored = hashOf("web_login");
+      portal.db = { web_session: [200, [owner]] };
+      const clientOf = async (cookie) => {
+        portal.called.length = 0;
+        await portal.get("/ko/server/me", { cookie, address: "203.0.113.7" });
+        return [...new Set(portal.called.map(({ client }) => client))];
+      };
+      const [own, ...rest] = await clientOf(session(answer).split(";")[0]);
+      assert.equal(hashOf("web_session"), stored, "the cookie opens the session that the sign-in stored");
+      const invented = await clientOf("ssc_session=invented");
+      assert.match(own, /^[0-9a-f]{32}$/);
+      assert.deepEqual(rest, [], "every question of a page has one mark");
+      assert.match(invented[0], /^[0-9a-f]{32}$/);
+      assert.notEqual(own, invented[0]);
+      assert.deepEqual(invented, await clientOf("ssc_session=invented-again"));
     });
 
     for (const [name, token, line] of [

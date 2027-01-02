@@ -41,13 +41,28 @@ describe("papers", { skip: notBuilt }, () => {
         for (const word of MEMBERS_ONLY) assert.ok(!html.includes(word), `${path} holds ${word}`);
         assert.doesNotMatch(main, /server\/papers/, path);
       }
-      assert.deepEqual(asked("web_papers").map(({ p_token_hash }) => p_token_hash), [null, null]);
+      assert.deepEqual([...new Set(asked("web_papers").map(({ p_token_hash }) => p_token_hash))], [null]);
+    });
+
+    test("does not cost a question each: the answer of the minute is for all of them, and for nobody with a session", async () => {
+      for (let i = 0; i < 12; i++) for (const path of ["/ko/papers?kind=poster", "/ko/papers/4"]) assert.equal((await portal.get(path)).status, 200);
+      for (const name of ["web_papers", "web_paper"]) assert.ok([1, 2].includes(asked(name).length), `${name}: ${asked(name).length}`); // two when a minute began
+      portal.called.length = 0;
+      for (let i = 0; i < 3; i++) await portal.get("/ko/papers?kind=poster", { signedIn: true });
+      assert.equal(asked("web_papers").length, 3);
+    });
+
+    test("finds a paper as soon as it is there", async () => {
+      portal.db.web_paper = { result: "not_found" };
+      assert.equal((await portal.get("/ko/papers/5")).status, 404);
+      portal.db.web_paper = { result: "ok", paper, comments: null };
+      assert.equal((await portal.get("/ko/papers/5")).status, 200);
     });
 
     test("does not learn that a paper for members exists", async () => {
       const hidden = await portal.get("/ko/papers/2");
       portal.db.web_paper = { result: "not_found" };
-      const missing = await portal.get("/ko/papers/2");
+      const missing = await portal.get("/ko/papers/7");                    // not 2: that answer is kept for a minute
       for (const { status, html } of [hidden, missing]) {
         assert.equal(status, 404);
         for (const word of MEMBERS_ONLY) assert.ok(!html.includes(word), word);
@@ -84,7 +99,7 @@ describe("papers", { skip: notBuilt }, () => {
 
   test("a database that is away does not take a public paper out of the search engines", async () => {
     portal.db.web_paper = silent;
-    const { status, html } = await portal.get("/ko/papers/1");
+    const { status, html } = await portal.get("/ko/papers/6");           // nobody asked for it before, so nothing is kept
     assert.equal(status, 200);
     assert.doesNotMatch(html, /noindex/);
   });
