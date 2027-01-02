@@ -1,4 +1,5 @@
 import "server-only";
+import { headers } from "next/headers";
 import {
   ROLES,
   assignableRoles,
@@ -12,6 +13,7 @@ import {
   DbUnavailableError,
   byteaHex,
   callPostgrestRpc,
+  clientMark,
   isPostgrestConfigured,
 } from "@/lib/server/postgrest-client.mjs";
 
@@ -39,10 +41,18 @@ export function isDbConfigured(): boolean {
  * Sends `POST /rpc/<name>` with a 60s HS256 `ssc_web` JWT and optional `X-SSC-Site-Key`.
  * Raises `DbAuthError` (`code === "42501"`) on expired session / insufficient tier errors and
  * `DbUnavailableError` on network, timeout, 401/404/429, or 5xx backend failures.
+ *
+ * `client` says for whom the site asks. An answer that is kept for everybody cannot read the request, so it passes null, or
+ * the mark that was read outside.
  */
-export async function rpc<T = unknown>(name: string, args: Record<string, unknown> = {}): Promise<T> {
-  return (await callPostgrestRpc(name, args)) as T;
+export async function rpc<T = unknown>(
+  name: string, args: Record<string, unknown> = {}, { client, timeoutMs }: { client?: string | null; timeoutMs?: number } = {},
+): Promise<T> {
+  return (await callPostgrestRpc(name, args, { client: client === undefined ? await askingClient() : client, timeoutMs })) as T;
 }
+
+/** The mark of whoever asks for the page. */
+export const askingClient = async () => clientMark((await headers()).get("x-vercel-forwarded-for"), process.env.SSC_DB_SITE_KEY?.trim());
 
 export type SessionMember = {
   member_id: string;

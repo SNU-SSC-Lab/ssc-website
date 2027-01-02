@@ -9,7 +9,7 @@ type Row = { name: string; alt_ko: string; alt_en: string; width: number; height
 
 // While the database is away, the pages that are made anew keep the last answer.
 const stored = unstable_cache(async () => {
-  const { pictures } = await rpc<{ result: "ok"; pictures: Row[] }>("web_site_pictures");
+  const { pictures } = await rpc<{ result: "ok"; pictures: Row[] }>("web_site_pictures", {}, { client: null });
   return Object.fromEntries(pictures.filter(({ ready }) => ready).map(({ name, alt_ko, alt_en, width, height, sha256 }) =>
     [name, { src: `/file/${sha256}`, alt: { ko: alt_ko, en: alt_en }, width, height }]));
 }, ["site-pictures"], { revalidate: 3600, tags: ["site-pictures"] });

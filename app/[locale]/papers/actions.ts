@@ -28,7 +28,7 @@ export async function paperAction(asked: PaperRequest): Promise<PaperAnswer> {
     return { result: error.code ? "db_error" : "unreachable" };
   }
   if (asked.do === "upload") return answer;                                // the page changes once the file is there
-  if (["update", "state", "take_down"].includes(asked.do)) updateTag(PAPERS_TAG);
+  if (["update", "state", "delete", "take_down"].includes(asked.do)) updateTag(PAPERS_TAG);
   if (!ONLY_INPUT.includes(answer.result)) refresh();                      // after not_found and the like too: the page may be older than the DB
   return answer;
 }

@@ -20,6 +20,7 @@ import {
   DbUnavailableError,
   byteaHex,
   callPostgrestRpc,
+  clientMark,
   decodeJwtSecret,
   isPostgrestConfigured,
   readPostgrestConfig,
@@ -213,6 +214,20 @@ describe("PostgREST HTTP client fault handling and header discipline", () => {
 
   after(async () => {
     await new Promise((resolve) => server.close(resolve));
+  });
+
+  test("marks the visitor without telling the address, and leaves the mark out when there is none", async () => {
+    const mark = clientMark("203.0.113.7, 10.0.0.1", siteKey);
+    assert.match(mark, /^[0-9a-f]{32}$/);
+    assert.equal(mark, clientMark("203.0.113.7", siteKey));
+    assert.notEqual(mark, clientMark("203.0.113.8", siteKey));
+    assert.notEqual(mark, clientMark("203.0.113.7", "b".repeat(64)));
+    for (const [addresses, key] of [[null, siteKey], [undefined, siteKey], ["", siteKey], ["203.0.113.7", undefined]]) assert.equal(clientMark(addresses, key), null);
+    const config = { baseUrl, secret, kid: "k1", siteKey };
+    await callPostgrestRpc("web_session", {}, { config, client: mark });
+    assert.equal(lastRequest.headers["x-ssc-client"], mark);
+    await callPostgrestRpc("web_session", {}, { config });
+    assert.equal(lastRequest.headers["x-ssc-client"], undefined);
   });
 
   test("sends Bearer JWT and X-SSC-Site-Key when configured, omits site key when empty, and handles 204", async () => {

@@ -4,8 +4,7 @@ import { cache } from "react";
 import { forVisitor, isNotThere, thumbOf, titleOf, venuesOf } from "@/lib/papers-model.mjs";
 import { papersCopy } from "@/lib/papers-copy";
 import { dbProblem } from "@/lib/portal-copy";
-import { DbUnavailableError, byteaHex, isOwnerOrAbove, rpc, type SessionMember } from "@/lib/server/db";
-import { callPostgrestRpc } from "@/lib/server/postgrest-client.mjs";
+import { DbUnavailableError, askingClient, byteaHex, isOwnerOrAbove, rpc, type SessionMember } from "@/lib/server/db";
 import type { Read } from "@/lib/server/records-db";
 import { currentMember, sessionHash } from "@/lib/server/session";
 import type { Locale } from "@/lib/site-data";
@@ -128,14 +127,32 @@ const asker = cache(() => read(currentMember()));
 const viewer = async (): Promise<SessionMember | null> => (await asker()).data;
 
 type Papers = { result: "ok"; total: number; papers: Paper[] };
+type OnePaper = { result: "ok"; paper: Paper; comments: PaperThread[] | null } | { result: "not_found" };
+type Asking = { client?: string | null };
 
-const webPapers = (hash: Buffer | null, { kind, state = null, page = 1 }: { kind: PaperKind | null; state?: PaperState | null; page?: number }) =>
-  rpc<Papers>("web_papers", { p_token_hash: token(hash), p_kind: kind, p_state: state, p_page: page });
+const webPapers = (hash: Buffer | null, { kind, state = null, page = 1 }: { kind: PaperKind | null; state?: PaperState | null; page?: number }, asking?: Asking) =>
+  rpc<Papers>("web_papers", { p_token_hash: token(hash), p_kind: kind, p_state: state, p_page: page }, asking);
+const webPaper = (hash: Buffer | null, id: number, asking?: Asking) => rpc<OnePaper>("web_paper", { p_paper: id, p_token_hash: token(hash) }, asking);
+
+/** updateTag(PAPERS_TAG) after a change, so that a paper that was taken back leaves what is kept at once. */
+export const PAPERS_TAG = "papers";
+const KEPT_S = 60;
+
+/**
+ * Everybody without a session gets the same answer, so it is asked once a minute and not for every visitor. The cache hands
+ * an old answer to the first who comes after that minute, however long ago it was; they ask for themselves.
+ */
+async function forVisitors<T>(key: (string | number | null)[], ask: (asking: Asking) => Promise<T>): Promise<T> {
+  const client = await askingClient();                     // not part of the key: the answer is the same for all of them
+  const kept = await unstable_cache(async () => ({ at: Date.now(), answer: await ask({ client }) }),
+    ["visitor-papers", process.env.VERCEL_DEPLOYMENT_ID ?? "local", JSON.stringify(key)], { revalidate: KEPT_S, tags: [PAPERS_TAG] })();
+  return Date.now() - kept.at <= KEPT_S * 1000 ? kept.answer : ask({ client });
+}
 
 /** One page of the list for whoever looks. */
 export async function papersNow(asked: { kind: PaperKind | null; page: number }) {
   const hash = await sessionHash();
-  const [member, answer] = await Promise.all([viewer(), read(webPapers(hash, asked))]);
+  const [member, answer] = await Promise.all([viewer(), read(hash ? webPapers(hash, asked) : forVisitors(["list", asked.kind, asked.page], (asking) => webPapers(null, asked, asking)))]);
   if (answer.data && !member) answer.data.papers = answer.data.papers.flatMap((paper) => forVisitor(paper) ?? []);
   return { member, answer };
 }
@@ -143,7 +160,7 @@ export async function papersNow(asked: { kind: PaperKind | null; page: number })
 /** One paper for whoever looks, or null if there is none for them. The comments are null for a visitor. */
 export const paperNow = cache(async (id: number) => {
   const hash = await sessionHash();
-  const ask = rpc<{ result: "ok"; paper: Paper; comments: PaperThread[] | null } | { result: "not_found" }>("web_paper", { p_paper: id, p_token_hash: token(hash) });
+  const ask = hash ? webPaper(hash, id) : forVisitors(["paper", id], (asking) => webPaper(null, id, asking));
   const [member, { data, code }] = await Promise.all([viewer(), read(ask)]);
   if (!data) return { member, code };
   const paper = data.result === "ok" ? (member ? data.paper : forVisitor(data.paper)) : null;
@@ -164,9 +181,8 @@ export const paperWrite = (hash: Buffer, name: string, args: Record<string, unkn
   rpc(name, { p_token_hash: byteaHex(hash), ...args });
 
 /** The last part of a file waits until the database has looked at all of it. */
-export async function paperPart(hash: Buffer, args: Record<string, unknown>): Promise<PaperAnswer> {
-  return (await callPostgrestRpc("web_paper_upload_part", { p_token_hash: byteaHex(hash), ...args }, { timeoutMs: 25_000 })) as PaperAnswer;
-}
+export const paperPart = (hash: Buffer, args: Record<string, unknown>): Promise<PaperAnswer> =>
+  rpc("web_paper_upload_part", { p_token_hash: byteaHex(hash), ...args }, { timeoutMs: 25_000 });
 
 export type FileAnswer = { result: "ok"; name: string; media_type: string; bytes: number; public: boolean } | { result: "not_found" };
 export const webFile = (hash: Buffer | null, sha256: string) => rpc<FileAnswer>("web_file", { p_sha256: sha256, p_token_hash: token(hash) });
@@ -175,11 +191,9 @@ export const canOperate = (member: SessionMember | null) => Boolean(member && is
 
 // ---------------------------------------------------------------- for the pages that are the same for everybody
 
-/** updateTag(PAPERS_TAG) after a change, so that a paper that was taken back also leaves the landing at once. */
-export const PAPERS_TAG = "papers";
 // Each deployment asks anew: a build finds the answers of the one before it, perhaps with a paper that was taken down since.
 // Short: the file of a replaced thumbnail leaves the disk in about a minute.
-const publicPapers = unstable_cache(async () => (await webPapers(null, { kind: null })).papers.flatMap((paper) => forVisitor(paper) ?? []),
+const publicPapers = unstable_cache(async () => (await webPapers(null, { kind: null }, { client: null })).papers.flatMap((paper) => forVisitor(paper) ?? []),
   ["public-papers", process.env.VERCEL_DEPLOYMENT_ID ?? "local"], { revalidate: 60, tags: [PAPERS_TAG] });
 
 /** The newest public papers, at most 30, or none when the database does not answer or has no papers yet. */
