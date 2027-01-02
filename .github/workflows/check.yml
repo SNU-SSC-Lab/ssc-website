@@ -13,6 +13,15 @@ jobs:
       NEXT_TELEMETRY_DISABLED: 1
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: ${{ startsWith(github.ref, 'refs/heads/bot/') && '0' || '1' }}
+      - name: A branch of the bot changes only the files that the bot writes
+        if: startsWith(github.ref, 'refs/heads/bot/')
+        # here and not in scripts/: the token of the bot cannot change a workflow
+        run: |
+          git fetch --quiet origin main
+          git diff --name-only --no-renames -z FETCH_HEAD...HEAD > /tmp/changed
+          ! grep -zvE '^(data/(schedule|gallery)\.json|public/gallery/[A-Za-z0-9_/-]+\.webp)$' /tmp/changed | tr '\0' '\n' | grep .
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24 # what Vercel runs
