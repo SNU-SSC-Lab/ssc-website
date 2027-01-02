@@ -40,6 +40,9 @@
 /* signed out: the button stands in the head, not in a box */
 .google { margin-top: 22px; }
 .lead > span { display: block; }
+/* whoever comes back from Google without being signed in sees this first, right above the button */
+.lead > .refused { max-width: 640px; margin-bottom: 18px; padding: 16px 20px; border: 1px solid var(--steel-sheet-edge); border-left: 4px solid var(--signal); background: var(--surface); color: var(--ink); font-size: var(--fs-body); line-height: 1.6; }
+.refused > strong { display: block; margin-bottom: 4px; color: var(--signal); font-size: var(--fs-h4); }
 
 @media (max-width: 560px) {
   .next .when { font-size: var(--fs-card); }
