@@ -30,6 +30,9 @@ export async function generateMetadata({ params }: RouteProps): Promise<Metadata
   return { title: portalCopy[locale].title, robots: { index: false, follow: false } };
 }
 
+/** The refusals that another Google account helps against. */
+const OTHER_ACCOUNT = ["not_registered", "account_mismatch", "email_unverified", "no_email"];
+
 export default async function MemberHome({ params, searchParams }: RouteProps) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
@@ -52,12 +55,12 @@ export default async function MemberHome({ params, searchParams }: RouteProps) {
   const alert = banner && <p className="st-note" role="alert">{banner}</p>;
 
   if (!member) return <MemberPage {...page} member={null} crumb="" lead={<span className={styles.lead}>
+    {banner && <span className={styles.refused} role="alert"><strong>{copy.refused}</strong>{banner}</span>}
     <span>{copy.signInBody}</span>
     {signInReady && <a className={`st-btn st-btn--large st-google ${styles.google}`} href={`/api/auth/google/login?locale=${locale}`}>
-      <GoogleMark size={20} />{copy.signIn}
+      <GoogleMark size={20} />{login && OTHER_ACCOUNT.includes(login) ? copy.signInOther : copy.signIn}
     </a>}
   </span>}>
-    {alert}
     <div className={styles.sheets}><Guides locale={locale}><p>{signInReady ? copy.signInNote : copy.signInSoon}</p></Guides></div>
   </MemberPage>;
 
