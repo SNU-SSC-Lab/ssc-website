@@ -1,5 +1,6 @@
 import "server-only";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
+import { SESSION_COOKIE } from "@/lib/auth/oidc.mjs";
 import {
   ROLES,
   assignableRoles,
@@ -52,7 +53,9 @@ export async function rpc<T = unknown>(
 }
 
 /** The mark of whoever asks for the page. */
-export const askingClient = async () => clientMark((await headers()).get("x-vercel-forwarded-for"), process.env.SSC_DB_SITE_KEY?.trim());
+export const askingClient = async () => clientMark({
+  token: (await cookies()).get(SESSION_COOKIE)?.value, addresses: (await headers()).get("x-vercel-forwarded-for"),
+}, process.env.SSC_DB_SITE_KEY?.trim());
 
 export type SessionMember = {
   member_id: string;

@@ -44,7 +44,7 @@ export async function startPortal({ port = 0, withFiles = false } = {}) {
     }
     const body = await text(request);
     const [, kind, name] = /^\/(rpc|google)\/(.+)$/.exec(request.url.replace(/^\/(token|oauth2)/, "/google/$1")) ?? [];
-    portal.called.push({ kind, name, body });
+    portal.called.push({ kind, name, body, client: request.headers["x-ssc-client"] });
     let answer = kind === "rpc" ? portal.db[name] ?? unknownFunction : name === "token" ? portal.google.token : portal.google.keys ?? jwks;
     if (typeof answer === "function") answer = await answer(kind === "rpc" ? JSON.parse(body) : new URLSearchParams(body));
     if (answer === silent) return request.socket.destroy();
@@ -69,7 +69,7 @@ export async function startPortal({ port = 0, withFiles = false } = {}) {
       NODE_OPTIONS: `--import ${new URL("./fake-google.mjs", import.meta.url).href}`,
       GOOGLE_CLIENT_ID: CLIENT_ID, GOOGLE_CLIENT_SECRET: "made-up-secret",
       SSC_DB_REST_URL: source, SSC_DB_JWT_SECRET: randomBytes(32).toString("base64url"),
-      SSC_DB_SITE_KEY: "", SSC_DB_FALLBACK_ADDRESSES: "", SSC_DB_FILES_URL: withFiles ? source : "", SSC_DB_FILES_KEY: withFiles ? randomBytes(32).toString("hex") : "",
+      SSC_DB_SITE_KEY: "a".repeat(64), SSC_DB_FALLBACK_ADDRESSES: "", SSC_DB_FILES_URL: withFiles ? source : "", SSC_DB_FILES_KEY: withFiles ? randomBytes(32).toString("hex") : "",
     },
   });
   for (const stream of [site.stdout, site.stderr]) stream.on("data", (chunk) => { portal.log += chunk; });
@@ -80,9 +80,9 @@ export async function startPortal({ port = 0, withFiles = false } = {}) {
     if (site.exitCode === null) { site.kill(); await once(site, "exit"); }
   };
   /** One request as a visitor. `signedIn` sends a session, and `db.web_session` says whose it is. */
-  portal.get = async (path, { signedIn = false, cookie = "" } = {}) => {
+  portal.get = async (path, { signedIn = false, cookie = "", address = "" } = {}) => {
     const response = await fetch(new URL(path, portal.url), {
-      redirect: "manual", headers: { cookie: [signedIn && "ssc_session=made-up-session", cookie].filter(Boolean).join("; ") },
+      redirect: "manual", headers: { cookie: [signedIn && "ssc_session=made-up-session", cookie].filter(Boolean).join("; "), ...(address && { "x-vercel-forwarded-for": address }) },
     });
     const html = await response.text();
     // a sheet whose question is answered later comes behind the page, and a script puts it in its place

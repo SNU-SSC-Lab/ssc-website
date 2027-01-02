@@ -1,7 +1,7 @@
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import { NextResponse, type NextRequest } from "next/server";
 import {
-  FLOW_COOKIE, GOOGLE, SESSION_COOKIE, SESSION_TTL_SECONDS, checkClaims, decodeFlow, portalPath, randomToken, tokenHash,
+  FLOW_COOKIE, GOOGLE, SESSION_COOKIE, SESSION_TTL_SECONDS, checkClaims, decodeFlow, portalPath, sessionToken, tokenHash,
 } from "@/lib/auth/oidc.mjs";
 import { DbAuthError, DbUnavailableError, isDbConfigured, login } from "@/lib/server/db";
 import { sessionCookieOptions } from "@/lib/server/session";
@@ -81,7 +81,7 @@ export async function GET(request: NextRequest) {
   const identity = checkClaims(claims, { clientId, nonce: flow.nonce });
   if ("error" in identity) return failed("claims", identity.error, identity.error);
 
-  const token = randomToken();
+  const token = sessionToken(process.env.SSC_DB_SITE_KEY?.trim());
   let result: string;
   try {
     result = await login(identity.email, identity.sub, tokenHash(token), SESSION_TTL_SECONDS);
